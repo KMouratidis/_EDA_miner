@@ -7,53 +7,56 @@ import dash_table
 import dash_callback_chain as chainvis
 
 from server import app
-from apps import data_view, exploration_view, analyze_view, exploration_tabs
-from apps.exploration_tabs import KPIs
 from utils import cleanup, r
-from menus import SideBar, MainMenu
+from menus import SideBar, MainMenu, landing_page, serve_layout
+from apps.exploration_tabs import KPIs
+from apps import data_view, exploration_view, analyze_view, exploration_tabs
 
 from functools import partial
 import pandas as pd
 import base64
 import datetime
 import io
-import atexit
 import signal
-import uuid
 import redis
 
 
 
-def serve_layout():
-    """
-        The layout of our app needs to be inside a function
-        so that every time some new session starts a new
-        session_id is generated.
-    """
-
-    # TODO: append above uuid to a Redis list.
-    session_id = str(uuid.uuid4())
-
-    return html.Div(children=[
-
-        # TODO: Better implementation of sessions.
-        # This generates a unique id for the session, based on which
-        # one can keep his data in disk. This may need changing to
-        # either using tokens or to some login form
-        # TAKE A LOOK AT dcc.Store
-        html.H2(session_id, id="user_id", style={"display":"none"}),
-
-        # Sidebar / menu
-        html.Div(children=SideBar, className="two columns", id="sidebar"),
-
-        # main Div
-        html.Div(children=MainMenu, className="nine columns", id="mainmenu"),
-
-    ], className="row")
+app.layout = html.Div([
+    landing_page,
+    serve_layout(),
+])
 
 
-app.layout = serve_layout
+# Show or display login form
+@app.callback(Output("login_form", "style"),
+              [Input("login_choice", "value")])
+def show_login_input(value):
+    if value == "yes":
+        return {"display":"inline"}
+    else:
+        return {"display":"none"}
 
+
+# Return appropriate layout after submit page
+@app.callback([Output("main_page", "style"),
+               Output("landing_page", "style"),
+               Output("user_id", "children")],
+              [Input("submit_login_choice", "n_clicks")],
+              [State("session_id", "children"),
+               State("username", "value")])
+def go_to_main_page(n_clicks, session_id, username):
+    if n_clicks is not None and n_clicks >= 1:
+        outputs = [{"display":"inline"}, {"display":"none"}]
+    else:
+        outputs = [{"display":"none"}, {"display":"inline"}]
+
+    if username is not None and len(username) >= 3:
+        outputs += [username]
+    else:
+        outputs += [session_id]
+
+    return outputs
 
 
 # Input and Output defined in MainMenu
@@ -86,14 +89,22 @@ def update_sidebar_menus(tab):
         This is implemented only for KPI tab
     """
     if tab == 'exploration':
-        return []
+        return [html.H4(f"Tab is {tab}")]
     if tab == 'kpi':
         return KPIs.SideBar_KPIs
     if tab == 'graphs3d':
-        return []
+        return [html.H4(f"Tab is {tab}")]
     if tab == 'networks':
-        return []
+        return [html.H4(f"Tab is {tab}")]
 
+
+@app.callback(Output('low_level_tabs_submenu', 'style'),
+              [Input('high_level_tabs', 'value')])
+def high_level_tabs(tab):
+    if tab != "EDA":
+        return {"display":"none"}
+    else:
+        return {"display":"inline"}
 
 
 ## When the sidebar button is clicked, collapse the div
@@ -104,13 +115,6 @@ def button_toggle(n_clicks):
         return {'display': 'none'}
     else:
         return {'display': 'block'}
-
-## Only exists due to a known bug in dash
-@app.callback(Output("user_id", "children"),
-              [Input("table", "data")],
-              [State("user_id", "children")])
-def debug_func(data, user_id):
-    return user_id
 
 
 
