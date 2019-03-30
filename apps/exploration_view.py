@@ -15,6 +15,7 @@ from utils import load_df, r
 from apps.exploration_tabs import Exploration, KPIs
 from apps.exploration_tabs import Exploration_Options, KPI_Options
 from apps.exploration_tabs import Exploration3D_Options, Network_Options
+from apps.exploration_tabs.Reports import Reports_Options
 from apps.data_tabs.View import get_available_choices
 
 import plotly.graph_objs as go
@@ -33,6 +34,8 @@ layout = html.Div(children=[
                     id="graphs3d"),
             dcc.Tab(label='Network graphs', value='networks',
                     id="networks"),
+            dcc.Tab(label='Reports', value='reports',
+                    id="reports"),
         ]),
     ]),
     html.Div(id="visuals-content"),
@@ -63,3 +66,6 @@ def tab_subpages(tab, user_id):
 
     elif tab == "networks":
         return Network_Options(options, results)
+
+    elif tab == "reports":
+        return "Currently under construction...sorry :("
