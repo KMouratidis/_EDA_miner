@@ -11,6 +11,7 @@ from sklearn.svm import SVR
 from sklearn.tree import DecisionTreeRegressor
 from xgboost import XGBClassifier
 from sklearn.cluster import KMeans, DBSCAN
+from sklearn.preprocessing import StandardScaler
 
 import dash_html_components as html
 import dash_core_components as dcc
@@ -31,6 +32,7 @@ mapping = {
     "svr": SVR,
     "kmc": KMeans,
     "dbscan": DBSCAN,
+    "stdsc": StandardScaler,
 }
 
 
