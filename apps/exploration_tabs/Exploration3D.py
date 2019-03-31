@@ -19,19 +19,11 @@ import peakutils
 
 def Exploration3D_Options(options, results):
 
-    options = [
-        {'label': col, 'value': col}
-        for col in df.columns
-    ]
 
     return html.Div(children=[
         html.Button("mpl3d or mpld3 ??!!", id="d33d"),
 
-        *create_dropdown("X variables", options,
-                         multi=False, id="xvars"),
-        *create_dropdown("Y variable", options,
-                         multi=False, id="yvars"),
-
+        html.H4("Not implemented yet"),
 
         dcc.Graph(id="graph"),
     ])

@@ -12,6 +12,7 @@ import dash_html_components as html
 
 from server import app
 from utils import mapping, load_df, r
+from apps.analyze_tabs import Model_Builder_Layout
 
 import pandas as pd
 import base64
@@ -22,7 +23,9 @@ import datetime
 layout = html.Div(children=[
     html.Div(children=[
 
-        dcc.Tabs(id="analyze_tabs", value="", children=[
+        dcc.Tabs(id="analyze_tabs", value="model_builder", children=[
+            dcc.Tab(label='Model builder', value='model_builder',
+                    id="model_builder"),
             dcc.Tab(label='Regression', value='regression',
                     id="regression"),
             dcc.Tab(label='Classification', value='classification',
@@ -55,7 +58,10 @@ def tab_subpages(tab, user_id):
     else:
         columns = df.columns
 
-    if tab == 'regression':
+    if tab == "model_builder":
+        return Model_Builder_Layout
+
+    elif tab == 'regression':
         available_choices = dcc.Dropdown(
             options=[
                 {'label': 'Linear Regression', 'value': 'linr'},
