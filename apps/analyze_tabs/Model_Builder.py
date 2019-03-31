@@ -181,7 +181,6 @@ def removeNode(remove_clicked_time, added_clicked_time,
     if buttons_and_clicks[0][1] == "remove":
 
         if len(elems):
-            print(elems, "\n\n", to_be_deleted)
             removed = [elem for elem in elems if elem["data"]["id"]==to_be_deleted][0]
             elems.remove(removed)
         return elems
@@ -227,14 +226,17 @@ def inspect_node(elements):
 
 @app.callback(Output("model_specs", "children"),
               [Input("convert", "n_clicks")],
-              [State("cytoscape-graph", "elements")])
-def convert_model(n_clicks, elements):
+              [State("cytoscape-graph", "elements"),
+               State("cytoscape-graph", "stylesheet")])
+def convert_model(n_clicks, elements, layout):
 
     if n_clicks is None:
         return [html.H5("No specs defined yet")]
 
     else:
         pipeline_steps = []
+
+        print(layout)
 
         for g in elements:
             if any(g["data"].get("id", "<UKN>").startswith(x)
@@ -243,9 +245,6 @@ def convert_model(n_clicks, elements):
 
                 pipeline_steps.append((g["data"]["id"], mapping[clean_key]()))
 
-
         pipeline = Pipeline(pipeline_steps)
 
-        print(pipeline)
-
-        return [html.H5(str(pipeline))]
+        return [html.P(str(pipeline))]

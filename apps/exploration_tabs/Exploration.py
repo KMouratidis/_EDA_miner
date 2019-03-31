@@ -46,9 +46,8 @@ def Exploration_Options(options,results):
                     {'label': 'Error Bar Graph', 'value': 'errorbar'},
                     {'label': '2D Density Plot', 'value': 'density2d'}
                 ], multi=False, id="graph_choice_exploration"),
-                   style={'width': '30%',
-                            'display': 'inline-block',
-                            'margin':"10px"}
+                 style={'width': '30%', 'display': 'inline-block',
+                        'margin':"10px"}
         ),
 
         ## Two empty divs to be filled by callbacks
@@ -67,7 +66,7 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
                                user_id):
     """
         This callback is used in order to create a menu of dcc components
-        for the user to choose for altering plotting options.
+        for the user to choose for altering plotting options based on datasets.
     """
 
     df = get_data(dataset_choice, user_id)

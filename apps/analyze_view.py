@@ -12,7 +12,9 @@ import dash_html_components as html
 
 from server import app
 from utils import mapping, load_df, r
-from apps.analyze_tabs import Model_Builder_Layout
+from apps.analyze_tabs import Model_Builder_Layout, Regression_Options
+from apps.analyze_tabs import Classification_Options, Clustering_Options, Econometrics_Layout
+from apps.data_tabs.View import get_available_choices
 
 import pandas as pd
 import base64
@@ -22,8 +24,7 @@ import datetime
 
 layout = html.Div(children=[
     html.Div(children=[
-
-        dcc.Tabs(id="analyze_tabs", value="model_builder", children=[
+        dcc.Tabs(id="analyze_tabs", value="regression", children=[
             dcc.Tab(label='Model builder', value='model_builder',
                     id="model_builder"),
             dcc.Tab(label='Regression', value='regression',
@@ -52,39 +53,26 @@ def tab_subpages(tab, user_id):
         specifications for the model.
     """
 
-    df = load_df(r, user_id)
-    if df is None:
-        columns = ["No data are uploaded"]
-    else:
-        columns = df.columns
+    options, results = get_available_choices(r, user_id)
+
+    # Check whether the user has uploaded data
+    if all(v is None for k,v in results.items()):
+        return html.H4("No data currently uploaded")
 
     if tab == "model_builder":
-        return Model_Builder_Layout
+        return Model_Builder_Layout(options, results)
 
     elif tab == 'regression':
-        available_choices = dcc.Dropdown(
-            options=[
-                {'label': 'Linear Regression', 'value': 'linr'},
-                {'label': 'Support Vector Regressor', 'value': 'svr'},
-                {'label': 'Decision Tree Regressor', 'value': 'dtr'}
-            ], value='linr', id="algo_choice")
+        return Regression_Options(options, results)
 
     elif tab == "classification":
-        available_choices = dcc.Dropdown(
-            options=[
-                {'label': 'Logistic Regression', 'value': 'logr'},
-                {'label': 'XGBoost', 'value': 'xgb'},
-            ], value='logr', id="algo_choice")
+        return Classification_Options(options, results)
 
     elif tab == "clustering":
-        available_choices = dcc.Dropdown(
-            options=[
-                {'label': 'DBSCAN', 'value': 'dbscan'},
-                {'label': 'K-Means Clustering', 'value': 'kmc'},
-            ], value='kmc', id="algo_choice")
+        return Clustering_Options(options, results)
 
     elif tab == "econometrics":
-        return [html.H4("Not implement yet..."),]
+        return Econometrics_Layout(options, results)
 
     else:
         return [html.H4("Click on a subtab..."),]
@@ -113,6 +101,7 @@ def tab_subpages(tab, user_id):
                 style={"display": "none"}
         ),]
 
+    print("Got here", available_choices)
     return [html.Div(children=[
             html.Br(),
             html.Div(children=[
@@ -131,6 +120,7 @@ def tab_subpages(tab, user_id):
                 html.Div(id="model_choice"),
             ], className="four columns"),
         ])]
+
 
 ## Create the "fit" button
 @app.callback(Output('model_choice', 'children'),

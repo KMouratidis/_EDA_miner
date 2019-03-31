@@ -46,7 +46,7 @@ def tab_subpages(tab, user_id):
 
     options, results = get_available_choices(r, user_id)
 
-    #
+    # Check whether the user has uploaded data
     if all(v is None for k,v in results.items()):
         return html.H4("No data currently uploaded")
 
