@@ -1,6 +1,6 @@
 """
     This module provides views for the data (tables, lists
-    of tweets, etc). 
+    of tweets, etc).
 
     You should probably not write code here, UNLESS you
     defined a new connection to an API.
@@ -30,6 +30,7 @@ def get_available_choices(redisConn, user_id):
         "gsheets_api": redisConn.get(f"{user_id}_gsheets_api_data"),
         "user_data": redisConn.get(f"{user_id}_user_dataframe"),
         "reddit_api": redisConn.get(f"{user_id}_reddit_handle"),
+        "spotify_api": redisConn.get(f"{user_id}_spotify_handle"),
     }
 
     quandl_datasets = [x.decode() for x in redisConn.keys(f"{user_id}_quandl_*")]
@@ -118,6 +119,31 @@ def render_table(api_data_choice, user_id):
             html.Br(),
             html.Div(id="subreddit_posts"),
         ]
+
+    elif api_data_choice == "spotify_api":
+
+        spotify = pickle.loads(r.get(f"{user_id}_spotify_handle"))
+        top_playlists = spotify.category_playlists("toplists")["playlists"]["items"]
+
+        posts = [
+            html.Div([
+                dbc.Card([
+                    dbc.CardHeader([
+                        html.H4(playlist["name"]),
+                        html.A("listen on Spotify",
+                               href=playlist["external_urls"]["spotify"]),
+                    ]),
+                    dbc.CardBody([
+                        dbc.CardTitle(f"Owner: {playlist['owner']['display_name']}"),
+                        dbc.CardText(f"{playlist['tracks']['total']} total tracks"),
+                    ]),
+                ]),
+                html.Br(),
+            ]) for playlist in top_playlists
+        ]
+
+        return posts
+
 
     elif (api_data_choice is not None) and ("quandl" in api_data_choice):
 

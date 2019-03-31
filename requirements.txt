@@ -16,3 +16,4 @@ oauth2client==4.1.3
 praw==6.1.1
 dash_bootstrap_components==0.3.5
 quandl==3.4.2
+spotipy==2.4.4

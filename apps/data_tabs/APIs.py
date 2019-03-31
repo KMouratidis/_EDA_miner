@@ -21,10 +21,15 @@ import praw
 import gspread
 import quandl
 from oauth2client.service_account import ServiceAccountCredentials
+import spotipy
+from spotipy import util
 import pandas as pd
 import pickle
 
 
+# These are all elements that are needed as callback inputs
+# but if they disappear from one view then the callback stops
+# working so they are inserted as hidden in every layout
 debuger_layout = [
     dcc.Input(id="input1", type="text", value="", style={"display":"none"}),
     dcc.Input(id="input2", type="text", value="", style={"display":"none"}),
@@ -47,6 +52,8 @@ API_Options = html.Div(children=[
                     id="reddit_api_tab"),
             dcc.Tab(label='Quandl', value='quandl_api_tab',
                     id="quandl_api_tab"),
+            dcc.Tab(label='Spotify', value='spotify_api_tab',
+                    id="spotify_api_tab"),
         ]),
     ]),
 
@@ -55,7 +62,6 @@ API_Options = html.Div(children=[
     ]),
 
 ])
-
 
 
 
@@ -68,8 +74,7 @@ API_Options = html.Div(children=[
                State("input3", "value"),
                State("input4", "value")])
 def api_connect(api_choice, n_clicks, user_id,
-                input1, input2,
-                input3, input4):
+                input1, input2, input3, input4):
     """
         Depending on the tab choice, provide the appropriate form.
         This callback is also responsible for adding the submit button
@@ -197,6 +202,26 @@ def api_connect(api_choice, n_clicks, user_id,
                 *debuger_layout,
             ]
 
+    elif api_choice == "spotify_api_tab":
+
+        if n_clicks is not None and n_clicks >= 1:
+
+            if not connected:
+
+                spotify = spotify_connect(input1, input2)
+
+                r.set(f"{user_id}_spotify", "true")
+                r.set(f"{user_id}_spotify_handle", pickle.dumps(spotify))
+
+                return [
+                    html.H4("Successfully got data from the Spotify API."),
+                    html.Br(),
+                    *debuger_layout,
+                ]
+
+
+        elif not connected:
+            return spotify_layout
 
 
     else:
@@ -228,6 +253,7 @@ gsheets_layout = [
     html.H5("Secret Key"),
     dcc.Input(id="input2", type="text"),
 
+    # debuggers
     dcc.Input(id="input3", type="text", style={"display":"none"}),
     dcc.Input(id="input4", type="text", style={"display":"none"}),
 
@@ -241,6 +267,7 @@ reddit_layout = [
     html.H5("Client secret"),
     dcc.Input(id="input2", type="text"),
 
+    # debuggers
     dcc.Input(id="input3", type="text", style={"display":"none"}),
     dcc.Input(id="input4", type="text", style={"display":"none"}),
 
@@ -254,6 +281,7 @@ quandl_layout  = [
     html.H5("Quandl tag"),
     dcc.Input(id="input2", type="text"),
 
+    # debuggers
     dcc.Input(id="input3", type="text", style={"display":"none"}),
     dcc.Input(id="input4", type="text", style={"display":"none"}),
 
@@ -261,7 +289,26 @@ quandl_layout  = [
                 style={"display":"inline"})
 ]
 
+spotify_layout  = [
+    html.H5("Client id"),
+    dcc.Input(id="input1", type="text"),
+    html.H5("Client secret"),
+    dcc.Input(id="input2", type="text"),
 
+    # debuggers
+    dcc.Input(id="input3", type="text", style={"display":"none"}),
+    dcc.Input(id="input4", type="text", style={"display":"none"}),
+
+    html.Button("Connect!", id="connect_button",
+                style={"display":"inline"}),
+]
+
+
+def spotify_connect(client_id, client_secret):
+    creds = util.oauth2.SpotifyClientCredentials(client_id, client_secret)
+    token = creds.get_access_token()
+
+    return spotipy.Spotify(auth=token)
 
 def reddit_connect(client_id, client_secret):
     reddit = praw.Reddit(client_id=client_id,
@@ -276,8 +323,6 @@ def twitter_connect(API_key, API_secret_key,
                     sleep_on_rate_limit=True):
     """Connect to Twitter API, and return a handle"""
 
-    print("Connecting to the Twitter API...")
-
     api = twitter.Api(consumer_key=API_key,
                       consumer_secret=API_secret_key,
                       access_token_key=access_token,
@@ -289,9 +334,6 @@ def twitter_connect(API_key, API_secret_key,
 
 
 def google_sheets_connect(credentials_file, gspread_key):
-
-    print("Connecting to the GSheets API...")
-
 
     scope = ['https://spreadsheets.google.com/feeds',
              'https://www.googleapis.com/auth/drive']
