@@ -17,6 +17,7 @@ from utils import load_df, r, create_dropdown
 
 import random
 import plotly.graph_objs as go
+from itertools import combinations
 
 
 def get_position():
@@ -25,20 +26,20 @@ def get_position():
     'y': 200 + (0.5-random.random())*800}
 
 
+# TODO: Clean this by making rev_ml_options and this dictionaries
+# and then create drowdown options in another list (or with a function)
+ml_options = [
+    {"label": "Input file", "value": "input_node"},
+    {"label": "Linear Regression", "value": "lin_reg"},
+    {"label": "Standardization", "value": "standard_scale"},
+    {"label": "Data Cleaner", "value": "data_cleaner"},
+    {"label": "Logistic Regression", "value": "log_reg"},
+]
+
+rev_ml_options = {ml["value"]:ml["label"] for ml in ml_options}
+
+
 def Network_Options(options, results):
-
-    # TODO: Clean this by making rev_ml_options and this dictionaries
-    # and then create drowdown options in another list (or with a function)
-    ml_options = [
-        {"label": "Input file", "value": "input_node"},
-        {"label": "Linear Regression", "value": "lin_reg"},
-        {"label": "Standardization", "value": "standard_scale"},
-        {"label": "Data Cleaner", "value": "data_cleaner"},
-        {"label": "Logistic Regression", "value": "log_reg"},
-    ]
-
-    rev_ml_options = {ml["value"]:ml["label"] for ml in ml_options}
-
 
     elements = [
         ## Parent Nodes
@@ -59,14 +60,14 @@ def Network_Options(options, results):
         ## Preprocessor(s)
         {
             'data': {
-                "id":"data_cleaner",
+                "id":"data_cleaner0",
                 "label": "Data Cleaner", "parent": "preprocessing",
             },
             'position': {"x":200, "y": 100},
          },
         {
             'data': {
-                "id":"standard_scale",
+                "id":"standard_scale0",
                 "label": "Standardization", "parent": "preprocessing",
             },
             'position': {"x":200, "y": 200},
@@ -90,47 +91,64 @@ def Network_Options(options, results):
 
 
     return html.Div([
-        html.H1("This is a preview, not working code."),
-
         cyto.Cytoscape(
             id='cytoscape-graph',
             layout={'name': "preset"},
-            style={"width":"85%", "height":"500px"},
+            style={"width":"90%", "height":"600px"},
             elements=elements,
         ),
-
-        html.Br(),
         html.Div(id="output_div", children=[
-
-
 
             html.Div([
                 html.Button("Remove a random node", id="remove_node"),
+                dcc.Dropdown(options=[{"value": elem["data"]["id"],
+                                       "label": elem["data"]["label"]}
+                                      for elem in elements[:-2]],
+                             className="eight columns",
+                             id="delete_options"),
             ], className="three columns", style={"display":"inline-block"}),
-
-
-
 
             html.Div([
                 html.Button("Add a new node", id="add_node"),
                 dcc.Dropdown(options=ml_options,
-                             className="three columns",
+                             className="eight columns",
                              id="ml_options"),
             ], className="three columns", style={"display":"inline-block"}),
 
+
+            html.Div([
+                html.Button("Connect selected nodes",
+                            id="connect_selected_nodes"),
+            ], className="three columns", style={"display":"inline-block"}),
+
         ], className="row"),
+
+        html.Div(id="inspector"),
     ])
 
 
+def ever_incrasing_ids():
+    i = 1
+    while True:
+        yield i
+        i += 1
+
+id_generator = ever_incrasing_ids()
+
 @app.callback(Output("cytoscape-graph", "elements"),
               [Input("remove_node", "n_clicks_timestamp"),
-               Input("add_node", "n_clicks_timestamp")],
+               Input("add_node", "n_clicks_timestamp"),
+               Input("connect_selected_nodes", "n_clicks_timestamp")],
               [State("cytoscape-graph", "elements"),
-               State("ml_options", "value")])
+               State("ml_options", "value"),
+               State("delete_options", "value"),
+               State("cytoscape-graph", "selectedNodeData")])
 def removeNode(remove_clicked_time, added_clicked_time,
-               elems, add_node_type):
+                connect_selected_time,
+               elems, add_node_type, to_be_deleted, selected):
 
-    if all(x is None for x in [remove_clicked_time, added_clicked_time]):
+    if all(x is None for x in [remove_clicked_time, added_clicked_time,
+                               connect_selected_time]):
         if elems is not None:
             return elems
         else:
@@ -142,17 +160,28 @@ def removeNode(remove_clicked_time, added_clicked_time,
             remove_clicked_time = 0
         if added_clicked_time is None:
             added_clicked_time = 0
+        if connect_selected_time is None:
+            connect_selected_time = 0
 
-    # Removed pressed
-    if int(remove_clicked_time) > int(added_clicked_time):
+    # Sort buttons based on clicked time (most recent first)
+    buttons_and_clicks = sorted([
+        (remove_clicked_time, "remove"),
+
+        (added_clicked_time, "add"),
+        (connect_selected_time, "connect")
+    ], reverse=True)
+
+
+    if buttons_and_clicks[0][1] == "remove":
 
         if len(elems):
-            removed = random.choice(elems)
+            print(elems, "\n\n", to_be_deleted)
+            removed = [elem for elem in elems if elem["data"]["id"]==to_be_deleted][0]
             elems.remove(removed)
         return elems
 
-    else:
 
+    elif buttons_and_clicks[0][1] == "add":
         # TODO: THIS WILL THROW AN ERROR IF A NODE IS DELETED
         # AND A NEW ONE OF THE SAME TYPE IS ADDED (due to same ID)
         # THIS REALLY NEEDS A BETTER IMPLEMENTATION. CONSIDER
@@ -164,6 +193,37 @@ def removeNode(remove_clicked_time, added_clicked_time,
         n = sum(1 if add_node_type in elem["data"]["id"] else 0
                 for elem in elems)
 
-        return elems + [{'data': {'id': add_node_type+str(n),
+        return elems + [{'data': {'id': add_node_type+str(next(id_generator)),
                                   'label': rev_ml_options[add_node_type]}}
                     ]
+
+
+    elif buttons_and_clicks[0][1] == "connect":
+
+        if len(elems) and selected is not None:
+            for combination in combinations(selected, 2):
+                elems.append({"data":{"source": combination[0]["id"],
+                                      "target": combination[1]["id"]}})
+
+        return elems
+
+    else:
+        return elems
+
+
+@app.callback(Output("inspector", "children"),
+              [Input("cytoscape-graph", "mouseoverNodeData")])
+def inspect_node(selected):
+    return [
+        html.Br(),
+        html.Pre(str(selected))
+    ]
+
+
+@app.callback(Output("delete_options", "options"),
+              [Input("cytoscape-graph", "elements")])
+def inspect_node(elements):
+    return [{
+        "value":elem["data"]["id"],
+        "label": elem["data"]["label"]
+        } for elem in elements if elem["data"].get("source") is None]
