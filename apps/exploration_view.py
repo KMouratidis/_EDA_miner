@@ -15,6 +15,7 @@ from utils import load_df, r
 from apps.exploration_tabs import Exploration, KPIs
 from apps.exploration_tabs import Exploration_Options, KPI_Options, PDF_report_options
 from apps.exploration_tabs import Exploration3D_Options, Network_Options
+from apps.exploration_tabs.Reports import Reports_Options
 from apps.data_tabs.View import get_available_choices
 
 import plotly.graph_objs as go
@@ -48,7 +49,7 @@ def tab_subpages(tab, user_id):
 
     options, results = get_available_choices(r, user_id)
 
-    # Check whether the user has uploaded data
+    #
     if all(v is None for k,v in results.items()):
         return html.H4("No data currently uploaded")
 

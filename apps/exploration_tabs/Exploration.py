@@ -45,8 +45,9 @@ def Exploration_Options(options,results):
                     {'label': 'Error Bar Graph', 'value': 'errorbar'},
                     {'label': '2D Density Plot', 'value': 'density2d'}
                 ], multi=False, id="graph_choice_exploration"),
-                 style={'width': '30%', 'display': 'inline-block',
-                        'margin':"10px"}
+                   style={'width': '30%',
+                          'display': 'inline-block',
+                          'margin':"10px"}
         ),
         # Export graph config
         html.Div([
