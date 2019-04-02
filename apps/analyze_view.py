@@ -13,7 +13,8 @@ import dash_html_components as html
 from server import app
 from utils import mapping, load_df, r
 from apps.analyze_tabs import Model_Builder_Layout, Regression_Options
-from apps.analyze_tabs import Classification_Options, Clustering_Options, Econometrics_Layout
+from apps.analyze_tabs import Classification_Options, Clustering_Options
+from apps.analyze_tabs import Econometrics_Options
 from apps.data_tabs.View import get_available_choices
 
 import pandas as pd
@@ -72,7 +73,7 @@ def tab_subpages(tab, user_id):
         return Clustering_Options(options, results)
 
     elif tab == "econometrics":
-        return Econometrics_Layout(options, results)
+        return Econometrics_Options(options, results)
 
     else:
         return [html.H4("Click on a subtab..."),]

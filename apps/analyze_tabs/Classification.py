@@ -14,7 +14,7 @@ def Classification_Options(options, results):
 
     return html.Div(children=[
         # Choose a dataset
-        html.Div(create_dropdown("Available datasets:", options,
+        html.Div(create_dropdown("Available datasets", options,
                                  multi=False, id="dataset_choice_classification"),
                  style={'width': '30%',
                         'display': 'inline-block',
