@@ -101,6 +101,7 @@ MainMenu = [
     html.Div(id="table_container", children=[
         dash_table.DataTable(id='table',),
     ], style={"display":"none"}),
+    
 ]
 
 

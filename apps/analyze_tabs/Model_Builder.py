@@ -236,8 +236,6 @@ def convert_model(n_clicks, elements, layout):
     else:
         pipeline_steps = []
 
-        print(layout)
-
         for g in elements:
             if any(g["data"].get("id", "<UKN>").startswith(x)
                    for x in mapping.keys()):

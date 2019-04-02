@@ -31,6 +31,11 @@ import redis
 
 
 app.layout = html.Div([
+
+    # for exporting figures aimed at PDF report generation
+    dcc.Graph(id="saved_graph_configs1", style={"display":"none"}),
+    dcc.Graph(id="saved_graph_configs2", style={"display":"none"}),
+
     landing_page,
     serve_layout(),
 ])
