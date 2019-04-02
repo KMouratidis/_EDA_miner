@@ -56,6 +56,7 @@ def KPI_Options(options, results):
         dcc.Graph(id="graph_kpi"),
     ])
 
+
 @app.callback(Output("variable_choices_kpi", "children"),
               [Input("dataset_choice_kpi", "value")],
               [State("user_id", "children")])

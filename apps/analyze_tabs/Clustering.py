@@ -10,6 +10,9 @@ from server import app
 from utils import load_df, r, create_dropdown, mapping
 from apps.data_tabs.View import get_data
 
+import plotly.graph_objs as go
+import numpy as np
+
 
 def Clustering_Options(options, results):
 
@@ -38,6 +41,8 @@ def Clustering_Options(options, results):
 
         # The results
         html.Div(id="training_results_clustering"),
+
+        dcc.Graph(id="results"),
     ])
 
 
@@ -73,9 +78,44 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_clustering,
 
     return layout
 
+scene = dict(
+    camera = dict(
+    up=dict(x=0, y=0, z=1),
+    center=dict(x=0, y=0, z=0),
+    eye=dict(x=2.5, y=0.1, z=0.1)
+    ),
+    xaxis=dict(
+        range=[-1, 4],
+        title='Petal width',
+        gridcolor='rgb(255, 255, 255)',
+        zerolinecolor='rgb(255, 255, 255)',
+        showbackground=True,
+        backgroundcolor='rgb(230, 230,230)',
+        showticklabels=False, ticks=''
+    ),
+    yaxis=dict(
+        range=[4, 8],
+        title='Sepal length',
+        gridcolor='rgb(255, 255, 255)',
+        zerolinecolor='rgb(255, 255, 255)',
+        showbackground=True,
+        backgroundcolor='rgb(230, 230,230)',
+        showticklabels=False, ticks=''
+    ),
+    zaxis=dict(
+        range=[1,8],
+        title='Petal length',
+        gridcolor='rgb(255, 255, 255)',
+        zerolinecolor='rgb(255, 255, 255)',
+        showbackground=True,
+        backgroundcolor='rgb(230, 230,230)',
+        showticklabels=False, ticks=''
+    )
+)
 
 @app.callback(
-    Output("training_results_clustering", "children"),
+    [Output("training_results_clustering", "children"),
+     Output("results", "figure")],
     [Input("xvars_clustering", "value"),
      Input("yvars_clustering", "value")],
     [State('algo_choice_clustering', "value"),
@@ -95,9 +135,47 @@ def fit_clustering_model(xvars, yvars, algo_choice_clustering,
                                algo_choice_clustering]):
         return {}
 
+    # TODO: Make this interface cleaner
     # We have the dictionary that maps keys to models so use that
-    model = mapping[algo_choice_clustering]()
+    if algo_choice_clustering == "kmc":
+        model = mapping[algo_choice_clustering](n_clusters=3)
+    else:
+        model = mapping[algo_choice_clustering]()
 
     model.fit(df[xvars])
 
-    return [html.H4(f"Clustering model scored: {model.score(df[xvars])}")]
+    labels = model.labels_
+
+    layout = [html.H4(f"Clustering model scored: {model.score(df[xvars])}")]
+
+    if len(xvars) >= 3:
+
+        trace1 = go.Scatter3d(x=df[xvars[0]],
+                             y=df[xvars[1]],
+                             z=df[xvars[2]],
+                             showlegend=False,
+                             mode='markers',
+                             marker=dict(
+                                   color=labels.astype(np.float),
+                                   line=dict(color='black', width=1)
+                             )
+        )
+
+
+
+        layout += [{
+            'data': [trace1],
+            'layout': go.Layout(
+                xaxis={'title': xvars},
+                yaxis={'title': yvars},
+                margin={'l': 40, 'b': 40, 't': 10, 'r': 10},
+                legend={'x': 0, 'y': 1},
+                hovermode='closest'
+            )
+        }]
+
+
+    else:
+        layout += [{}]
+
+    return layout
