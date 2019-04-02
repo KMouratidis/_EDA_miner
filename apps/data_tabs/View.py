@@ -19,21 +19,22 @@ import pickle
 import quandl
 
 from server import app
-from utils import r, load_df, pretty_print_tweets
+from utils import r, load_df, pretty_print_tweets, create_table
 
 
 # TODO: This might need to get moved to a higher module
 def get_available_choices(redisConn, user_id):
 
+
     results = {
         "twitter_api": redisConn.get(f"{user_id}_twitter_api_handle"),
         "gsheets_api": redisConn.get(f"{user_id}_gsheets_api_data"),
-        "user_data": redisConn.get(f"{user_id}_user_dataframe"),
-        "reddit_api": redisConn.get(f"{user_id}_reddit_handle"),
-        "spotify_api": redisConn.get(f"{user_id}_spotify_handle"),
+        "user_data": redisConn.get(f"{user_id}_user_data"),
+        "reddit_api": redisConn.get(f"{user_id}_reddit_api_handle"),
+        "spotify_api": redisConn.get(f"{user_id}_spotify_api_handle"),
     }
 
-    quandl_datasets = [x.decode() for x in redisConn.keys(f"{user_id}_quandl_*")]
+    quandl_datasets = [x.decode() for x in redisConn.keys(f"{user_id}_quandl_api_*")]
     results.update({"_".join(q.split("_")[1:]):q
                     for q in quandl_datasets})
 
@@ -46,20 +47,22 @@ def get_available_choices(redisConn, user_id):
 
     return options, results
 
-def get_data(api_data_choice, user_id):
-    if api_data_choice == "gsheets_api":
-        df = r.get(f"{user_id}_gsheets_api_data")
-        df = pickle.loads(df)
+def get_data(api_choice, user_id):
+
+    if api_choice is None:
+        print("No API chosen")
+        df = None
+
+    elif api_choice == "gsheets_api":
+        df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
 
     # uploaded data
-    elif api_data_choice == "user_data":
-        df =  load_df(r, user_id)
+    elif api_choice == "user_data":
+        df = pd.read_msgpack(r.get(f"{user_id}_{api_choice}"))
 
-    elif (api_data_choice is not None) and ("quandl" in api_data_choice):
-        df = pickle.loads(r.get(f"{user_id}_{api_data_choice}"))
+    elif api_choice.startswith("quandl_api"):
+        df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
 
-    else:
-        df = None
 
     return df
 
@@ -68,7 +71,7 @@ def View_Options(user_id):
 
     options, results = get_available_choices(r, user_id)
     available_choices = html.Div(dcc.Dropdown(options=options,
-                                              id="api_data_choice"),
+                                              id="api_choice"),
                                  style={"display":"inline-block",
                                         "width":"30%"})
 
@@ -87,28 +90,31 @@ def View_Options(user_id):
 
 
 @app.callback(Output("dataset_name", "style"),
-              [Input("api_data_choice", "value")],
+              [Input("api_choice", "value")],
               [State("user_id", "children")])
-def display_subtaset_choices(api_data_choice, user_id,):
-    if api_data_choice == "quandl_api":
+def display_subtaset_choices(api_choice, user_id,):
+    if api_choice == "quandl_api":
         return {"display":"inline"}
     else:
         return {"display":"none"}
 
 
 @app.callback(Output("table_view", "children"),
-              [Input("api_data_choice", "value")],
+              [Input("api_choice", "value")],
               [State("user_id", "children")])
-def render_table(api_data_choice, user_id):
+def render_table(api_choice, user_id):
 
-    if api_data_choice == "twitter_api":
-        api = r.get(f"{user_id}_twitter_api_handle")
+    if api_choice is None:
+        return [html.H4("Nothing selected.")]
+
+    if api_choice == "twitter_api":
+        api = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
 
         return pretty_print_tweets(api, 5)
 
-    elif api_data_choice == "reddit_api":
+    elif api_choice == "reddit_api":
 
-        api = r.get(f"{user_id}_reddit_handle")
+        api = r.get(f"{user_id}_{api_choice}_handle")
 
         return [
             html.H4("Write the name of a subreddit:"),
@@ -120,9 +126,9 @@ def render_table(api_data_choice, user_id):
             html.Div(id="subreddit_posts"),
         ]
 
-    elif api_data_choice == "spotify_api":
+    elif api_choice == "spotify_api":
 
-        spotify = pickle.loads(r.get(f"{user_id}_spotify_handle"))
+        spotify = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
         top_playlists = spotify.category_playlists("toplists")["playlists"]["items"]
 
         posts = [
@@ -145,12 +151,11 @@ def render_table(api_data_choice, user_id):
         return posts
 
 
-    elif (api_data_choice is not None) and ("quandl" in api_data_choice):
-
-        df = get_data(api_data_choice, user_id)
+    elif api_choice == "quandl_api":
+        df = get_data(api_choice, user_id)
 
     else:
-        df = get_data(api_data_choice, user_id)
+        df = get_data(api_choice, user_id)
 
     if df is None:
         return [html.H4("Nothing to display")]
@@ -161,48 +166,7 @@ def render_table(api_data_choice, user_id):
     # if not, return this table
     return [
         html.Br(),
-        dash_table.DataTable(
-            id='table',
-            columns=[{"name": i, "id": i} for i in df.columns],
-            data=df.to_dict("rows"),
-            style_table={
-                'maxHeight': '400',
-                'overflowY': 'scroll'
-            },
-            sorting=True,
-            editable=True,
-            pagination_mode='fe',
-            pagination_settings={
-                "displayed_pages": 1,
-                "current_page": 0,
-                "page_size": 10,
-            },
-            navigation="page",
-            # n_fixed_rows=1,
-            style_cell={
-                'width': '150px',
-                'overflow': 'hidden',
-                'textOverflow': 'ellipsis',
-                'maxWidth': 0,
-                'paddingLeft': '15px',
-                # 'paddingRight': '15px',
-            },
-            style_cell_conditional=[
-                {
-                    'if': {'row_index': 'odd'},
-                    'backgroundColor': 'rgb(218, 218, 218)'
-                },
-                {
-                    'if': {'row_index': 'even'},
-                    'backgroundColor': 'rgb(248, 248, 248)'
-                },
-            ],
-            style_header={
-                'backgroundColor': 'rgb(30, 30, 30)',
-                'color': 'rgb(230,230,230)',
-                "fontWeight": "bold",
-            },
-        ),
+        create_table(df),
     ]
 
 
@@ -217,7 +181,7 @@ def display_reddit_posts(n_clicks, subreddit_choice, user_id):
 
         if subreddit_choice is not None:
 
-            api = pickle.loads(r.get(f"{user_id}_reddit_handle"))
+            api = pickle.loads(r.get(f"{user_id}_reddit_api_handle"))
             subreddit = api.subreddit(subreddit_choice)
 
             posts = [

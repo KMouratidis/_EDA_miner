@@ -17,8 +17,8 @@ import dash_callback_chain as chainvis
 from server import app
 from utils import cleanup, r
 from menus import SideBar, MainMenu, landing_page, serve_layout
-from apps.exploration_tabs import KPIs
 from apps import data_view, exploration_view, analyze_view, exploration_tabs
+from apps.exploration_tabs import KPIs
 
 from functools import partial
 import pandas as pd

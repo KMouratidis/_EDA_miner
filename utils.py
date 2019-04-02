@@ -2,9 +2,18 @@
     This module provides utilities, functions, and other code that is
     meant to be used across the app. This may undergo changes soon.
 
+    Functions included:
+        - create_dropdown: Create an H4 and a dropdown.
+        - cleanup: Handle app's exit.
+        - encode_image:
+
     You should probably not write code here.
 """
 
+import dash_html_components as html
+import dash_core_components as dcc
+
+import dash_table
 
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.svm import SVR
@@ -12,9 +21,6 @@ from sklearn.tree import DecisionTreeRegressor
 from xgboost import XGBClassifier
 from sklearn.cluster import KMeans, DBSCAN
 from sklearn.preprocessing import StandardScaler
-
-import dash_html_components as html
-import dash_core_components as dcc
 
 import pandas as pd
 import base64
@@ -48,36 +54,37 @@ def create_dropdown(name, options, **kwargs):
 # TODO: Implement user_id correctly:
 # create a Redis entry with all `user_id`s that
 # joined the session and cleanup for each of them
+# TODO: Persist data from logged in users
 def cleanup(redisConn):
     """
-        Deletes everything stored in the redis server.
+        Clean up after the Dash app exits.
+
+        Flush every key stored in the Redis database. If there
+        are users that have logged in and uploaded data, store
+        those in a database on disk.
+
+        Arguments:
+        redisConn -- A `redis.Redis` connection.
     """
 
-    print("Cleaning up Redis...")
+    print("Cleaning up...")
     redisConn.flushdb()
 
 
 def encode_image(image_path):
-    """
-        Reads and base64-encodes an image so as to be included
-        in the dash app. Took straight out of the forums.
-    """
+    """Read and base64-encode an image for the dash app."""
 
     return 'data:image/png;base64,{}'.format(base64.b64encode(
         open(image_path, 'rb').read()).decode())
 
 
+# TODO: This should probably be connected with other functionalities
 def load_df(redisConn, user_id):
     """
         Get from Redis the appropriate dataframe
         and load it with pandas.
     """
 
-    answer = redisConn.get(f"{user_id}_user_dataframe")
-    if answer is not None:
-        answer = pd.read_msgpack(answer)
-
-    return answer
 
 
 def pretty_print_tweets(api, n_tweets):
@@ -85,6 +92,52 @@ def pretty_print_tweets(api, n_tweets):
         html.H5(str(tweet.text))
         for tweet in api.GetUserTimeline()[:n_tweets]
     ]
+
+def create_table(df, table_id="table"):
+
+    return dash_table.DataTable(
+        id=table_id,
+        columns=[{"name": i, "id": i} for i in df.columns],
+        data=df.to_dict("rows"),
+        style_table={
+            'maxHeight': '400',
+            'overflowY': 'scroll'
+        },
+        sorting=True,
+        editable=True,
+        pagination_mode='fe',
+        pagination_settings={
+            "displayed_pages": 1,
+            "current_page": 0,
+            "page_size": 10,
+        },
+        navigation="page",
+        # n_fixed_rows=1,
+        style_cell={
+            'width': '150px',
+            'overflow': 'hidden',
+            'textOverflow': 'ellipsis',
+            'maxWidth': 0,
+            'paddingLeft': '15px',
+            # 'paddingRight': '15px',
+        },
+        style_cell_conditional=[
+            {
+                'if': {'row_index': 'odd'},
+                'backgroundColor': 'rgb(218, 218, 218)'
+            },
+            {
+                'if': {'row_index': 'even'},
+                'backgroundColor': 'rgb(248, 248, 248)'
+            },
+        ],
+        style_header={
+            'backgroundColor': 'rgb(30, 30, 30)',
+            'color': 'rgb(230,230,230)',
+            "fontWeight": "bold",
+        },
+    )
+
 
 # TODO: this function needs to be reviewed because
 # it doesn't work correctly on error (i.e. returns a Div).
@@ -113,7 +166,7 @@ def parse_contents(contents, filename, date, user_id):
         ])
 
     # Store to redis for caching
-    r.set(f"{user_id}_user_dataframe", df.to_msgpack(compress='zlib'))
+    r.set(f"{user_id}_user_data", df.to_msgpack(compress='zlib'))
 
     return html.Div([
         "Data uploaded sucessfully."
