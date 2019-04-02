@@ -1,3 +1,12 @@
+"""
+    The main app is here. It takes the base menus from menus.py
+    and puts them in the app.layout, then defines callbacks
+    and finally has the if-name-main block necessary to run the app.
+
+    You should probably not write code here.
+"""
+
+
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
@@ -22,6 +31,11 @@ import redis
 
 
 app.layout = html.Div([
+
+    # for exporting figures aimed at PDF report generation
+    dcc.Graph(id="saved_graph_configs1", style={"display":"none"}),
+    dcc.Graph(id="saved_graph_configs2", style={"display":"none"}),
+
     landing_page,
     serve_layout(),
 ])

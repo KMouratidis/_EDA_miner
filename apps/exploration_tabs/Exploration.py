@@ -26,13 +26,12 @@ def Exploration_Options(options,results):
     return html.Div(children=[
 
         # Choose a dataset
-        html.Div(create_dropdown("Available datasets:", options,
+        html.Div(create_dropdown("Available datasets", options,
                                  multi=False, id="dataset_choice_2d"),
                  style={'width': '30%',
                         'display': 'inline-block',
                         'margin':"10px"}
         ),
-
         # Choose a graph
         html.Div(create_dropdown("Choose graph type",
                 options = [
@@ -47,8 +46,15 @@ def Exploration_Options(options,results):
                     {'label': '2D Density Plot', 'value': 'density2d'}
                 ], multi=False, id="graph_choice_exploration"),
                    style={'width': '30%',
-                            'display': 'inline-block',
-                            'margin':"10px"}
+                          'display': 'inline-block',
+                          'margin':"10px"}
+        ),
+        # Export graph config
+        html.Div([
+            html.Button("Export graph config 1",id="export_graph1"),
+            html.Button("Export graph config 2",id="export_graph2"),
+        ], style={'width': '30%', 'display': 'inline-block',
+                  'margin':"10px"}
         ),
 
         ## Two empty divs to be filled by callbacks
@@ -67,7 +73,7 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
                                user_id):
     """
         This callback is used in order to create a menu of dcc components
-        for the user to choose for altering plotting options.
+        for the user to choose for altering plotting options based on datasets.
     """
 
     df = get_data(dataset_choice, user_id)
@@ -103,7 +109,8 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
                                  id="yvars_2d"),
                  style={'width': '30%',
                         'display': 'inline-block' if needs_yvar else "none",
-                        'margin':"10px"})
+                        'margin':"10px"}),
+
     ]
 
     return layout
@@ -180,3 +187,14 @@ def plot_graph_2d(xvars, yvars, graph_choice_exploration,
             hovermode='closest'
         )
     }
+
+# Create callbacks for every figure we need saved
+for exported_figure in range(1,3):
+    @app.callback(Output(f"saved_graph_configs{exported_figure}", "figure"),
+                 [Input(f"export_graph{exported_figure}", "n_clicks")],
+                 [State("graph_2d", "figure")])
+    def export_graph_callback(n_clicks, figure):
+        if n_clicks is not None and n_clicks>=1:
+            return figure
+        else:
+            return {}

@@ -22,7 +22,7 @@ from server import app
 from utils import r, load_df, pretty_print_tweets
 
 
-
+# TODO: This might need to get moved to a higher module
 def get_available_choices(redisConn, user_id):
 
     results = {

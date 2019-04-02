@@ -13,7 +13,7 @@ import dash_html_components as html
 from server import app
 from utils import load_df, r
 from apps.exploration_tabs import Exploration, KPIs
-from apps.exploration_tabs import Exploration_Options, KPI_Options
+from apps.exploration_tabs import Exploration_Options, KPI_Options, PDF_report_options
 from apps.exploration_tabs import Exploration3D_Options, Network_Options
 from apps.exploration_tabs.Reports import Reports_Options
 from apps.data_tabs.View import get_available_choices
@@ -34,8 +34,8 @@ layout = html.Div(children=[
                     id="graphs3d"),
             dcc.Tab(label='Network graphs', value='networks',
                     id="networks"),
-            dcc.Tab(label='Reports', value='reports',
-                    id="reports"),
+            dcc.Tab(label='PDF report', value='pdf_report',
+                    id="pdf_report"),
         ]),
     ]),
     html.Div(id="visuals-content"),
@@ -67,5 +67,5 @@ def tab_subpages(tab, user_id):
     elif tab == "networks":
         return Network_Options(options, results)
 
-    elif tab == "reports":
-        return "Currently under construction...sorry :("
+    elif tab == "pdf_report":
+        return PDF_report_options(options, results)

@@ -12,7 +12,9 @@ import dash_html_components as html
 
 from server import app
 from utils import mapping, load_df, r
-from apps.analyze_tabs import Model_Builder_Layout
+from apps.analyze_tabs import Model_Builder_Layout, Regression_Options
+from apps.analyze_tabs import Classification_Options, Clustering_Options, Econometrics_Layout
+from apps.data_tabs.View import get_available_choices
 
 import pandas as pd
 import base64
@@ -22,8 +24,7 @@ import datetime
 
 layout = html.Div(children=[
     html.Div(children=[
-
-        dcc.Tabs(id="analyze_tabs", value="model_builder", children=[
+        dcc.Tabs(id="analyze_tabs", value="regression", children=[
             dcc.Tab(label='Model builder', value='model_builder',
                     id="model_builder"),
             dcc.Tab(label='Regression', value='regression',
@@ -52,132 +53,26 @@ def tab_subpages(tab, user_id):
         specifications for the model.
     """
 
-    df = load_df(r, user_id)
-    if df is None:
-        columns = ["No data are uploaded"]
-    else:
-        columns = df.columns
+    options, results = get_available_choices(r, user_id)
+
+    # Check whether the user has uploaded data
+    if all(v is None for k,v in results.items()):
+        return html.H4("No data currently uploaded")
 
     if tab == "model_builder":
         return Model_Builder_Layout
 
     elif tab == 'regression':
-        available_choices = dcc.Dropdown(
-            options=[
-                {'label': 'Linear Regression', 'value': 'linr'},
-                {'label': 'Support Vector Regressor', 'value': 'svr'},
-                {'label': 'Decision Tree Regressor', 'value': 'dtr'}
-            ], value='linr', id="algo_choice")
+        return Regression_Options(options, results)
 
     elif tab == "classification":
-        available_choices = dcc.Dropdown(
-            options=[
-                {'label': 'Logistic Regression', 'value': 'logr'},
-                {'label': 'XGBoost', 'value': 'xgb'},
-            ], value='logr', id="algo_choice")
+        return Classification_Options(options, results)
 
     elif tab == "clustering":
-        available_choices = dcc.Dropdown(
-            options=[
-                {'label': 'DBSCAN', 'value': 'dbscan'},
-                {'label': 'K-Means Clustering', 'value': 'kmc'},
-            ], value='kmc', id="algo_choice")
+        return Clustering_Options(options, results)
 
     elif tab == "econometrics":
-        return [html.H4("Not implement yet..."),]
+        return Econometrics_Layout(options, results)
 
     else:
         return [html.H4("Click on a subtab..."),]
-
-
-
-    # Unless we have clustering, we should also have
-    # a target Y variable
-    if tab != "clustering":
-        Y_Var = [
-            html.H4("Target:"),
-            dcc.Dropdown(
-                options=[
-                    {'label': col, 'value': col}
-                    for col in columns],
-                id="yvar",
-        ),]
-    else:
-        Y_Var = [
-            html.H4("Target Not applicable"),
-            dcc.Dropdown(
-                options=[
-                    {'label': col, 'value': col}
-                    for col in columns],
-                id="yvar",
-                style={"display": "none"}
-        ),]
-
-    return [html.Div(children=[
-            html.Br(),
-            html.Div(children=[
-                html.H4("Model:"),
-                available_choices,
-                html.H4("Variables:"),
-                dcc.Dropdown(
-                    options=[
-                        {'label': col, 'value': col}
-                        for col in columns],
-                    multi=True,
-                    id="xvar",
-                ),
-                *Y_Var,
-                html.Br(),
-                html.Div(id="model_choice"),
-            ], className="four columns"),
-        ])]
-
-## Create the "fit" button
-@app.callback(Output('model_choice', 'children'),
-              [Input('algo_choice', 'value')])
-def prepare_model(choice):
-    """
-        This creates a button that can later be clicked to
-        fit the selected model.
-    """
-    return [
-        html.Button(f"Fit {choice}", id="fit_model", n_clicks=0),
-        html.Div(id="model_results",),
-    ]
-
-
-## Callback on "fit-button" that performs the fitting
-@app.callback(Output('model_results', 'children'),
-              [Input('fit_model', 'n_clicks')],
-              [State("user_id", "children"),
-               State("xvar", "value"),
-               State("yvar", "value"),
-               State("algo_choice", "value")])
-def fit_model(n_clicks, user_id, xcols, ycols, model_choice):
-    """
-        This function takes the user-specified values when
-        the `fit` button is clicked and
-    """
-
-    if n_clicks >= 1:
-
-        df = load_df(r, user_id)
-
-        # TODO: add **kwargs to the models
-        # This dict returns an sklearn model instance
-        model = mapping[model_choice]()
-
-
-        # take selected columns, cast to arrays
-        # TODO: maybe do some preprocessing here?
-        xcols = df[xcols].values
-
-        if ycols is not None:
-            ycols = df[ycols].values
-
-        try:
-            model.fit(xcols, ycols)
-        except:
-            return [html.H4("Your model choice is wrong")]
-
-        return html.H4(f"Model score: {model.score(xcols, ycols)}")
