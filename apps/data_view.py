@@ -14,7 +14,7 @@ import dash_table
 import dash_callback_chain as chainvis
 
 from server import app
-from utils import load_df, r
+from utils import r
 from apps.data_tabs import Upload_Options, View_Options, API_Options
 
 

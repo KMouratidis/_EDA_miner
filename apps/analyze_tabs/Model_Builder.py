@@ -12,7 +12,7 @@ import dash_html_components as html
 import dash_cytoscape as cyto
 
 from server import app
-from utils import load_df, r, create_dropdown, mapping
+from utils import r, create_dropdown, mapping
 
 import re
 import random

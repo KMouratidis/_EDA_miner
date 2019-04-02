@@ -19,7 +19,7 @@ import pickle
 import quandl
 
 from server import app
-from utils import r, load_df, pretty_print_tweets, create_table
+from utils import r, pretty_print_tweets, create_table, get_data
 
 
 # TODO: This might need to get moved to a higher module
@@ -47,25 +47,6 @@ def get_available_choices(redisConn, user_id):
 
     return options, results
 
-def get_data(api_choice, user_id):
-
-    if api_choice is None:
-        print("No API chosen")
-        df = None
-
-    elif api_choice == "gsheets_api":
-        df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
-
-    # uploaded data
-    elif api_choice == "user_data":
-        df = pd.read_msgpack(r.get(f"{user_id}_{api_choice}"))
-
-    elif api_choice.startswith("quandl_api"):
-        df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
-
-
-    return df
-
 
 def View_Options(user_id):
 
@@ -77,7 +58,6 @@ def View_Options(user_id):
 
     return [
         html.Br(),
-
         available_choices,
 
         dcc.Input(id="dataset_name", style={"display":"none"}),
@@ -88,11 +68,11 @@ def View_Options(user_id):
     ]
 
 
-
+# TODO: This might need to be removed (or updated)
 @app.callback(Output("dataset_name", "style"),
               [Input("api_choice", "value")],
               [State("user_id", "children")])
-def display_subtaset_choices(api_choice, user_id,):
+def display_subdataset_choices(api_choice, user_id,):
     if api_choice == "quandl_api":
         return {"display":"inline"}
     else:
@@ -162,8 +142,6 @@ def render_table(api_choice, user_id):
 
 
     df = df[df.columns[:10]]
-
-    # if not, return this table
     return [
         html.Br(),
         create_table(df),

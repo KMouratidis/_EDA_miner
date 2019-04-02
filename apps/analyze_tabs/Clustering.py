@@ -7,8 +7,7 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from server import app
-from utils import load_df, r, create_dropdown, mapping
-from apps.data_tabs.View import get_data
+from utils import r, create_dropdown, mapping, get_data
 
 import plotly.graph_objs as go
 import numpy as np

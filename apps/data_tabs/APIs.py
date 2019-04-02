@@ -69,7 +69,6 @@ def api_connect(api_choice, n_clicks, user_id,
     if n_clicks is None:
         n_clicks = 0
 
-
     if api_choice == "twitter_api":
         if n_clicks >= 1:
             api_connectors.twitter_connect(input1, input2, input3,

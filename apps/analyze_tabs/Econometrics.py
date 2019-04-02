@@ -7,8 +7,7 @@ import dash_html_components as html
 from dash.dependencies import Input, Output, State
 
 from server import app
-from utils import load_df, r, create_dropdown, mapping
-from apps.data_tabs.View import get_data
+from utils import r, create_dropdown, mapping, get_data
 
 import dash_bootstrap_components as dbc
 

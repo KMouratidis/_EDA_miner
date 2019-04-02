@@ -12,7 +12,7 @@ import dash_html_components as html
 import dash_table
 
 from server import app
-from utils import mapping, load_df, cleanup, r, encode_image
+from utils import mapping, cleanup, r, encode_image
 
 import uuid
 

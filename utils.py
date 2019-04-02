@@ -24,6 +24,7 @@ from sklearn.preprocessing import StandardScaler
 
 import pandas as pd
 import base64
+import json
 import io
 import redis
 
@@ -51,6 +52,24 @@ def create_dropdown(name, options, **kwargs):
     )]
 
 
+def get_data(api_choice, user_id):
+
+    if api_choice is None:
+        df = None
+
+    elif api_choice == "gsheets_api":
+        df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
+
+    # uploaded data
+    elif api_choice == "user_data":
+        df = pd.read_msgpack(r.get(f"{user_id}_{api_choice}"))
+
+    elif api_choice.startswith("quandl_api"):
+        df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
+
+    return df
+
+
 # TODO: Implement user_id correctly:
 # create a Redis entry with all `user_id`s that
 # joined the session and cleanup for each of them
@@ -76,15 +95,6 @@ def encode_image(image_path):
 
     return 'data:image/png;base64,{}'.format(base64.b64encode(
         open(image_path, 'rb').read()).decode())
-
-
-# TODO: This should probably be connected with other functionalities
-def load_df(redisConn, user_id):
-    """
-        Get from Redis the appropriate dataframe
-        and load it with pandas.
-    """
-
 
 
 def pretty_print_tweets(api, n_tweets):
@@ -159,6 +169,14 @@ def parse_contents(contents, filename, date, user_id):
         elif 'xls' in filename:
             # Assume that the user uploaded an excel file
             df = pd.read_excel(io.BytesIO(decoded))
+        elif 'json' in filename:
+            # Assume that the user uploaded an excel file
+            try:
+                df = pd.DataFrame.from_dict(json.loads(decoded.decode('utf-8')))
+            except ValueError:
+                # JSON file is probably only one row, so convert it to list
+                df = pd.DataFrame.from_dict([json.loads(decoded.decode('utf-8'))])
+
     except Exception as e:
         print(e)
         return html.Div([

@@ -11,7 +11,7 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from server import app
-from utils import mapping, load_df, r
+from utils import mapping, r
 from apps.analyze_tabs import Model_Builder_Layout, Regression_Options
 from apps.analyze_tabs import Classification_Options, Clustering_Options
 from apps.analyze_tabs import Econometrics_Options
