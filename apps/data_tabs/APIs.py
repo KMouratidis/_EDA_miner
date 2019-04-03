@@ -73,7 +73,7 @@ def api_connect(api_choice, n_clicks, user_id,
         if n_clicks >= 1:
             api_connectors.twitter_connect(input1, input2, input3,
                                            input4, user_id)
-            return api_layout.success_message("Twitter")
+            return api_layouts.success_message("Twitter")
 
         else:
             return api_layouts.twitter_layout
@@ -81,7 +81,7 @@ def api_connect(api_choice, n_clicks, user_id,
     elif api_choice == "gsheets_api":
         if n_clicks >= 1:
             api_connectors.google_sheets_connect(input1, input2, user_id)
-            return api_layout.success_message("Google Sheets")
+            return api_layouts.success_message("Google Sheets")
 
         else:
             return api_layouts.gsheets_layout
@@ -90,7 +90,7 @@ def api_connect(api_choice, n_clicks, user_id,
 
         if n_clicks >= 1:
             api_connectors.reddit_connect(input1, input2, user_id)
-            return api_layout.success_message("Reddit")
+            return api_layouts.success_message("Reddit")
 
         else:
             return api_layouts.reddit_layout
@@ -106,7 +106,7 @@ def api_connect(api_choice, n_clicks, user_id,
 
             # TODO: This needs revisiting for allowing user to add
             # multiple datasets
-            return api_layout.success_message("Quandl")
+            return api_layouts.success_message("Quandl")
 
         else:
             return api_layouts.quandl_layout
