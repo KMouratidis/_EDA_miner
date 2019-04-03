@@ -8,6 +8,7 @@ from oauth2client.service_account import ServiceAccountCredentials
 import spotipy
 from spotipy import util
 import pandas as pd
+import pickle
 
 
 def spotify_connect(client_id, client_secret, user_id):
@@ -29,8 +30,8 @@ def reddit_connect(client_id, client_secret, user_id):
                      client_secret=client_secret,
                      user_agent='EDA miner')
 
-    r.set(f"{user_id}_twitter_api", "true")
-    r.set(f"{user_id}_twitter_api_handle", pickle.dumps(reddit_api))
+    r.set(f"{user_id}_reddit_api", "true")
+    r.set(f"{user_id}_reddit_api_handle", pickle.dumps(reddit))
 
 
 
