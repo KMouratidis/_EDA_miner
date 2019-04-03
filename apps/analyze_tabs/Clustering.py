@@ -77,40 +77,6 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_clustering,
 
     return layout
 
-scene = dict(
-    camera = dict(
-    up=dict(x=0, y=0, z=1),
-    center=dict(x=0, y=0, z=0),
-    eye=dict(x=2.5, y=0.1, z=0.1)
-    ),
-    xaxis=dict(
-        range=[-1, 4],
-        title='Petal width',
-        gridcolor='rgb(255, 255, 255)',
-        zerolinecolor='rgb(255, 255, 255)',
-        showbackground=True,
-        backgroundcolor='rgb(230, 230,230)',
-        showticklabels=False, ticks=''
-    ),
-    yaxis=dict(
-        range=[4, 8],
-        title='Sepal length',
-        gridcolor='rgb(255, 255, 255)',
-        zerolinecolor='rgb(255, 255, 255)',
-        showbackground=True,
-        backgroundcolor='rgb(230, 230,230)',
-        showticklabels=False, ticks=''
-    ),
-    zaxis=dict(
-        range=[1,8],
-        title='Petal length',
-        gridcolor='rgb(255, 255, 255)',
-        zerolinecolor='rgb(255, 255, 255)',
-        showbackground=True,
-        backgroundcolor='rgb(230, 230,230)',
-        showticklabels=False, ticks=''
-    )
-)
 
 @app.callback(
     [Output("training_results_clustering", "children"),
