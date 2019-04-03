@@ -15,35 +15,6 @@ import dill
 import dash_daq as daq
 
 
-# base_chart = {
-#     "values": [40, 10, 10, 10, 10, 10, 10],
-#     "labels": ["-", "0", "20", "40", "60", "80", "100"],
-#     "domain": {"x": [0, .48]},
-#     "marker": {
-#         "colors": [
-#             'rgb(255, 255, 255)',
-#             'rgb(255, 255, 255)',
-#             'rgb(255, 255, 255)',
-#             'rgb(255, 255, 255)',
-#             'rgb(255, 255, 255)',
-#             'rgb(255, 255, 255)',
-#             'rgb(255, 255, 255)'
-#         ],
-#         "line": {
-#             "width": 1
-#         }
-#     },
-#     "name": "Gauge",
-#     "hole": .4,
-#     "type": "pie",
-#     "direction": "clockwise",
-#     "rotation": 108,
-#     "showlegend": False,
-#     "hoverinfo": "none",
-#     "textinfo": "label",
-#     "textposition": "outside"
-# }
-
 
 def PDF_report_options(options, results):
 
@@ -51,11 +22,14 @@ def PDF_report_options(options, results):
 
 
         html.Button("Render & Finalise!", id="render_PDF"),
+        ################## Private start ##################
         html.Button("Print!", id="print_PDF"),
         visdcc.Run_js(id = 'print_javascript'),
         html.Br(),
 
         html.Script(src='/assets/printPage.js'),
+
+        ################## Private end ##################
 
         html.Div([
 
@@ -280,6 +254,7 @@ def render_pdf_func(n_clicks, exported_figure1, exported_figure2,
             [dcc.Textarea(id="row1_header_text")]
         ]
 
+################## Private start ##################
 
 @app.callback(Output("print_javascript", "run"),
               [Input("render_PDF", "n_clicks"),
@@ -322,3 +297,5 @@ def print_pdf(n_clicks, n_clicks2, pdfLayout):
             var printPDF = document.getElementById("print_PDF");
             printPDF.onclick = printExternal;
         """
+
+################## Private end ##################

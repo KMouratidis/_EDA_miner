@@ -13,8 +13,8 @@ import dash_html_components as html
 
 from server import app
 from utils import r, create_dropdown
-from apps.data_tabs.View import get_data
-from apps.exploration_tabs.graph_functions import graphs2d
+from apps.data.View import get_data
+from apps.exploration.graphs import graphs2d
 
 import numpy as np
 import pandas as pd

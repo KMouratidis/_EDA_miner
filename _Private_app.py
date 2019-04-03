@@ -16,9 +16,12 @@ import dash_callback_chain as chainvis
 
 from server import app
 from utils import cleanup, r
-from menus import SideBar, MainMenu, landing_page, serve_layout
-from apps import data_view, exploration_view, analyze_view, exploration_tabs
-from apps.exploration_tabs import KPIs
+################## Private start imports ##################
+from _Private_menus import SideBar, MainMenu, serve_layout
+from apps import data_view, _Private_exploration_view, analyze_view
+################## Private end imports ##################
+from apps import exploration
+
 
 from functools import partial
 import pandas as pd
@@ -28,7 +31,9 @@ import io
 import signal
 import redis
 
-
+################## Private start ##################
+from _Private_menus import landing_page
+################## Private end ##################
 
 app.layout = html.Div([
 
@@ -36,10 +41,14 @@ app.layout = html.Div([
     dcc.Graph(id="saved_graph_configs1", style={"display":"none"}),
     dcc.Graph(id="saved_graph_configs2", style={"display":"none"}),
 
+    ################## Private start ##################
     landing_page,
+    ################## Private end ##################
     serve_layout(),
 ])
 
+
+################## Private start ##################
 
 # Show or display login form
 @app.callback(Output("login_form", "style"),
@@ -71,6 +80,8 @@ def go_to_main_page(n_clicks, session_id, username):
 
     return outputs
 
+################## Private end ##################
+
 
 # Input and Output defined in MainMenu
 @app.callback(Output('selected_subpage', 'children'),
@@ -83,7 +94,9 @@ def high_level_tabs(tab):
     """
 
     if tab == 'EDA':
-        return exploration_view.layout
+        ################## Private start imports ##################
+        return _Private_exploration_view.layout
+        ################## Private end imports ##################
     elif tab == "modelling":
         return analyze_view.layout
     elif tab == "data":
@@ -104,7 +117,7 @@ def update_sidebar_menus(tab):
     if tab == 'exploration':
         return [html.H4(f"Tab is {tab}")]
     if tab == 'kpi':
-        return KPIs.SideBar_KPIs
+        return exploration.KPIs.SideBar_KPIs
     if tab == 'graphs3d':
         return [html.H4(f"Tab is {tab}")]
     if tab == 'networks':

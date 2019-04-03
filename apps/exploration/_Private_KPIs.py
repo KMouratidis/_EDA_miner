@@ -13,13 +13,13 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from server import app
-from utils import mapping, cleanup, r, encode_image, create_dropdown
-from apps.data_tabs.View import get_data
+from utils import r, create_dropdown, get_data
 
 import plotly.graph_objs as go
 import peakutils
 import numpy as np
 
+################## Private start ##################
 
 SideBar_KPIs = [
         html.H4('Key Performance Indicators', id = 'kpis'),
@@ -30,6 +30,7 @@ SideBar_KPIs = [
         html.Div(id="SideBar-kpis"),
     ]
 
+################## Private end ##################
 
 def KPI_Options(options, results):
 
@@ -145,7 +146,7 @@ def plot_graph_kpi(xvars, yvars, secondary_yvars,
         'data': traces,
         'layout': go.Layout(
             xaxis={'title': xvars},
-            yaxis={'title': yvars},
+            yaxis={'title': yvars[0]}, # yvars is a list (multi=True)
             margin={'l': 40, 'b': 40, 't': 10, 'r': 10},
             legend={'x': 0, 'y': 1},
             hovermode='closest',

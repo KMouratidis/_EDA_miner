@@ -12,8 +12,8 @@ import dash_html_components as html
 
 from server import app
 from utils import r, pretty_print_tweets
-from apps.data_tabs import View_Options
-from apps.data_tabs.data_utils import api_layouts, api_connectors
+from apps.data import View_Options
+from apps.data.data_utils import api_layouts, api_connectors
 
 import pickle
 import quandl

@@ -1,3 +1,5 @@
+################## Private start ##################
+
 from dash import Dash
 import dash_core_components as dcc
 import dash_html_components as html
@@ -36,3 +38,5 @@ def load_stuff(n_clicks):
 
 if __name__ == "__main__":
     reportapp.run_server(debug=True, host= '0.0.0.0', port=8051)
+
+################## Private end ##################

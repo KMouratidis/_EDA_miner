@@ -12,14 +12,15 @@ import dash_html_components as html
 
 from server import app
 from utils import mapping, r
-from apps.analyze_tabs import Model_Builder_Layout, Regression_Options
-from apps.analyze_tabs import Classification_Options, Clustering_Options
-from apps.analyze_tabs import Econometrics_Options
-from apps.data_tabs.View import get_available_choices
+from apps.analyze import Model_Builder_Layout, Regression_Options
+from apps.analyze import Classification_Options, Clustering_Options
+from apps.analyze import Econometrics_Options
+from apps.data.View import get_available_choices
 
 import pandas as pd
 import base64
 import datetime
+
 
 ## TODO: Port internal functionality to apps.analyze_tabs
 

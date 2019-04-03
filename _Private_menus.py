@@ -17,6 +17,8 @@ from utils import mapping, cleanup, r, encode_image
 import uuid
 
 
+################## Private start ##################
+
 # This page appears first, when the user first accesses the page
 # Here, the user will be prompted to log in.
 landing_page = html.Div([
@@ -41,6 +43,8 @@ landing_page = html.Div([
         ]),
         html.Div(html.Button("Submit", id="submit_login_choice")),
     ], id="landing_page")
+
+################## Private end ##################
 
 
 SideBar = [
@@ -117,12 +121,17 @@ def serve_layout():
 
     return html.Div(children=[
 
+        ################## Private start ##################
+
         # TODO: Better implementation of sessions.
         # This generates a unique id for the session, based on which
         # one can keep his data in disk. This may need changing to
         # either using tokens or to some login form
         # TAKE A LOOK AT dcc.Store
         html.H2(session_id, id="session_id", style={"display":"none"}),
+
+        ################## Private end ##################
+
         html.H2(session_id, id="user_id", style={"display":"none"}),
 
         # Sidebar / menu
@@ -131,4 +140,6 @@ def serve_layout():
         # main Div
         html.Div(children=MainMenu, className="nine columns", id="mainmenu"),
 
-    ], className="row", style={"display": "none"}, id="main_page")
+    ], className="row", ################## Private start ##################
+                    style={"display": "none"},################## Private end ##################
+                    id="main_page")
