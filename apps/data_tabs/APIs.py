@@ -16,6 +16,7 @@ from apps.data_tabs import View_Options
 from apps.data_tabs.data_utils import api_layouts, api_connectors
 
 import pickle
+import quandl
 
 
 API_Options = html.Div(children=[
