@@ -27,6 +27,8 @@ import base64
 import json
 import io
 import redis
+import pickle
+
 
 r = redis.Redis(host="localhost", port=6379, db=0)
 
