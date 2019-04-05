@@ -9,7 +9,7 @@ import dash_daq as daq
 
 from server import app
 from utils import r, create_dropdown, mapping, get_data
-from apps.exploration.graphs.graphs2d import _simple_scatter
+from apps.exploration.graphs.graphs2d import scatterplot
 
 import plotly.graph_objs as go
 import numpy as np
@@ -41,11 +41,12 @@ def Clustering_Options(options, results):
         html.Div(id="variable_choices_clustering"),
 
         #Available number of clusters
+        html.P("Number of clusters:"),
         daq.NumericInput(
-        id='clusters_input',
-        min=0,
-        value=3,
-        max=10
+            id='clusters_input',
+            min=0,
+            value=3,
+            max=10
         ),
         # The results
         html.Div(id="training_results_clustering"),
@@ -149,10 +150,10 @@ def fit_clustering_model(xvars, yvars, n_clusters,algo_choice_clustering,
 
     elif len(xvars) == 2:
 
-        trace1 = _simple_scatter(df[xvars[0]], df[xvars[1]], mode="markers", marker = {'color': labels.astype(np.float)})
+        trace = scatterplot(df[xvars[0]], df[xvars[1]], marker = {'color': labels.astype(np.float)})
 
         layout  += [{
-            'data': [trace1],
+            'data': trace,
             'layout': go.Layout(
                 xaxis={'title': xvars[0]},
                 yaxis={'title': xvars[1]},
