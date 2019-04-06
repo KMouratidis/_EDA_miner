@@ -19,9 +19,11 @@ from utils import cleanup, r
 ################## Private start imports ##################
 from _Private_menus import SideBar, MainMenu, serve_layout
 from apps import data_view, _Private_exploration_view, analyze_view
+from apps.exploration import _Private_KPIs
 ################## Private end imports ##################
-from apps import exploration
-
+################## Private start ##################
+from _Private_menus import landing_page
+################## Private end ##################
 
 from functools import partial
 import pandas as pd
@@ -31,9 +33,6 @@ import io
 import signal
 import redis
 
-################## Private start ##################
-from _Private_menus import landing_page
-################## Private end ##################
 
 app.layout = html.Div([
 
@@ -117,7 +116,9 @@ def update_sidebar_menus(tab):
     if tab == 'exploration':
         return [html.H4(f"Tab is {tab}")]
     if tab == 'kpi':
-        return exploration.KPIs.SideBar_KPIs
+    ################## Private start imports ##################
+        return _Private_KPIs.SideBar_KPIs
+    ################## Private end imports ##################
     if tab == 'graphs3d':
         return [html.H4(f"Tab is {tab}")]
     if tab == 'networks':

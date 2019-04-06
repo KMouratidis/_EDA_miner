@@ -20,15 +20,12 @@ def PDF_report_options(options, results):
 
     return html.Div([
 
-
         html.Button("Render & Finalise!", id="render_PDF"),
         ################## Private start ##################
         html.Button("Print!", id="print_PDF"),
         visdcc.Run_js(id = 'print_javascript'),
-        html.Br(),
-
         html.Script(src='/assets/printPage.js'),
-
+        html.Br(),
         ################## Private end ##################
 
         html.Div([
@@ -37,7 +34,6 @@ def PDF_report_options(options, results):
             html.Div([
                 dcc.Textarea(id="header_input"),
             ], className="row", id="header_text"),
-
 
             # first row
             html.Div([
@@ -182,7 +178,6 @@ def PDF_report_options(options, results):
 
             ], className="row"),
 
-
             # footer
             html.Div([
                 html.H4("Nothing in the footer",
@@ -191,7 +186,6 @@ def PDF_report_options(options, results):
 
         ], className="container", id="printablePDF")
     ])
-
 
 
 @app.callback([Output("graph12", "figure"),

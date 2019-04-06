@@ -120,7 +120,6 @@ def serve_layout():
     session_id = str(uuid.uuid4())
 
     return html.Div(children=[
-
         ################## Private start ##################
 
         # TODO: Better implementation of sessions.
