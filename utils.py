@@ -31,19 +31,22 @@ import pickle
 
 
 def redis_startup():
-
     r = redis.Redis(host="localhost", port=6379, db=0)
+    ################## Private start ##################
 
     with open("redisData.pkl", "rb") as f:
         redisData = pickle.load(f)
 
+    # The pickle is a dictionary with key-value pairs taken
+    # out of Redis, some of those are api handles (connection
+    # objects from python libraries)
     for k, v in redisData.items():
         r.set(k, v)
+    ################## Private end ##################
 
     return r
 
 r = redis_startup()
-
 
 
 mapping = {
@@ -59,12 +62,13 @@ mapping = {
 
 
 def create_dropdown(name, options, **kwargs):
+    """Simple utility that makes titled dropdowns"""
     return [
-        html.H4(name+":"),
+        html.H5(name+":"),
         dcc.Dropdown(
-        options=options,
-        **kwargs
-    )]
+            options=options,
+            **kwargs
+        )]
 
 
 def get_data(api_choice, user_id):

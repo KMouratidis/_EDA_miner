@@ -7,6 +7,8 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from server import app
+import layouts
+import styles
 from utils import r, create_dropdown, mapping, get_data
 from apps.exploration.graphs.graphs2d import scatterplot
 
@@ -14,16 +16,13 @@ import plotly.graph_objs as go
 import numpy as np
 import pandas as pd
 
-
 def Classification_Options(options, results):
 
     return html.Div(children=[
         # Choose a dataset
         html.Div(create_dropdown("Available datasets", options,
                                  multi=False, id="dataset_choice_classification"),
-                 style={'width': '30%',
-                        'display': 'inline-block',
-                        'margin':"10px"}
+                 style=styles.dropdown()
         ),
 
         # Choose an algorithm
@@ -32,9 +31,7 @@ def Classification_Options(options, results):
                     {'label': 'Logistic Regression', 'value': 'logr'},
                     {'label': 'XGBoost', 'value': 'xgb'},
                 ], multi=False, id="algo_choice_classification"),
-                 style={'width': '30%', 'display': 'inline-block',
-                        'margin':"10px"}
-        ),
+                 style=styles.dropdown()),
 
         ## Two empty divs to be filled by callbacks
         # Available choices for fitting
@@ -42,6 +39,8 @@ def Classification_Options(options, results):
 
         # The results
         html.Div(id="training_results_classification"),
+
+        dcc.Graph(id="classification_results")
     ])
 
 @app.callback(Output("variable_choices_classification", "children"),
@@ -66,19 +65,18 @@ def render_variable_choices_classification(dataset_choice, algo_choice_classific
     layout = [
         html.Div(create_dropdown("X variable(s)", options,
                                        multi=True, id="xvars_classification"),
-                       style={'width': '30%', 'display': 'inline-block',
-                              'margin':"10px"}),
+                       style=styles.dropdown()),
         html.Div(create_dropdown("Y variable", options,
                                        multi=False, id="yvars_classification"),
-                       style={'width': '30%', 'display': 'inline-block',
-                              'margin':"10px"}),
+                       style=styles.dropdown()),
     ]
 
     return layout
 
 
 @app.callback(
-    Output("training_results_classification", "children"),
+    [Output("training_results_classification", "children"),
+    Output("classification_results", "figure")],
     [Input("xvars_classification", "value"),
      Input("yvars_classification", "value")],
     [State('algo_choice_classification', "value"),
@@ -96,11 +94,45 @@ def fit_classification_model(xvars, yvars, algo_choice_classification,
     ## Make sure all variables have a value before fitting
     if any(x is None for x in [xvars, yvars, df, dataset_choice,
                                algo_choice_classification]):
-        return [[html.H4("Select both values and dataset.")], {}]
+        return [[html.H4("Select dataset and algorithm first.")], {}]
 
     # We have the dictionary that maps keys to models so use that
     model = mapping[algo_choice_classification]()
+    y = pd.factorize(df[yvars])
+    model.fit(df[xvars], y[0])
 
-    model.fit(df[xvars], df[yvars])
+    labels = model.predict(df[xvars])
 
-    return [html.H4(f"Classification model scored: {model.score(df[xvars], df[yvars])}")]
+    layout = [html.H4(f"Classification model scored: {model.score(df[xvars], y[0])}"),]
+
+    if len(xvars) >= 3:
+
+        trace1 = go.Scatter3d(x=df[xvars[0]],
+                            y=df[xvars[1]],
+                            z=df[xvars[2]],
+                            showlegend=False,
+                            mode='markers',
+                            marker=dict(
+                                color=labels.astype(np.float),
+                                line=dict(color='black', width=1)
+                            )
+        )
+
+        layout += [{
+            'data': [trace1],
+            'layout': layouts.default_2d(xvars[0], yvars[0])
+        }]
+
+    elif len(xvars) == 2:
+        traces = scatterplot(df[xvars[0]], df[xvars[1]],
+                            marker = {'color': labels.astype(np.float)})
+
+        layout  += [{
+            'data': traces,
+            'layout': layouts.default_2d(xvars[0], yvars[0])
+        }]
+
+    else:
+        layout += [{}]
+
+    return layout
