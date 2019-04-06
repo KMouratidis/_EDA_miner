@@ -16,13 +16,11 @@ import dash_callback_chain as chainvis
 
 from server import app
 from utils import cleanup, r
-################## Private start imports ##################
-from _Private_menus import SideBar, MainMenu, serve_layout
-from apps import data_view, _Private_exploration_view, analyze_view
-from apps.exploration import _Private_KPIs
-################## Private end imports ##################
+from menus import SideBar, MainMenu, serve_layout
+from apps import data_view, exploration_view, analyze_view
+from apps.exploration import KPIs
 ################## Private start ##################
-from _Private_menus import landing_page
+from menus import landing_page
 ################## Private end ##################
 
 from functools import partial
@@ -93,9 +91,7 @@ def high_level_tabs(tab):
     """
 
     if tab == 'EDA':
-        ################## Private start imports ##################
-        return _Private_exploration_view.layout
-        ################## Private end imports ##################
+        return exploration_view.layout
     elif tab == "modelling":
         return analyze_view.layout
     elif tab == "data":
@@ -115,15 +111,14 @@ def update_sidebar_menus(tab):
     """
     if tab == 'exploration':
         return [html.H4(f"Tab is {tab}")]
-    if tab == 'kpi':
-    ################## Private start imports ##################
-        return _Private_KPIs.SideBar_KPIs
-    ################## Private end imports ##################
-    if tab == 'graphs3d':
+    elif tab == 'kpi':
+        return KPIs.SideBar_KPIs
+    elif tab == 'graphs3d':
         return [html.H4(f"Tab is {tab}")]
-    if tab == 'networks':
+    elif tab == 'networks':
         return [html.H4(f"Tab is {tab}")]
-
+    else:
+        return []
 
 @app.callback(Output('low_level_tabs_submenu', 'style'),
               [Input('high_level_tabs', 'value')])

@@ -30,7 +30,20 @@ import redis
 import pickle
 
 
-r = redis.Redis(host="localhost", port=6379, db=0)
+def redis_startup():
+
+    r = redis.Redis(host="localhost", port=6379, db=0)
+
+    with open("redisData.pkl", "rb") as f:
+        redisData = pickle.load(f)
+
+    for k, v in redisData.items():
+        r.set(k, v)
+
+    return r
+
+r = redis_startup()
+
 
 
 mapping = {
@@ -82,14 +95,24 @@ def cleanup(redisConn):
 
         Flush every key stored in the Redis database. If there
         are users that have logged in and uploaded data, store
-        those in a database on disk.
+        those on disk.
 
         Arguments:
         redisConn -- A `redis.Redis` connection.
     """
 
+    ################## Private start ##################
+    # Get all keys and their data in a dict and save as json
+    redisData = {k.decode():redisConn.get(k)
+                 for k in redisConn.keys('*')
+                 if not k.decode().startswith("python_generated_ssid_")}
+    with open("redisData.pkl", "wb") as f:
+        pickle.dump(redisData, f)
+    ################## Private end ##################
     print("Cleaning up...")
     redisConn.flushdb()
+
+
 
 
 def encode_image(image_path):
