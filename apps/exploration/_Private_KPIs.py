@@ -19,18 +19,18 @@ import plotly.graph_objs as go
 import peakutils
 import numpy as np
 
-################## Private start ##################
 
 SideBar_KPIs = [
+################## Private start ##################
         html.H4('Key Performance Indicators', id = 'kpis'),
         html.Ul([
             html.Button('Built Your KPIs'),
             html.Button('Baseline Modeling'),
         ], style={"display":"inline"}),
         html.Div(id="SideBar-kpis"),
+################## Private end ##################
     ]
 
-################## Private end ##################
 
 def KPI_Options(options, results):
 

@@ -140,6 +140,8 @@ def serve_layout():
         # main Div
         html.Div(children=MainMenu, className="nine columns", id="mainmenu"),
 
-    ], className="row", ################## Private start ##################
-                    style={"display": "none"},################## Private end ##################
+    ], className="row",
+                    ################## Private start ##################
+                    style={"display": "none"},
+                    ################## Private end ##################
                     id="main_page")
