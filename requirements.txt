@@ -21,3 +21,4 @@ visdcc==0.0.40
 ################## Private start ##################
 dash-daq==0.1.0
 dill==0.2.9
+dash-cytoscape==0.0.5

@@ -28,20 +28,21 @@ import json
 import io
 import redis
 import pickle
+import os
 
 
 def redis_startup():
     r = redis.Redis(host="localhost", port=6379, db=0)
     ################## Private start ##################
+    if os.path.exists("redisData.pkl"):
+        with open("redisData.pkl", "rb") as f:
+            redisData = pickle.load(f)
 
-    with open("redisData.pkl", "rb") as f:
-        redisData = pickle.load(f)
-
-    # The pickle is a dictionary with key-value pairs taken
-    # out of Redis, some of those are api handles (connection
-    # objects from python libraries)
-    for k, v in redisData.items():
-        r.set(k, v)
+        # The pickle is a dictionary with key-value pairs taken
+        # out of Redis, some of those are api handles (connection
+        # objects from python libraries)
+        for k, v in redisData.items():
+            r.set(k, v)
     ################## Private end ##################
 
     return r
