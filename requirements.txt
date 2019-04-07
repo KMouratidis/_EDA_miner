@@ -18,7 +18,7 @@ quandl==3.4.2
 spotipy==2.4.4
 ################## Private start ##################
 visdcc==0.0.40
-################## Private start ##################
+################## Private end ##################
 dash-daq==0.1.0
 dill==0.2.9
 dash-cytoscape==0.0.5
