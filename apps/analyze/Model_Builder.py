@@ -13,77 +13,24 @@ import dash_cytoscape as cyto
 
 from server import app, DEBUG
 from utils import r, create_dropdown
+from styles import cyto_stylesheet
+from apps.analyze.models import pipeline_creator
+# import custom models
+from apps.analyze.models.pipeline_classes import TwitterAPI, InputFile
+from apps.analyze.models.pipeline_classes import DataCleaner, DataImputater
+from apps.analyze.models.pipeline_classes import CustomClassifer
 
 import re
 import random
 from itertools import combinations
 from collections import defaultdict
 import plotly.graph_objs as go
-
-from sklearn.pipeline import Pipeline, FeatureUnion
-from sklearn.linear_model import LinearRegression
+from xgboost import XGBClassifier
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.svm import SVR
 from sklearn.tree import DecisionTreeRegressor
-from xgboost import XGBClassifier
 from sklearn.cluster import KMeans, DBSCAN
 from sklearn.preprocessing import StandardScaler
-
-stylesheet = [
-    {
-        'selector': 'node',
-        'style': {
-            'label': 'data(label)'
-        }
-    },
-    {
-        "selector": "edge",
-        "style": {
-            'curve-style': 'bezier',
-            'target-arrow-color': 'red',
-            'target-arrow-shape': 'triangle',
-            'line-color': 'red'
-        }
-    }
-]
-
-def get_position():
-    # random position in the range 180-220 for x and y
-    return {'x': 200 + (0.5-random.random())*800,
-    'y': 200 + (0.5-random.random())*800}
-
-def ever_incrasing_ids():
-    i = 1
-    while True:
-        yield i
-        i += 1
-
-        ## This probably needs work, but I leave it here for
-        ## development. We need to force the user to not abuse the
-        ## node system or else the browser might get overburdened
-        if i > 200 and DEBUG:
-            raise StopIteration
-
-id_generator = ever_incrasing_ids()
-
-class InputFile(LinearRegression):
-    def fit(self):
-        raise NotImplementedError
-
-    def transform(self):
-        raise NotImplementedError
-
-    def predict(self):
-        raise NotImplementedError
-
-class DataCleaner(InputFile):
-    pass
-
-class DataImputater(InputFile):
-    pass
-
-class TwitterAPI(InputFile):
-    pass
 
 
 orders = {
@@ -169,7 +116,7 @@ class Node:
                         },
                         "position": {
                             'x': 100 + self.order*200,
-                            'y': 150 + random.randint(-200, 200)
+                            'y': 150 + random.randint(-50, 200)
                         }}
 
     def render(self):
@@ -179,7 +126,8 @@ class Node:
 class NodeCollection:
 
     def __init__(self, nodes=[], graph=None):
-        self.node_maxID = defaultdict(lambda x=0: "x_000")
+        self.node_maxID = {node_type:f"{node_type}_000"
+                           for node_type in node_options}
         self.nodes = []
         self.graph = graph
 
@@ -189,14 +137,16 @@ class NodeCollection:
         for n in nodes:
             node = Node(options=n)
             # keep the maximum id (e.g. 'linr_002')
+
             self.node_maxID[node.node_type] = max(self.node_maxID[node.node_type],
                                                   node.id)
+            # print(node.id)
             self.nodes.append(node)
 
     def add_node(self, node_type):
         # Generate the ID based on previous max
         maxID = self.node_maxID[node_type]
-        node_id = f"{node_type}_{int(maxID[-3:]) + 1}"
+        node_id = f"{node_type}_{str(int(maxID[-3:]) + 1).zfill(3)}"
 
         new_node = Node(node_type=node_type, node_id=node_id)
         self.nodes.append(new_node)
@@ -257,7 +207,7 @@ class Graph:
 
 
 class GraphUtils:
-
+    """To be used for default layouts"""
     def __init__(self, steps):
         self.G = Graph([])
         for step in steps:
@@ -268,6 +218,8 @@ class GraphUtils:
 
     def render_graph(self):
         return self.G.render_graph()
+
+
 
 
 
@@ -288,13 +240,14 @@ Model_Builder_Layout = html.Div([
         layout={'name': "preset"},
         style={"width":"90%", "height":"600px"},
         elements=initial_graph,
-        stylesheet=stylesheet,
+        stylesheet=cyto_stylesheet,
     ),
 
     html.Div(id="output_div", children=[
 
         html.Div([
-            html.Button("Remove a node", id="remove_node"),
+            html.Button("Remove a node", id="remove_node",
+                        n_clicks_timestamp=0,),
             dcc.Dropdown(options=[{"value": elem["data"]["id"],
                                    "label": elem["data"]["label"]}
                                   for elem in initial_graph[:-3]],
@@ -303,7 +256,8 @@ Model_Builder_Layout = html.Div([
         ], className="three columns", style={"display":"inline-block"}),
 
         html.Div([
-            html.Button("Add a new node", id="add_node"),
+            html.Button("Add a new node", id="add_node",
+                        n_clicks_timestamp=0,),
             dcc.Dropdown(options=[{"label": option["label"],
                                    "value": option["node_type"]}
                                   for option in ml_options],
@@ -313,6 +267,7 @@ Model_Builder_Layout = html.Div([
 
         html.Div([
             html.Button("Connect selected nodes",
+                        n_clicks_timestamp=0,
                         id="connect_selected_nodes"),
         ], className="three columns", style={"display":"inline-block"}),
 
@@ -325,7 +280,6 @@ Model_Builder_Layout = html.Div([
     ], className="row"),
     html.Div(id="inspector"),
 ])
-
 
 
 @app.callback(Output("cytoscape-graph", "elements"),
@@ -346,15 +300,6 @@ def removeNode(remove_clicked_time, added_clicked_time,
             return elems
         else:
             return []
-    else:
-        # TRY ADDING THIS: `n_clicks_timestamp='0'` DEFAULT VALUE
-        # TO THE BUTTONS ABOVE TO AVOID ALL THIS TYPE CHECKING
-        if remove_clicked_time is None:
-            remove_clicked_time = 0
-        if added_clicked_time is None:
-            added_clicked_time = 0
-        if connect_selected_time is None:
-            connect_selected_time = 0
 
     G = Graph(elems)
 
@@ -367,18 +312,13 @@ def removeNode(remove_clicked_time, added_clicked_time,
 
 
     if buttons_and_clicks[0][1] == "remove":
-
-        if len(elems):
-            G.node_collection.remove_node(to_be_deleted)
+        G.node_collection.remove_node(to_be_deleted)
 
     elif buttons_and_clicks[0][1] == "add":
-        # TODO: THIS PROBABLY NEEDS A BETTER IMPLEMENTATION
-        # THAN HAVING A GENERATOR IN THE GLOBAL SCOPE.
         G.node_collection.add_node(add_node_type)
 
     elif buttons_and_clicks[0][1] == "connect":
-        if len(elems) and selected is not None:
-            G.edge_collection.add_edges(selected)
+        G.edge_collection.add_edges(selected)
 
     return G.render_graph()
 
@@ -410,14 +350,16 @@ def convert_model(n_clicks, elements, layout):
         return [html.H5("No specs defined yet")]
 
     else:
-        pipeline_steps = []
 
-        for g in elements:
-            node_type = g["data"].get("node_type", "<UKN>")
-            if node_type in node_options.keys():
+        for elem in elements:
+            # this will skip edges
+            if "node_type" in elem["data"]:
 
-                pipeline_steps.append((node_type, node_options[node_type]["func"]()))
+                node_info = node_options[elem['data']['node_type']]
+                exec(f"{elem['data']['id']} = {node_info['func']()}")
 
-        pipeline = Pipeline(pipeline_steps)
+        pipelines = pipeline_creator.create_pipelines(elements, node_options)
 
-        return [html.P(str(pipeline))]
+        print(pipelines)
+
+        return [html.P(str(pipeline)) for pipeline in pipelines]
