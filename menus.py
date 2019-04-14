@@ -11,8 +11,7 @@ import dash_html_components as html
 
 import dash_table
 
-from server import app
-from utils import mapping, cleanup, r, encode_image
+from utils import encode_image
 
 import uuid
 
@@ -31,14 +30,14 @@ landing_page = html.Div([
             ],
             value='yes',
             labelStyle={'display': 'inline-block',
-                        "padding":"10px"},
+                        "padding": "10px"},
             id="login_choice",
         ),
         html.Div(id="landing_page_form", children=[
             html.Div(id="login_form", children=[
                 dcc.Input("username", type="text", value="",
                           placeholder="username"),
-            ], style={"display":"none"}),
+            ], style={"display": "none"}),
 
         ]),
         html.Div(html.Button("Submit", id="submit_login_choice")),
@@ -100,7 +99,7 @@ MainMenu = [
     # must be present in the first layout
     html.Div(id="table_container", children=[
         dash_table.DataTable(id='table',),
-    ], style={"display":"none"}),
+    ], style={"display": "none"}),
 
 ]
 
@@ -122,11 +121,11 @@ def serve_layout():
         # one can keep his data in disk. This may need changing to
         # either using tokens or to some login form
         # TAKE A LOOK AT dcc.Store
-        html.H2(session_id, id="session_id", style={"display":"none"}),
+        html.H2(session_id, id="session_id", style={"display": "none"}),
 
         ################## Private end ##################
 
-        html.H2(session_id, id="user_id", style={"display":"none"}),
+        html.H2(session_id, id="user_id", style={"display": "none"}),
 
         # Sidebar / menu
         html.Div(children=SideBar, className="two columns", id="sidebar"),
