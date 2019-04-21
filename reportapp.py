@@ -37,6 +37,6 @@ def load_stuff(_):
 
 
 if __name__ == "__main__":
-    reportapp.run_server(debug=True, host= '0.0.0.0', port=8051)
+    reportapp.run_server(debug=True, host='0.0.0.0', port=8051)
 
 ################## Private end ##################
