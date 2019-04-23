@@ -1,9 +1,23 @@
 ################## Private start ##################
+"""
+This module is meant to be used as a secondary server only for printing
+PDFs made inside the `PDF_Layout` tab.
+
+Dash callbacks:
+    - load_stuff: On button click, load the layout exported
+                  from the main app.
+
+Notes to others:
+    Improvements can definitely be made regarding handling of PDF printing,
+    with particular need of javascript functionality.
+"""
 
 from dash import Dash
 import dash_core_components as dcc
 import dash_html_components as html
 from dash.dependencies import Input, Output
+
+from utils import encode_image
 
 import base64
 import dill
@@ -18,18 +32,25 @@ reportapp.config["TEMPLATES_AUTO_RELOAD"] = True
 reportapp.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
 
-def encode_image(image_path):
-    return 'data:image/png;base64,{}'.format(base64.b64encode(
-        open(image_path, 'rb').read()).decode())
-
-
 reportapp.layout = html.Div([
     html.Button("Load", id="load"),
 ], id="layout")
 
+
 @reportapp.callback(Output("layout", "children"),
                     [Input("load", "n_clicks")])
 def load_stuff(_):
+    """
+    Load the layout exported from the main app when click.
+
+    Arguments:
+        _: int, number of times the button was clicked, not important.
+
+    Returns:
+        pdf_layout: python object loaded from bytes, the dash components
+                    making up the PDF report.
+    """
+
     with open("printable_layout.txt", "rb") as f:
         pdf_layout = dill.load(f)
 
