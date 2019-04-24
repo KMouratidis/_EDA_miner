@@ -9,7 +9,8 @@ Dash callbacks:
 
 Notes to others:
     Improvements can definitely be made regarding handling of PDF printing,
-    with particular need of javascript functionality.
+    with particular need of javascript functionality. Help is most welcome
+    here, and should be prioritized.
 """
 
 from dash import Dash
@@ -43,12 +44,12 @@ def load_stuff(_):
     """
     Load the layout exported from the main app when click.
 
-    Arguments:
-        _: int, number of times the button was clicked, not important.
+    Args:
+        _ (int): number of times the button was clicked, not important.
 
     Returns:
-        pdf_layout: python object loaded from bytes, the dash components
-                    making up the PDF report.
+        pdf_layout (:obj:): loaded from bytes, the dash components
+                            making up the PDF report.
     """
 
     with open("printable_layout.txt", "rb") as f:

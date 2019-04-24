@@ -123,8 +123,8 @@ MainMenu = [
 ]
 
 SideBar2 = [
-    # Placeholder for low-level submenus, if needed
     html.H3("Tab menu"),
+    # Placeholder for low-level submenus, if needed
     html.Div(children=[], id="low_level_tabs_submenu")
 ]
 
