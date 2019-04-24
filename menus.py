@@ -3,7 +3,7 @@ This module will collect all unchanging views and dash components
 (buttons, sidemenus, etc) so that the code in index.py is cleaner
 and abstracted.
 
-Menus defined:
+Global variables:
     - SideBar: The left sidebar, meant to house the logo, and
                a few extra buttons for non-app functionality.
     - MainMenu: The high-level tabs, and two placeholders for the
