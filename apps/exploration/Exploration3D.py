@@ -124,7 +124,7 @@ def plot_graph_3d(xvars, yvars, zvars, user_id, dataset_choice_3d):
 
     df = get_data(dataset_choice_3d, user_id)
 
-    traces = graphs3d.scatterplot(df[xvars], df[yvars], df[zvars])
+    traces = graphs3d.scatterplot3d(df[xvars], df[yvars], df[zvars])
 
     return {
         'data': traces,

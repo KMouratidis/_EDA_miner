@@ -147,10 +147,42 @@
             
   <div class="section" id="module-EDA_miner.apps.exploration.graphs.graphs3d">
 <span id="eda-miner-apps-exploration-graphs-graphs3d-module"></span><h1>EDA_miner.apps.exploration.graphs.graphs3d module<a class="headerlink" href="#module-EDA_miner.apps.exploration.graphs.graphs3d" title="Permalink to this headline">¶</a></h1>
+<p>This module collects functions and utilities for 3D visualization.</p>
+<dl class="docutils">
+<dt>Functions:</dt>
+<dd><ul class="first last simple">
+<li>scatterplot3d: Create a 3D scatterplot.</li>
+</ul>
+</dd>
+<dt>Notes to others:</dt>
+<dd>Feel free to write code here either to improve current or to add
+new functionality. What is particularly needed is new graph types.</dd>
+</dl>
 <dl class="function">
-<dt id="EDA_miner.apps.exploration.graphs.graphs3d.scatterplot">
-<code class="descclassname">EDA_miner.apps.exploration.graphs.graphs3d.</code><code class="descname">scatterplot</code><span class="sig-paren">(</span><em>x</em>, <em>y</em>, <em>z</em>, <em>**kwargs</em><span class="sig-paren">)</span><a class="headerlink" href="#EDA_miner.apps.exploration.graphs.graphs3d.scatterplot" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<dt id="EDA_miner.apps.exploration.graphs.graphs3d.scatterplot3d">
+<code class="descclassname">EDA_miner.apps.exploration.graphs.graphs3d.</code><code class="descname">scatterplot3d</code><span class="sig-paren">(</span><em>x</em>, <em>y</em>, <em>z</em>, <em>**kwargs</em><span class="sig-paren">)</span><a class="headerlink" href="#EDA_miner.apps.exploration.graphs.graphs3d.scatterplot3d" title="Permalink to this definition">¶</a></dt>
+<dd><p>Create a 3D scatterplot.</p>
+<table class="docutils field-list" frame="void" rules="none">
+<col class="field-name" />
+<col class="field-body" />
+<tbody valign="top">
+<tr class="field-odd field"><th class="field-name">Parameters:</th><td class="field-body"><ul class="first simple">
+<li><strong>x</strong> (<em>iterable</em>) – <cite>x-axis</cite> data.</li>
+<li><strong>y</strong> (<em>iterable</em>) – <cite>y-axis</cite> data.</li>
+<li><strong>z</strong> (<em>iterable</em>) – <cite>z-axis</cite> data.</li>
+<li><strong>**kwargs</strong> – Anything accepted by <cite>plotly.graph_objs.Scatter3d</cite>.</li>
+</ul>
+</td>
+</tr>
+<tr class="field-even field"><th class="field-name">Returns:</th><td class="field-body"><p class="first">Plotly traces.</p>
+</td>
+</tr>
+<tr class="field-odd field"><th class="field-name">Return type:</th><td class="field-body"><p class="first last"><a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#list" title="(in Python v3.7)">list</a></p>
+</td>
+</tr>
+</tbody>
+</table>
+</dd></dl>
 
 </div>
 

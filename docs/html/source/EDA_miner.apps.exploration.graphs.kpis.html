@@ -147,14 +147,45 @@
             
   <div class="section" id="module-EDA_miner.apps.exploration.graphs.kpis">
 <span id="eda-miner-apps-exploration-graphs-kpis-module"></span><h1>EDA_miner.apps.exploration.graphs.kpis module<a class="headerlink" href="#module-EDA_miner.apps.exploration.graphs.kpis" title="Permalink to this headline">¶</a></h1>
-<p>This module contains the implementations of graphing
-functions, and will probably contain core logic for KPI
-creation. This should mirror the graphs2d module.</p>
-<p>You can freely write code in this module.</p>
+<p>This module collects functions and utilities for KPI visualization
+but may also be used to add other options and core implementation logic.</p>
+<dl class="docutils">
+<dt>Functions:</dt>
+<dd><ul class="first last simple">
+<li>baseline_graph: Creates a baseline graph: a lineplot for the                         timeseries and its baseline, and a barchart.</li>
+</ul>
+</dd>
+<dt>Notes to others:</dt>
+<dd>Feel free to write code here either to improve current or to add
+new functionality. This part is in need of both customization and
+presets.</dd>
+</dl>
 <dl class="function">
 <dt id="EDA_miner.apps.exploration.graphs.kpis.baseline_graph">
 <code class="descclassname">EDA_miner.apps.exploration.graphs.kpis.</code><code class="descname">baseline_graph</code><span class="sig-paren">(</span><em>df</em>, <em>xvars</em>, <em>yvars</em>, <em>secondary_yvars</em><span class="sig-paren">)</span><a class="headerlink" href="#EDA_miner.apps.exploration.graphs.kpis.baseline_graph" title="Permalink to this definition">¶</a></dt>
-<dd></dd></dl>
+<dd><p>Creates a baseline graph: a lineplot for the timeseries and
+its baseline, and a barchart.</p>
+<table class="docutils field-list" frame="void" rules="none">
+<col class="field-name" />
+<col class="field-body" />
+<tbody valign="top">
+<tr class="field-odd field"><th class="field-name">Parameters:</th><td class="field-body"><ul class="first simple">
+<li><strong>df</strong> (<cite>pd.DataFrame</cite>) – The data.</li>
+<li><strong>xvars</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.7)"><em>str</em></a>) – Column of <cite>df</cite>; <cite>x-axis</cite>.</li>
+<li><strong>yvars</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.7)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#list" title="(in Python v3.7)"><em>list</em></a><em>(</em><a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.7)"><em>str</em></a><em>)</em>) – Column(s) of <cite>df</cite>; lineplot(s).</li>
+<li><strong>secondary_yvars</strong> (<a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#str" title="(in Python v3.7)"><em>str</em></a>) – Column of <cite>df</cite>; bar-chart.</li>
+</ul>
+</td>
+</tr>
+<tr class="field-even field"><th class="field-name">Returns:</th><td class="field-body"><p class="first">Plotly traces.</p>
+</td>
+</tr>
+<tr class="field-odd field"><th class="field-name">Return type:</th><td class="field-body"><p class="first last"><a class="reference external" href="https://docs.python.org/3/library/stdtypes.html#list" title="(in Python v3.7)">list</a></p>
+</td>
+</tr>
+</tbody>
+</table>
+</dd></dl>
 
 <dl class="function">
 <dt id="EDA_miner.apps.exploration.graphs.kpis.other_graph">
