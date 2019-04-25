@@ -4,7 +4,7 @@ This module is meant to be used as a secondary server only for printing
 PDFs made inside the `PDF_Layout` tab.
 
 Dash callbacks:
-    - load_stuff: On button click, load the layout exported
+    - load_stuff: On button click, load the layout exported \
                   from the main app.
 
 Notes to others:
@@ -48,8 +48,8 @@ def load_stuff(_):
         _ (int): number of times the button was clicked, not important.
 
     Returns:
-        pdf_layout (:obj:): loaded from bytes, the dash components
-                            making up the PDF report.
+        pdf_layout (obj): loaded from bytes, the dash components \
+                          making up the PDF report.
     """
 
     with open("printable_layout.txt", "rb") as f:

@@ -9,7 +9,7 @@ Functions:
     - Exploration3D_Options: Generate the layout of the dashboard.
 
 Dash callbacks:
-    - render_variable_choices_3d: Create a menu of dcc components for
+    - render_variable_choices_3d: Create a menu of dcc components for \
                                   the user to choose  plotting options.
     - plot_graph_3d: Plot the graph according to user choices.
 

@@ -8,7 +8,7 @@ Functions:
     - TextViz_Options: Generate the layout of the dashboard.
 
 Dash callbacks:
-    - plot_graph_text: Currently only word cloud visualizations are
+    - plot_graph_text: Currently only word cloud visualizations are \
                        supported, from given text.
 
 Notes to others:
