@@ -30,6 +30,10 @@ from server import app
 from utils import encode_image
 from apps.exploration.graphs import textviz
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 Sidebar = []
 
@@ -71,6 +75,13 @@ def plot_graph_text(n_clicks, text, user_id):
         str: the image encoded appropriately to be set as the 'src'
              value of the `img` element
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     if text is not None and len(text.split()) > 1:
         textviz.create_wordcloud(text, user_id)

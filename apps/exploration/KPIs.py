@@ -32,6 +32,10 @@ import layouts
 from utils import create_dropdown, get_data
 from apps.exploration.graphs import kpis
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 Sidebar = [
         ################## Private start ##################
@@ -99,6 +103,13 @@ def render_variable_choices_kpi(dataset_choice, user_id):
         on building custom KPIs and maybe graphs.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -132,6 +143,13 @@ def plot_graph_kpi(xvars, yvars, secondary_yvars,
     Returns:
         dict: A dictionary holding a plotly figure including layout.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice, user_id)
 

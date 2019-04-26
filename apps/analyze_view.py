@@ -24,6 +24,10 @@ from apps.analyze import Classification_Options, Clustering_Options
 from apps.analyze import Econometrics_Options, Pipeline_Options
 from apps.data.View import get_available_choices
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 layout = html.Div(children=[
     html.Div(children=[
@@ -61,6 +65,13 @@ def tab_subpages(tab, user_id):
     Returns:
         A list of HTML-dash components, usually within a div.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     # Check whether the user has uploaded data
     # TODO: This check for data existence might be slow.

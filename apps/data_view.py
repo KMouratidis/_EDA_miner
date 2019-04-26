@@ -21,6 +21,10 @@ import dash_html_components as html
 from server import app
 from apps.data import Upload_Options, View_Options, API_Options
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 layout = html.Div(children=[
     html.Div(children=[
@@ -51,6 +55,13 @@ def tab_subpages(tab, user_id):
     Returns:
         A list of HTML-dash components, usually within a div.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     if tab == 'upload_data':
         # TODO: This might need change, depending on whether we specify

@@ -14,6 +14,10 @@ from apps.exploration.graphs.graphs2d import scatterplot
 import plotly.graph_objs as go
 import numpy as np
 import pandas as pd
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 def Classification_Options(options, results):
 
@@ -52,6 +56,13 @@ def render_variable_choices_classification(dataset_choice,
         for the user to choose for altering across datasets.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -86,6 +97,13 @@ def fit_classification_model(xvars, yvars, algo_choice_classification,
         This callback takes all available user choices and, if all
         are present, it fits the appropriate model.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice, user_id)
 

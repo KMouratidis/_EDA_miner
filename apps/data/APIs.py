@@ -23,6 +23,9 @@ from apps.data.data_utils import api_layouts, api_connectors
 
 import pickle
 import quandl
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
 
 
 API_Options = html.Div(children=[
@@ -80,6 +83,13 @@ def api_connect(api_choice, n_clicks, user_id,
         if necessary. When a user selects a tab where they have already
         connected then an appropriate message is returned.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     connected = r.get(f"{user_id}_{api_choice}") is not None
 

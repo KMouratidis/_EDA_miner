@@ -21,6 +21,9 @@ from apps.analyze.models.graph_structures import Graph, GraphUtils, orders
 from apps.analyze.models.graph_structures import node_options, ml_options
 
 import dill
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
 
 
 # TODO: Add divider for categories with huge lists
@@ -247,6 +250,13 @@ def modify_graph(remove_clicked_time, connect_selected_time,
               [State("user_id", "children")])
 def inspect_node(selected, user_id):
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     if selected is None or "parent" not in selected:
         # No need to show info for parent nodes as
         # they are there just for show
@@ -320,6 +330,14 @@ def update_radio_buttons_modify_params(value, selected):
               [Input("cytoscape-graph", "elements")],
               [State("user_id", "children")])
 def inspect_node(elements, user_id):
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     return [{
         "value": elem["data"]["id"],
         "label": elem["data"]["label"]
@@ -340,6 +358,13 @@ def convert_model(n_clicks, close, elements, layout, user_id, is_open):
     if user_id.startswith("python_generated_ssid"):
         # Trim id
         user_id = user_id.split("-")[-1]
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     if n_clicks is None:
         return [False, [html.H5("No specs defined yet")]]

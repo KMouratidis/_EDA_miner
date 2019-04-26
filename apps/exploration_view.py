@@ -24,6 +24,10 @@ from apps.exploration import Exploration_Options, KPI_Options
 from apps.exploration import Exploration3D_Options, Network_Options
 from apps.data.View import get_available_choices
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 layout = html.Div(children=[
     html.Div(children=[
@@ -62,6 +66,13 @@ def tab_subpages(tab, user_id):
     Returns:
         A list of HTML-dash components, usually within a div.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     # TODO: This check for data existence might be slow.
     #       It would be good to test/review and improve it.

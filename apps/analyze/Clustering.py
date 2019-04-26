@@ -14,7 +14,9 @@ from apps.exploration.graphs.graphs2d import scatterplot
 
 import plotly.graph_objs as go
 import numpy as np
-
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
 
 
 def Clustering_Options(options, results):
@@ -63,6 +65,13 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_clustering,
         for the user to choose for altering across datasets.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -98,6 +107,13 @@ def fit_clustering_model(xvars, yvars, n_clusters, algo_choice_clustering,
         This callback takes all available user choices and, if all
         are present, it fits the appropriate model.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice, user_id)
 

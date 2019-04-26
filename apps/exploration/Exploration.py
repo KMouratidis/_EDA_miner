@@ -38,6 +38,9 @@ from apps.data.View import get_data
 from apps.exploration.graphs import graphs2d
 
 import plotly.graph_objs as go
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
 
 
 def Exploration_Options(options, results):
@@ -134,6 +137,13 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
         These options should also take into account the datasets.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -174,6 +184,13 @@ def plot_graph_2d(xvars, yvars, graph_choice_exploration,
                       layout and a boolean to indicate whether a Y \
                       variable is needed.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice, user_id)
 

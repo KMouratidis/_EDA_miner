@@ -29,6 +29,9 @@ from apps.exploration import Exploration, KPIs, Exploration3D
 from apps.analyze import Model_Builder
 ################## Private start ##################
 from menus import landing_page
+from server import User
+from flask_login import login_user
+from werkzeug.security import check_password_hash
 ################## Private end ##################
 
 
@@ -63,15 +66,21 @@ def show_login_input(value):
                Output("user_id", "children")],
               [Input("submit_login_choice", "n_clicks")],
               [State("session_id", "children"),
-               State("username", "value")])
-def go_to_main_page(n_clicks, session_id, username):
+               State("username", "value"),
+               State("password_input", "value")])
+def go_to_main_page(n_clicks, session_id, username, password):
     if n_clicks is not None and n_clicks >= 1:
         outputs = [{"display": "inline"}, {"display": "none"}]
     else:
         outputs = [{"display": "none"}, {"display": "inline"}]
 
+    # Do flask login
     if username is not None and len(username) >= 3:
-        outputs += [username]
+        user = User.query.filter_by(username=username).first()
+        if user:
+            if check_password_hash(user.password, password):
+                login_user(user)
+                outputs += ["<registered_user>"]
     else:
         outputs += [session_id]
 

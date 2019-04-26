@@ -26,6 +26,9 @@ from server import app
 from utils import r, pretty_print_tweets, create_table, get_data
 
 import pickle
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
 
 
 # TODO: This might need to get moved to a higher module
@@ -134,6 +137,11 @@ def render_table(api_choice, user_id):
         list: A list of dash components.
     """
 
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+
     if api_choice is None:
         return [html.H4("Nothing selected.")]
 
@@ -210,6 +218,13 @@ def display_reddit_posts(n_clicks, subreddit_choice, user_id):
     Returns:
         list: A list of dash components.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     if n_clicks is not None and n_clicks >=1:
         if subreddit_choice is not None:

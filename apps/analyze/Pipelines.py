@@ -10,6 +10,9 @@ from server import app
 from utils import r, create_dropdown, get_data
 
 import dill
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
 
 
 def Pipeline_Options(options, results, user_id):
@@ -53,6 +56,13 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_regression,
         for the user to choose for altering across datasets.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -86,6 +96,13 @@ def fit_regression_model(xvars, yvars, algo_choice_pipeline,
         This callback takes all available user choices and, if all
         are present, it fits the appropriate model.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice, user_id)
 

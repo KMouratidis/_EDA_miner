@@ -9,6 +9,10 @@ import dash_html_components as html
 from server import app
 from utils import create_dropdown, mapping, get_data
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 def Regression_Options(options, results):
 
@@ -46,6 +50,13 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_regression,
         for the user to choose for altering across datasets.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -79,6 +90,13 @@ def fit_regression_model(xvars, yvars, algo_choice_regression,
         This callback takes all available user choices and, if all
         are present, it fits the appropriate model.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice, user_id)
 

@@ -33,6 +33,10 @@ import layouts
 from utils import create_dropdown, get_data
 from apps.exploration.graphs import graphs3d
 
+################## Private start ##################
+from flask_login import current_user
+################## Private end ##################
+
 
 Sidebar = []
 
@@ -89,6 +93,13 @@ def render_variable_choices_3d(dataset_choice, user_id):
         should be added later on.
     """
 
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
     df = get_data(dataset_choice, user_id)
 
     # Make sure all variables have a value before returning choices
@@ -121,6 +132,13 @@ def plot_graph_3d(xvars, yvars, zvars, user_id, dataset_choice_3d):
     Returns:
         dict: A dictionary holding a plotly figure including layout.
     """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     df = get_data(dataset_choice_3d, user_id)
 
