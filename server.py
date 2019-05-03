@@ -21,7 +21,7 @@ from users_mgt import db, User as base
 
 import os
 from flask_login import LoginManager, UserMixin
-################## Private end##################
+################## Private end ##################
 
 DEBUG = True
 external_stylesheets = ["https://use.fontawesome.com/releases/v5.8.1/css/all.css",
