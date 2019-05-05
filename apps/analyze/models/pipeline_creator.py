@@ -1,10 +1,10 @@
 """
-    TBW...
+TBW...
 """
 
 import networkx as nx
 from sklearn.pipeline import Pipeline, FeatureUnion
-
+from apps.analyze.models import pipeline_classes
 
 def _traverse_graph(curr_node, G, mapper):
     parents = list(G.predecessors(curr_node))
@@ -14,7 +14,7 @@ def _traverse_graph(curr_node, G, mapper):
     else:
         return Pipeline([
             ("union", FeatureUnion([
-                (f"name_{name}", _traverse_graph(name, G, mapper))
+                (f"{name}", _traverse_graph(name, G, mapper))
                 for name in parents
                 if name in mapper
             ])),
@@ -24,10 +24,10 @@ def _traverse_graph(curr_node, G, mapper):
 
 def create_pipelines(data, node_options):
     """
-        This function takes the data from the cytoscape graph and the node
-        options (dicts as in `Model_Builder.py`) and returns a list of
-        sklearn pipelines along with their terminal nodes. This uses
-        networkx for easier traversal.
+    This function takes the data from the cytoscape graph and the node
+    options (dicts as in `Model_Builder.py`) and returns a list of
+    sklearn pipelines along with their terminal nodes. This uses
+    networkx for easier traversal.
     """
 
     G = nx.DiGraph()
@@ -56,3 +56,21 @@ def create_pipelines(data, node_options):
         pipelines.append(_traverse_graph(terminal_node, G, mapper))
 
     return pipelines, terminal_nodes
+
+
+def find_pipeline_input(pipe):
+    """Find the input node of the graph"""
+
+    if isinstance(pipe, Pipeline):
+        steps = [step[1] for step in pipe.steps]
+
+    elif isinstance(pipe, FeatureUnion):
+        steps = [transformer[1] for transformer in pipe.transformer_list]
+    else:
+        steps = []
+
+    for step in steps:
+        if isinstance(step, pipeline_classes.GenericInput):
+            return step
+        else:
+            return find_pipeline_input(step)

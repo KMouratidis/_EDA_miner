@@ -11,6 +11,7 @@ from server import app
 from utils import r, create_dropdown, get_data
 
 import dill
+from apps.analyze.models import pipeline_creator
 ################## Private start ##################
 from flask_login import current_user
 ################## Private end ##################
@@ -26,10 +27,7 @@ def Pipeline_Options(options, results, user_id):
                            for k in r.keys(f'{user_id}_pipeline_*')}
 
     return html.Div(children=[
-        # Choose a dataset
-        html.Div(create_dropdown("Available datasets", options,
-                                 multi=False, id="dataset_choice_pipeline"),
-                 className="horizontal_dropdowns"),
+        # Dataset is defined in the ModelBuilder
 
         # Choose an algorithm
         html.Div(create_dropdown("Choose algorithm type", options=[
@@ -47,10 +45,9 @@ def Pipeline_Options(options, results, user_id):
 
 
 @app.callback(Output("variable_choices_pipeline", "children"),
-              [Input("dataset_choice_pipeline", "value"),
-               Input("algo_choice_pipeline", "value")],
+              [Input("algo_choice_pipeline", "value")],
               [State("user_id", "children")])
-def render_variable_choices_clustering(dataset_choice, algo_choice_regression,
+def render_variable_choices_clustering(algo_choice_pipeline,
                                        user_id):
     """
         This callback is used in order to create a menu of dcc components
@@ -64,11 +61,19 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_regression,
         user_id = current_user.username
     ################## Private end ##################
 
-    df = get_data(dataset_choice, user_id)
-
     # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df, dataset_choice, algo_choice_regression]):
-        return [html.H4("Select dataset and algorithm first.")]
+    if algo_choice_pipeline is None:
+        return [html.H4("Select a pipeline first.")]
+
+    model = dill.loads(r.get(algo_choice_pipeline))
+
+    input_node = pipeline_creator.find_pipeline_input(model)
+    try:
+        dataset_choice = input_node.dataset
+    except AttributeError:
+        return [html.H4("Something went wrong with the input")]
+
+    df = get_data(dataset_choice, user_id)
 
     options = [{'label': col[:35], 'value': col} for col in df.columns]
 
@@ -89,10 +94,8 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_regression,
     [Input("xvars_pipeline", "value"),
      Input("yvars_pipeline", "value")],
     [State('algo_choice_pipeline', "value"),
-     State("user_id", "children"),
-     State("dataset_choice_pipeline", "value")])
-def fit_regression_model(xvars, yvars, algo_choice_pipeline,
-                         user_id, dataset_choice):
+     State("user_id", "children")])
+def fit_pipeline(xvars, yvars, algo_choice_pipeline, user_id):
     """
         This callback takes all available user choices and, if all
         are present, it fits the appropriate model.
@@ -104,6 +107,14 @@ def fit_regression_model(xvars, yvars, algo_choice_pipeline,
         # name for use within this function
         user_id = current_user.username
     ################## Private end ##################
+
+    model = dill.loads(r.get(algo_choice_pipeline))
+
+    input_node = pipeline_creator.find_pipeline_input(model)
+    try:
+        dataset_choice = input_node.dataset
+    except AttributeError:
+        return [html.H4("Something went wrong with the input")]
 
     df = get_data(dataset_choice, user_id)
 

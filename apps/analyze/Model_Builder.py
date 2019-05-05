@@ -16,7 +16,8 @@ import dash_bootstrap_components as dbc
 from server import app
 from utils import r, create_dropdown
 from styles import cyto_stylesheet
-from apps.analyze.models import pipeline_creator
+from apps.data.View import get_available_choices
+from apps.analyze.models import pipeline_creator, pipeline_classes
 from apps.analyze.models.graph_structures import Graph, GraphUtils, orders
 from apps.analyze.models.graph_structures import node_options, ml_options
 
@@ -266,6 +267,12 @@ def inspect_node(selected, user_id):
         func = node_options[selected["node_type"]]["func"]
         arguments = list(func.modifiable_params.keys())
 
+        # func is a SKLEARN-like class
+        if isinstance(func(), pipeline_classes.GenericInput):
+            dataset_options, _ = get_available_choices(r, user_id)
+            arguments = ["dataset"]
+
+
     return [
         html.Div([
             *create_dropdown("Options", [
@@ -309,8 +316,16 @@ def stringify(val):
 
 @app.callback(Output("modify_node_params", "options"),
               [Input("modify_option_dropdown", "value")],
-              [State("cytoscape-graph", "tapNodeData")])
-def update_radio_buttons_modify_params(value, selected):
+              [State("cytoscape-graph", "tapNodeData"),
+               State("user_id", "children")])
+def update_radio_buttons_modify_params(value, selected, user_id):
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
 
     if selected is None or value is None:
         return [
@@ -320,10 +335,17 @@ def update_radio_buttons_modify_params(value, selected):
     if len(selected):
         func = node_options[selected["node_type"]]["func"]
 
-    return [
-        {"label": stringify(val), "value": val}
-        for val in func.modifiable_params[value]
-    ]
+        # func is a SKLEARN-like class
+        if isinstance(func(), pipeline_classes.GenericInput):
+            choices, _ = get_available_choices(r, user_id)
+
+        else:
+            choices = [
+                {"label": stringify(val), "value": val}
+                for val in func.modifiable_params[value]
+            ]
+
+    return choices
 
 
 @app.callback(Output("delete_options", "options"),

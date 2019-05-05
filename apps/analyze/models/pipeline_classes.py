@@ -22,7 +22,29 @@ from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.preprocessing import MinMaxScaler, LabelBinarizer
 
 
-class InputFile(BaseEstimator, TransformerMixin):
+# All input classes should subclass this one
+# this is done for checks down the line that
+# determine starting nodes of the Graph
+# which in turn is useful for selecting dataset
+# and being able to create custom features
+class GenericInput(BaseEstimator, TransformerMixin):
+    pass
+
+
+class InputFile(GenericInput):
+    modifiable_params = {}
+
+    def __init__(self, dataset=None):
+        self.dataset = dataset
+
+    def fit(self, X, y=None):
+        return self
+
+    def transform(self, X):
+        return X
+
+
+class TwitterAPI(GenericInput):
     modifiable_params = {}
 
     def fit(self, X, y=None):
@@ -32,7 +54,9 @@ class InputFile(BaseEstimator, TransformerMixin):
         return X
 
 
-class DataCleaner(InputFile):
+class DataCleaner(BaseEstimator, TransformerMixin):
+    modifiable_params = {}
+
     def fit(self, X, y=None):
         return self
 
@@ -40,15 +64,9 @@ class DataCleaner(InputFile):
         return X
 
 
-class DataImputater(InputFile):
-    def fit(self, X, y=None):
-        return self
+class DataImputater(BaseEstimator, TransformerMixin):
+    modifiable_params = {}
 
-    def transform(self, X):
-        return X
-
-
-class TwitterAPI(InputFile):
     def fit(self, X, y=None):
         return self
 
@@ -57,6 +75,8 @@ class TwitterAPI(InputFile):
 
 
 class CustomClassifier(BaseEstimator, ClassifierMixin):
+    modifiable_params = {}
+
     def fit(self, X, y=None):
         return self
 
