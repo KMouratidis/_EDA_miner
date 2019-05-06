@@ -58,19 +58,27 @@ def create_pipelines(data, node_options):
     return pipelines, terminal_nodes
 
 
-def find_pipeline_input(pipe):
-    """Find the input node of the graph"""
+def find_pipeline_input(GOAL):
+    # The goal is the stopping criteria for the recursion
+    # It should be a sklearn-like class
+    def _find_pipeline_input(pipe):
+        """Find the input node of the graph"""
 
-    if isinstance(pipe, Pipeline):
-        steps = [step[1] for step in pipe.steps]
+        # TODO: This needs a better / cleaner implementation
+        if isinstance(pipe, Pipeline):
+            steps = [step[1] for step in pipe.steps]
 
-    elif isinstance(pipe, FeatureUnion):
-        steps = [transformer[1] for transformer in pipe.transformer_list]
-    else:
-        steps = []
-
-    for step in steps:
-        if isinstance(step, pipeline_classes.GenericInput):
-            return step
+        elif isinstance(pipe, FeatureUnion):
+            steps = [transformer[1] for transformer in pipe.transformer_list]
         else:
-            return find_pipeline_input(step)
+            if isinstance(pipe, GOAL):
+                return pipe
+
+            steps = []
+
+        for step in steps:
+            ret = _find_pipeline_input(step)
+            if isinstance(ret, GOAL):
+                return ret
+
+    return _find_pipeline_input

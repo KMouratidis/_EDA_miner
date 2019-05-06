@@ -9,6 +9,7 @@ from dash.exceptions import PreventUpdate
 
 from server import app
 from utils import r, create_dropdown, get_data
+from apps.analyze.models import pipeline_classes
 
 import dill
 from apps.analyze.models import pipeline_creator
@@ -67,7 +68,10 @@ def render_variable_choices_clustering(algo_choice_pipeline,
 
     model = dill.loads(r.get(algo_choice_pipeline))
 
-    input_node = pipeline_creator.find_pipeline_input(model)
+    input_node = pipeline_creator.find_pipeline_input(
+        pipeline_classes.GenericInput
+    )(model)
+
     try:
         dataset_choice = input_node.dataset
     except AttributeError:
@@ -110,7 +114,9 @@ def fit_pipeline(xvars, yvars, algo_choice_pipeline, user_id):
 
     model = dill.loads(r.get(algo_choice_pipeline))
 
-    input_node = pipeline_creator.find_pipeline_input(model)
+    input_node = pipeline_creator.find_pipeline_input(
+        pipeline_classes.GenericInput
+    )(model)
     try:
         dataset_choice = input_node.dataset
     except AttributeError:

@@ -26,7 +26,7 @@
     margin-right: 10px !important;
 }
 
-#github_link, #dash_link {
+#github_link, #dash_link, #dev_link {
     font-size: 26px;
     vertical-align: bottom;
     padding-top: 5px;
@@ -34,6 +34,10 @@
 
 #dash_link {
     margin-left: 10px;
+}
+
+#dev_link {
+    margin-left: 20px;
 }
 
 #sidebar_collapsible_button>ul>li {
