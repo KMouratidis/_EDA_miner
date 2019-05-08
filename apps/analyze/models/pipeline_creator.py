@@ -6,6 +6,7 @@ import networkx as nx
 from sklearn.pipeline import Pipeline, FeatureUnion
 from apps.analyze.models import pipeline_classes
 
+
 def _traverse_graph(curr_node, G, mapper):
     parents = list(G.predecessors(curr_node))
 

@@ -2,7 +2,12 @@
     This module serves
 """
 
+from utils import r
+
+import dill
+import sympy
 import numpy as np
+import pandas as pd
 from sklearn.base import BaseEstimator, ClassifierMixin, TransformerMixin
 
 from xgboost import XGBClassifier
@@ -82,6 +87,47 @@ class CustomClassifier(BaseEstimator, ClassifierMixin):
 
     def predict(self, X):
         return np.ones(X.shape[0])
+
+
+# parameters to be used for eval and exec statements later on
+sympy_funcs = {f"{f}": eval(f"sympy.{f}") for f in dir(sympy)}
+global_scope = {"sympy": sympy, "__builtins__": None}
+
+
+class FeatureMaker(BaseEstimator, TransformerMixin):
+    modifiable_params = {}
+
+    def __init__(self, func_name="", cols=None):
+        self.query = r.get(func_name)
+        self.cols = cols
+        self.func = lambda x: x
+
+    def fit(self, X, y=None):
+        return self
+
+    def transform(self, X):
+        if self.query is not None:
+            # http: // lybniz2.sourceforge.net / safeeval.html
+            symbols, f, func = dill.loads(self.query)
+
+            exec(symbols, global_scope,
+                 sympy_funcs)
+            exec(f, global_scope, sympy_funcs)
+            self.func = eval(func, global_scope,
+                             sympy_funcs)
+
+        if self.cols is None:
+            return self.func(X)
+        else:
+            try:
+                cols = [X[:, col] for col in self.cols]
+            except IndexError as e:
+                raise IndexError((str(e)+", probably incorrect input cols: "
+                                  " ".join(self.cols)))
+
+            return self.func(*cols).reshape((-1, 1))
+
+
 
 
 # For EVERY model that is expected to have parametrization
@@ -167,6 +213,8 @@ KNeighborsClassifier.modifiable_params = {
 BernoulliNB.modifiable_params = {
     "alpha": [1, 0.1, 0.2, 0.5, 0.7, 0.85],
 }
+
+XGBClassifier.modifiable_params = {}
 
 GaussianNB.modifiable_params = {}
 

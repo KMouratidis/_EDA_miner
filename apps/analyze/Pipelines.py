@@ -132,6 +132,10 @@ def fit_pipeline(xvars, yvars, algo_choice_pipeline, user_id):
     # We have the dictionary that maps keys to models so use that
     model = dill.loads(r.get(algo_choice_pipeline))
 
+    # if we used df[xvars] directly the ordering of variables that the user
+    # gave would actually affect the model. This forces those variables to
+    # be in the order of the original df
+    xvars = [xvar for xvar in df.columns if xvar in xvars]
     model.fit(df[xvars], df[yvars])
 
     # TODO: Implement score function for all models, including clustering

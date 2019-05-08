@@ -11,9 +11,10 @@ from itertools import combinations
 orders = {
     "input": 0,
     "cleaning": 1,
-    "preprocessing": 2,
-    "dim_red": 3,
-    "models": 4,
+    "features": 2,
+    "preprocessing": 3,
+    "dim_red": 4,
+    "models": 5,
 }
 
 # TODO: add ensemble models as last-step models (voting, ensembles, etc)
@@ -35,6 +36,10 @@ ml_options = [
      "parent": "cleaning", "func": pipeline_classes.SimpleImputer},
     {"label": "Fill missing: indicator", "node_type": "ind_missing",
      "parent": "cleaning", "func": pipeline_classes.MissingIndicator},
+
+    # Feature makers
+    {"label": "Feature constructor", "node_type": "feat_maker",
+     "parent": "features", "func": pipeline_classes.FeatureMaker},
 
     # Preprocessors
     {"label": "Standardization", "node_type": "stdsc",
@@ -188,6 +193,8 @@ class NodeCollection:
          'selectable': False, 'classes': "parents"},
         {"data": {"label": "Cleaning", "id": "cleaning"},
          'selectable': False, 'classes': "parents"},
+        {"data": {"label": "User-defined features", "id": "features"},
+         'selectable': False, 'classes': "parents"},
         {"data": {"label": "Preprocessing", "id": "preprocessing"},
          'selectable': False, 'classes': "parents"},
         {"data": {"label": "Dimensionality Reduction", "id": "dim_red"},
@@ -244,20 +251,17 @@ class EdgeCollection:
         self.edges = edges
         self.graph = graph
 
-    # TODO: This needs a better implementation to allow
-    #       chaining of models in the same step
+    # TODO: This probably needs a better implementation
+    # Currently, edges take their direction according to the
+    # order in which the nodes where clicked, not allowing
+    # going back but allowing
     def add_edges(self, selected):
 
         for combination in combinations(selected, 2):
             node1 = Node(options=combination[0])
             node2 = Node(options=combination[1])
 
-            # TODO: It is these 3 ifs that need changing.
-            #       We need a new way to define order
-            if node1.order == node2.order:
-                continue
-
-            elif node1.order > node2.order:
+            if node1.order > node2.order:
                 new_edge = {"data": {
                     "source": node2.id,
                     "target": node1.id
@@ -265,7 +269,7 @@ class EdgeCollection:
 
                 self.edges.append(new_edge)
 
-            elif node1.order < node2.order:
+            elif node1.order <= node2.order:
                 new_edge = {"data": {
                     "source": node1.id,
                     "target": node2.id
