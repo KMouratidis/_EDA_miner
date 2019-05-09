@@ -17,7 +17,7 @@ Notes to others:
 
 import networkx as nx
 from sklearn.pipeline import Pipeline, FeatureUnion
-from apps.analyze.models import pipeline_classes
+from apps.analyze.models import pipeline_classes, graph_structures
 
 
 def _traverse_graph(curr_node, G, mapper):
@@ -83,7 +83,9 @@ def create_pipelines(data, node_options):
     return pipelines, terminal_nodes
 
 
-def find_pipeline_input(GOAL):
+# TODO: THIS MIGHT NOT WORK CORRECTLY IF MORE THAN ONE PIPELINES ARE
+#       SIMULTANEOUSLY DEFINED. THIS PROBABLY NEEDS AN EXTRA SENTINEL.
+def find_pipeline_node(GOAL):
     """
     Given a goal creates a function that searches a pipeline for nodes of \
     that type (or its subclasses). Essentially goes the reverse way of \
@@ -117,3 +119,25 @@ def find_pipeline_input(GOAL):
                 return ret
 
     return _find_pipeline_input
+
+
+# HELPER USED IN THE NEXT 2 CALLBACKS
+def find_input_node(elems):
+    elements = [elem for elem in elems if (("source" in elem["data"]) or
+                                           ("parent" in elem["data"]))]
+
+    pipelines, _ = create_pipelines(elements, graph_structures.node_options)
+
+    current_pipeline = None
+    for pipe in pipelines:
+        feature_node = find_pipeline_node(
+            pipeline_classes.FeatureMaker
+        )(pipe)
+
+        if feature_node is not None:
+            current_pipeline = pipe
+            break
+
+    return find_pipeline_node(
+        pipeline_classes.GenericInput
+    )(current_pipeline)

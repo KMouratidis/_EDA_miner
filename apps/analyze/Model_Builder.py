@@ -164,9 +164,9 @@ SideBar_modelBuilder = [
 @app.callback(Output("data_holder", "children"),
               [Input("modify_option_dropdown", "value")],
               [State("modify_option_dropdown", "options")])
-def button_adder(cols, options):
+def button_adder(selected, options):
 
-    if cols is None:
+    if selected is None:
         return [
         html.Br(),
         html.Br(),
@@ -176,7 +176,9 @@ def button_adder(cols, options):
         dcc.Store(id="mapping_store"),
     ]
 
-    selected_columns = {col: col for col in cols}
+    # Looping over all the options enforces (hopefully the correct) order
+    selected_columns = {col["value"]: col["value"] for col in options
+                        if col["value"] in selected}
     all_columns = {col["value"]: col for col in options}
 
     return [
@@ -191,7 +193,7 @@ def button_adder(cols, options):
             [html.Tr([
                 html.Td(col),
                 html.Td(col),
-            ]) for col in cols]
+            ]) for col in selected]
         ),
 
         dcc.Textarea(id="text_input"),
@@ -221,7 +223,6 @@ def button_toggle(n_clicks):
                Input("button_collapse_modify_node", "n_clicks")],
               [State("modal_node_options", "is_open")])
 def toggle_modal(n1, n2, n3, is_open):
-    print(n1, n2, n3, is_open)
     if n1 or n2 or n3:
         return not is_open
     return is_open
@@ -306,7 +307,13 @@ def modify_graph(remove_clicked_time, connect_selected_time,
 
                     if node.node_type == "feat_maker":
 
+                        try:
+                            dataset_choice = pipeline_creator.find_input_node(elems).dataset
+                        except AttributeError:
+                            raise PreventUpdate()
+
                         # Get the mapping symbols
+                        # These are the same now but will be changed later
                         user_columns = list(mapping_store["selected_columns"])
                         user_symbols = list(mapping_store["selected_columns"].values())
 
@@ -314,6 +321,11 @@ def modify_graph(remove_clicked_time, connect_selected_time,
                         lhs = ','.join(user_symbols)
                         rhs = ' '.join(user_symbols)
 
+                        # TODO: Make sure that these symbols are defined in the
+                        #       correct order and that this order is preserved
+                        #       when passed to the func inside the pipeline.
+                        #       Line 179 probably fixes this but we need to
+                        #       double check.
                         exec_commands = [
                             f"{lhs} = sympy.symbols('{rhs}')",
                             f"f = {user_text}",
@@ -326,12 +338,14 @@ def modify_graph(remove_clicked_time, connect_selected_time,
                         # being JSON serializable.
                         r.set(func_name, dill.dumps(exec_commands))
 
-                        # TODO: This might still need improvement, e.g. with
-                        #       with adding variables in the edges
-                        all_cols = list(mapping_store["all_columns"])
-                        col_numbers = [all_cols.index(x) for x in user_columns]
-
-                        params = {"func_name": func_name, "cols": col_numbers}
+                        # TODO: This needs improvement, e.g. with adding
+                        #       variables in the edges and passing data
+                        #       through there. The current implementation
+                        #       is forced to load the dataset twice.
+                        params = {"func_name": func_name,
+                                  "cols": user_columns,
+                                  "dataset_choice": dataset_choice,
+                                  "user_id": user_id}
                         node.options["data"]["func_params"].update(params)
 
                     else:
@@ -346,7 +360,7 @@ def modify_graph(remove_clicked_time, connect_selected_time,
               [Input("cytoscape-graph", "tapNodeData")],
               [State("user_id", "children"),
                State("cytoscape-graph", "elements")])
-def inspect_node(selected, user_id, elements):
+def inspect_node(selected, user_id, elems):
 
     ################## Private start ##################
     if user_id == "<registered_user>":
@@ -360,7 +374,9 @@ def inspect_node(selected, user_id, elements):
         # they are there just for show
         raise PreventUpdate()
 
+    # Defaults
     multi = False
+    dataset_choice = None
 
     if len(selected):
         func = node_options[selected["node_type"]]["func"]
@@ -382,39 +398,7 @@ def inspect_node(selected, user_id, elements):
         # 3) Iterate over them to find the one with FeatureMaker node
         # 4) Iterate over that again to find its input node
 
-        elements = [elem for elem in elements if (("source" in elem["data"]) or
-                                                  ("parent" in elem["data"]))]
-
-        pipelines, _ = pipeline_creator.create_pipelines(elements, node_options)
-
-        current_pipeline = None
-        for pipe in pipelines:
-            feature_node = pipeline_creator.find_pipeline_input(
-                pipeline_classes.FeatureMaker
-            )(pipe)
-
-            if feature_node is not None:
-                current_pipeline = pipe
-                break
-
-        if current_pipeline is None:
-            return [
-                html.H4("Something went wrong with the pipelines"),
-
-                # for debugging a global callback
-                dcc.RadioItems(options=[], id="modify_node_params",
-                               style={"display": "none"}),
-                *create_dropdown("", [], id="modify_option_dropdown",
-                                 style={"display": "none"}),
-
-                # here only to debug the modify graph callback
-                dcc.Textarea(id="text_input", style={"display": "none"}),
-                dcc.Store(id="mapping_store"),
-            ]
-
-        input_node = pipeline_creator.find_pipeline_input(
-            pipeline_classes.GenericInput
-        )(current_pipeline)
+        input_node = pipeline_creator.find_input_node(elems)
 
         try:
             dataset_choice = input_node.dataset

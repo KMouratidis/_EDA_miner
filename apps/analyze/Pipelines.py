@@ -87,7 +87,7 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
 
     model = dill.loads(r.get(algo_choice_pipeline))
 
-    input_node = pipeline_creator.find_pipeline_input(
+    input_node = pipeline_creator.find_pipeline_node(
         pipeline_classes.GenericInput
     )(model)
 
@@ -142,9 +142,10 @@ def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
 
     model = dill.loads(r.get(algo_choice_pipeline))
 
-    input_node = pipeline_creator.find_pipeline_input(
+    input_node = pipeline_creator.find_pipeline_node(
         pipeline_classes.GenericInput
     )(model)
+
     try:
         dataset_choice = input_node.dataset
     except AttributeError:

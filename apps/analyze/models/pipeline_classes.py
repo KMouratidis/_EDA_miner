@@ -11,7 +11,7 @@ Notes to others:
     remember to modify `ml_options` in `graph_structures.py`.
 """
 
-from utils import r
+from utils import r, get_data
 
 import dill
 import sympy
@@ -107,35 +107,46 @@ global_scope = {"sympy": sympy, "__builtins__": None}
 class FeatureMaker(BaseEstimator, TransformerMixin):
     modifiable_params = {}
 
-    def __init__(self, func_name="", cols=None):
+    def __init__(self, func_name="", cols=None, dataset_choice=None,
+                 user_id=None):
         self.query = r.get(func_name)
         self.cols = cols
         self.func = lambda x: x
+        self.dataset_choice = dataset_choice
+        self.user_id = user_id
 
     def fit(self, X, y=None):
         return self
 
     def transform(self, X):
-        if self.query is not None:
-            # http: // lybniz2.sourceforge.net / safeeval.html
-            symbols, f, func = dill.loads(self.query)
-
-            exec(symbols, global_scope,
-                 sympy_funcs)
-            exec(f, global_scope, sympy_funcs)
-            self.func = eval(func, global_scope,
-                             sympy_funcs)
-
         if self.cols is None:
             return self.func(X)
-        else:
-            try:
-                cols = [X[:, col] for col in self.cols]
-            except IndexError as e:
-                raise IndexError((str(e)+", probably incorrect input cols: "
-                                  " ".join(self.cols)))
 
-            return self.func(*cols).reshape((-1, 1))
+        else:
+            # Evaluate the user-defined function
+            if self.query is not None:
+                # http: // lybniz2.sourceforge.net / safeeval.html
+                symbols, f, func = dill.loads(self.query)
+
+                exec(symbols, global_scope,
+                     sympy_funcs)
+                exec(f, global_scope, sympy_funcs)
+                self.func = eval(func, global_scope,
+                                 sympy_funcs)
+
+            try:
+                # TODO: This needs a better implementation than re-loading
+                #       the whole dataset from Redis. Can probably be fixed
+                #       if edge params are implemented.
+                # Overwrite X with the original DataFrame
+                X = get_data(self.dataset_choice, self.user_id)
+                cols = [X[col] for col in self.cols]
+
+            except IndexError as e:
+                raise IndexError((str(e)+", probably incorrect input cols: " +
+                                  str(self.cols)))
+
+            return self.func(*cols).values.reshape((-1, 1))
 
 
 # TODO: do an actual implementation
