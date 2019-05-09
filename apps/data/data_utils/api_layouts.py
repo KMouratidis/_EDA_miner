@@ -34,6 +34,7 @@ debugger_layout = [
 
 
 def success_message(api):
+    """Utility to provide feedback on successful connections."""
     return [
         html.H4(f"Successfully got data from the {api} API."),
         html.Br(),

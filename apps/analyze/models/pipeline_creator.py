@@ -1,5 +1,18 @@
 """
-TBW...
+This module collects function to traverse the ModelBuilder graph.
+
+Functions:
+    - create_pipelines: Create pipelines from cytoscape elements and a \
+                        dict that maps a node type to relevant parameters.
+    - find_pipeline_input: Given a goal creates a function that searches \
+                           a pipeline for nodes of that type (or its \
+                           subclasses). Essentially goes the reverse way \
+                           of `create_pipelines`.
+
+Notes to others:
+    Feel free to add or modify stuff here, but be cautious. You probably \
+    need experience with graphs and/or trees and traversal algorithms. \
+    The current implementation (unless I'm mistaken) are Breadth-First.
 """
 
 import networkx as nx
@@ -13,6 +26,7 @@ def _traverse_graph(curr_node, G, mapper):
     if len(parents) == 0:
         return mapper[curr_node]
     else:
+        # TODO: Maybe skip the FeatureUnion if `len(parents)==1` ?
         return Pipeline([
             ("union", FeatureUnion([
                 (f"{name}", _traverse_graph(name, G, mapper))
@@ -25,10 +39,20 @@ def _traverse_graph(curr_node, G, mapper):
 
 def create_pipelines(data, node_options):
     """
-    This function takes the data from the cytoscape graph and the node
-    options (dicts as in `Model_Builder.py`) and returns a list of
-    sklearn pipelines along with their terminal nodes. This uses
-    networkx for easier traversal.
+    Create pipelines from cytoscape elements and a dict that maps a node \
+    type to relevant parameters.
+
+    Args:
+        data (list(dict)): Cytoscape elements.
+        node_options (dict): Parameters to be passed at the classes as \
+                             they are instantiated for the pipeline(s).
+
+    Returns:
+        list, list: The pipelines and the terminal nodes.
+
+    Notes on implementation:
+        This uses networkx for easier traversal. Feel free to implement \
+        your own travel if you want to.
     """
 
     G = nx.DiGraph()
@@ -60,8 +84,18 @@ def create_pipelines(data, node_options):
 
 
 def find_pipeline_input(GOAL):
-    # The goal is the stopping criteria for the recursion
-    # It should be a sklearn-like class
+    """
+    Given a goal creates a function that searches a pipeline for nodes of \
+    that type (or its subclasses). Essentially goes the reverse way of \
+    `create_pipelines`.
+
+    Args:
+        GOAL (sklearn-like class): Stopping criteria / node for the recursion.
+
+    Returns:
+        The node of type `GOAL`, if found, else `None`.
+    """
+
     def _find_pipeline_input(pipe):
         """Find the input node of the graph"""
 

@@ -1,5 +1,25 @@
 """
-    TBW...
+This module collects function to traverse the ModelBuilder graph.
+
+Functions:
+    - create_pipelines: Create pipelines from cytoscape elements and a \
+                        dict that maps a node type to relevant parameters.
+    - find_pipeline_input:
+
+Classes:
+    - Node: A class to hold data for the nodes. Validation and advanced \
+            functionality may be added later.
+
+Global variables:
+    - ml_options (list(dict)): The available sklearn-like classes for use \
+                               with the ModelBuilder.
+    - node_options (dict): Reverse mapping of ml_options.
+    - orders (dict): The vertical ordering (position) of groups of nodes.
+
+Notes to others:
+    Feel free to add or modify stuff here, but be cautious. You probably \
+    need experience with graphs and/or trees and traversal algorithms. \
+    The current implementation (unless I'm mistaken) are Breadth-First.
 """
 
 from apps.analyze.models import pipeline_classes
@@ -132,14 +152,21 @@ node_options = {options["node_type"]: options
 
 
 class Node:
-    """This class just holds data for nodes, nothing else"""
-    ## TODO: Consider using slots
+    """
+    A class to hold data for the nodes. Validation and advanced \
+    functionality may be added later.
+
+    Create the node either by supplying `options` or `node_type` and \
+    a `note_id`.
+
+        Args:
+            options (dict): A cytoscape element.
+            node_type (str): One of the keys of node_options.
+            node_id (str): Unique node identifier.
+    """
+    # TODO: Consider using slots, and/or refactoring the class.
 
     def __init__(self, *, options=None, node_type=None, node_id=None):
-        """
-            When called with options={} it expects a dictionary
-            as the ones returned by cytoscape.
-        """
 
         if (options is None) and (node_type is None):
             raise ValueError("Provide at least one!")
@@ -191,7 +218,19 @@ class Node:
 
 
 class NodeCollection:
+    """
+    A collection of nodes with some added functionality for rendering them.
 
+    Args:
+        nodes (list(dict)): A list of Cytoscape elements.
+        graph (`Graph`): The parent instance.
+
+    Attributes:
+        parent_nodes (list(dict)): Cytoscape elements that function as \
+                                   parent/group nodes.
+    """
+
+    # TODO: These probably need their own positioning!
     # Make them non-selectable so that the user cannot connect
     # a node to a group directly (might be revised later)
     parent_nodes = [
@@ -224,11 +263,20 @@ class NodeCollection:
             # keep the maximum id (e.g. 'linr_002')
             self.node_max[node.node_type] = max(self.node_max[node.node_type],
                                                 node.id)
-
             self.nodes.append(node)
 
     def add_node(self, node_type):
-        # Generate the ID based on previous max
+        """
+        Add a new node given a node_type. Generate the ID based on \
+        the previous max for ID for the selected node type.
+
+        Args:
+            node_type(str): One of the keys of node_options.
+
+        Returns:
+            None
+        """
+
         max_id = self.node_max[node_type]
         node_id = f"{node_type}_{str(int(max_id[-3:]) + 1).zfill(3)}"
 
@@ -236,6 +284,20 @@ class NodeCollection:
         self.nodes.append(new_node)
 
     def remove_node(self, node_id):
+        """
+        Remove a node and its edges.
+
+        Args:
+            node_id (str): ID of the node to be removed.
+
+        Returns:
+            None
+
+        Notes on implementation:
+            Consider whether connecting the nodes that were connected to \
+            the removed node.
+        """
+
         to_be_removed = [n for n in self.nodes if n.id == node_id]
 
         if len(to_be_removed):
@@ -253,15 +315,34 @@ class NodeCollection:
 
 
 class EdgeCollection:
+    """
+    A collection of edges with some added functionality for rendering them.
+
+    Args:
+        edges (list(dict)): A list of Cytoscape elements.
+        graph (`Graph`): The parent instance.
+    """
+
     def __init__(self, edges=[], graph=None):
         self.edges = edges
         self.graph = graph
 
     # TODO: This probably needs a better implementation
-    # Currently, edges take their direction according to the
-    # order in which the nodes where clicked, not allowing
-    # going back but allowing
     def add_edges(self, selected):
+        """
+        Add edges between the selected nodes.
+
+        Args:
+            selected (list(dict)): A list of Cytoscape elements.
+
+        Returns:
+            None
+
+        Notes on implementation:
+            Currently, edges take their direction according to the \
+            order in which the nodes where clicked, not allowing \
+            going back but allowing connections within the same level.
+        """
 
         for combination in combinations(selected, 2):
             node1 = Node(options=combination[0])
@@ -288,8 +369,16 @@ class EdgeCollection:
 
 
 class Graph:
+    """
+    A Graph to hold collections of nodes and edges and perform functions \
+    on them.
+
+    Args:
+        elems (list(dict)): A list of Cytoscape elements.
+    """
 
     def __init__(self, elems):
+
         edges = [elem for elem in elems if "source" in elem["data"]]
         # Don't add parent nodes, they will be added by default
         nodes = [elem for elem in elems if (("source" not in elem["data"]) and
@@ -299,6 +388,12 @@ class Graph:
         self.edge_collection = EdgeCollection(edges, self)
 
     def render_graph(self):
+        """
+        Calculates positions for all nodes in the graph and render it.
+
+        Returns:
+            list(dict): A list of Cytoscape elements.
+        """
 
         # TODO: find a better way to estimate positions
         # Convert to networkx so we can use its functionality
@@ -348,7 +443,16 @@ class Graph:
 
 
 class GraphUtils:
-    """To be used for default layouts"""
+    """
+    To be used for default layouts. This definitely needs a better \
+    implementation to be able to handle more advanced pipelines, and/or \
+    provide better interface.
+
+    Args:
+        steps (list(tuples): Pipeline steps in the following format: \
+                             (order, node_type, description).
+    """
+
     def __init__(self, steps):
         self.G = Graph([])
         for step in steps:

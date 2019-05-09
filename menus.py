@@ -106,9 +106,8 @@ SideBar = [
                 target="_blank")),
         ])
     ]),
-
-
 ]
+
 
 MainMenu = [
 
@@ -132,8 +131,8 @@ MainMenu = [
     html.Div(id="table_container", children=[
         dash_table.DataTable(id='table',),
     ], style={"display": "none"}),
-
 ]
+
 
 SideBar2 = [
     html.H3("Tab menu"),

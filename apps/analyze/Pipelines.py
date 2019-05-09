@@ -1,6 +1,19 @@
 """
-    To be implemented.
+This module defines the interface for fitting (pre)defined pipelines.
+
+Functions:
+    - Pipeline_Options: Generate the layout of the dashboard.
+
+Dash callbacks:
+    - render_variable_choices_pipeline: Create a menu of dcc components \
+                                        for the user to choose fitting \
+                                        options.
+    - fit_pipeline_model: Fits any pipelines defined.
+
+Notes to others:
+    You should probably not write code here, UNLESS reworking the interface.
 """
+
 
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
@@ -48,11 +61,17 @@ def Pipeline_Options(options, results, user_id):
 @app.callback(Output("variable_choices_pipeline", "children"),
               [Input("algo_choice_pipeline", "value")],
               [State("user_id", "children")])
-def render_variable_choices_clustering(algo_choice_pipeline,
-                                       user_id):
+def render_variable_choices_pipeline(algo_choice_pipeline,
+                                     user_id):
     """
-        This callback is used in order to create a menu of dcc components
-        for the user to choose for altering across datasets.
+    Create a menu of dcc components to select pipeline and variables.
+
+    Args:
+        algo_choice_pipeline (str): Choice among (pre)defined pipelines.
+        user_id (str): Session/user id.
+
+    Returns:
+        list: Dash elements.
     """
 
     ################## Private start ##################
@@ -79,6 +98,7 @@ def render_variable_choices_clustering(algo_choice_pipeline,
 
     df = get_data(dataset_choice, user_id)
 
+    # Truncate labels so they don't fill the whole dropdown
     options = [{'label': col[:35], 'value': col} for col in df.columns]
 
     layout = [
@@ -99,10 +119,18 @@ def render_variable_choices_clustering(algo_choice_pipeline,
      Input("yvars_pipeline", "value")],
     [State('algo_choice_pipeline', "value"),
      State("user_id", "children")])
-def fit_pipeline(xvars, yvars, algo_choice_pipeline, user_id):
+def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
     """
-        This callback takes all available user choices and, if all
-        are present, it fits the appropriate model.
+    Take user choices and, if all are present, fit the appropriate model.
+
+    Args:
+        xvars (list(str)): predictor variables.
+        yvars (str): target variable.
+        algo_choice_pipeline (str): Choice among (pre)defined pipelines.
+        user_id: Session/user id.
+
+    Returns:
+        list: Dash element(s) with the results of model fitting.
     """
 
     ################## Private start ##################
@@ -134,11 +162,12 @@ def fit_pipeline(xvars, yvars, algo_choice_pipeline, user_id):
 
     # if we used df[xvars] directly the ordering of variables that the user
     # gave would actually affect the model. This forces those variables to
-    # be in the order of the original df
+    # be in the order of the original df. It matters only here since the
+    # user might have defined a FeatureMaker that depends on this.
     xvars = [xvar for xvar in df.columns if xvar in xvars]
     model.fit(df[xvars], df[yvars])
 
-    # TODO: Implement score function for all models, including clustering
+    # TODO: Implement score function for all models.
     return [
         html.H4(f"Pipeline model scored: {model.score(df[xvars], df[yvars])}")
     ]

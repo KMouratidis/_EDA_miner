@@ -1,5 +1,14 @@
 """
-    This module serves
+This module collects every model class, including input and transformers.
+
+Notes to others:
+    Feel free to tamper with anything or add your own models and classes. \
+    Everything should implement an sklearn-like API providing a fit and \
+    (more importantly) a transform method. It should also have a \
+    `modifiable_params` dictionary with the names of attributes that can \
+    be modified and a list of possible values (keep them limited, for now). \
+    Input classes should subclass `GenericInput`. If you add new classes \
+    remember to modify `ml_options` in `graph_structures.py`.
 """
 
 from utils import r
