@@ -398,7 +398,6 @@ def inspect_node(selected, user_id, elems):
 
         # func is a SKLEARN-like class
         if isinstance(func(), pipeline_classes.GenericInput):
-            # dataset_options, _ = get_available_choices(r, user_id)
             arguments = ["dataset"]
 
         options = [
@@ -421,8 +420,6 @@ def inspect_node(selected, user_id, elems):
                 html.H4("Something went wrong with the input"),
 
                 # for debugging a global callback
-                dcc.RadioItems(options=[], id="modify_node_params",
-                               style={"display": "none"}),
                 *create_dropdown("", [], id="modify_option_dropdown",
                                  style={"display": "none"}),
 

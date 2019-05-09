@@ -14,10 +14,12 @@ Notes to others:
 from utils import r, get_data
 
 import dill
+import pickle
 import sympy
 import numpy as np
 import pandas as pd
 from textblob import TextBlob
+from flask_login import current_user
 
 from sklearn.base import BaseEstimator, ClassifierMixin, TransformerMixin
 from xgboost import XGBClassifier
@@ -37,20 +39,30 @@ from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.preprocessing import MinMaxScaler, LabelBinarizer
 
 
-# All input classes should subclass this one
-# this is done for checks down the line that
-# determine starting nodes of the Graph
+# All custom classes should subclass these ones.
+# This is done for checks down the line that
+# determine properties of nodes of the Graph
 # which in turn is useful for selecting dataset
-# and being able to create custom features
-class GenericInput(BaseEstimator, TransformerMixin):
+# and being able to create custom features or
+# handle outputs
+
+class BaseInput(BaseEstimator, TransformerMixin):
+    """Base class for ALL input nodes."""
     pass
 
+
+class GenericInput(BaseInput):
+    """Base class for dataset/file loaders."""
+    modifiable_params = {}
+
+
 class TerminalNode(BaseEstimator):
-    pass
+    modifiable_params = {}
 
 
 class UnsupervisedLearner(TerminalNode):
-    pass
+    def fit(self, X, y=None):
+        return self
 
 
 class InputFile(GenericInput):
@@ -66,17 +78,26 @@ class InputFile(GenericInput):
         return X
 
 
-class TwitterAPI(GenericInput):
+# TODO: I changed my mind. This implementation SUCKS HARD.
+#       Rework the whole Twitter dataset idea by getting
+#       the data in the Data View tab and treat Twitter
+#       as regular datasets.
+# Does not subclass GenericInput !
+class TwitterAPI(BaseInput):
     modifiable_params = {}
 
-    def __init__(self, dataset=None):
-        self.dataset = dataset
+    def __init__(self):
+        self.api = pickle.loads(r.get(f"{current_user.username}_twitter_api_handle"))
+        self.tweets = None
 
     def fit(self, X, y=None):
+        if self.tweets is None:
+            print("FETCHING TWEETS")
+            self.tweets = [tweet.text for tweet in self.api.GetUserTimeline()]
         return self
 
     def transform(self, X):
-        return X
+        return np.array(self.tweets, dtype=object).reshape((-1, 1))
 
 
 class DataCleaner(BaseEstimator, TransformerMixin):
@@ -89,7 +110,7 @@ class DataCleaner(BaseEstimator, TransformerMixin):
         return X
 
 
-class DataImputater(BaseEstimator, TransformerMixin):
+class DataImputer(BaseEstimator, TransformerMixin):
     modifiable_params = {}
 
     def fit(self, X, y=None):
@@ -161,19 +182,19 @@ class FeatureMaker(BaseEstimator, TransformerMixin):
 
 # TODO: do an actual implementation
 class SentimentAnalyzer(UnsupervisedLearner):
-
-    def fit(self, X, y=None):
-        return self
-
     def predict(self, X):
-        return np.array([TextBlob(x[0]).polarity for x in X]).sum()
+        if isinstance(X, np.ndarray):
+            return np.array([TextBlob(x[0]).polarity for x in X])
+        else:
+            return np.array([TextBlob(x).polarity for x in X])
 
 
 # For EVERY model that is expected to have parametrization
 # you are expected to give its class a `modifiable_params`
 # dict with keys being the function argument and values the
 # allowed set of values (make it limited, i.e. few choices)
-# Also, the first is assumed to be the default value
+# Also, the first is assumed to be the default value which
+# will be passed to the model upon the creation of pipelines.
 
 LinearRegression.modifiable_params = {
     "fit_intercept": [True, False],
@@ -262,7 +283,7 @@ MultinomialNB.modifiable_params = {
 }
 
 SimpleImputer.modifiable_params = {
-    "strategy": ["mean", "median", "most_frequent"]
+    "strategy": ["most_frequent", "mean", "median"]
 }
 
 MissingIndicator.modifiable_params = {}

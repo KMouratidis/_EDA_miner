@@ -20,6 +20,7 @@ Notes to others:
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
+from dash.exceptions import PreventUpdate
 
 from server import app
 from utils import cleanup, r
@@ -81,8 +82,12 @@ def go_to_main_page(n_clicks, session_id, username, password):
             if check_password_hash(user.password, password):
                 login_user(user)
                 outputs += ["<registered_user>"]
-    else:
-        outputs += [session_id]
+                return outputs
+
+            else:
+                raise PreventUpdate()
+    # else
+    outputs += [session_id]
 
     return outputs
 

@@ -29,6 +29,7 @@ import numpy as np
 import networkx as nx
 from networkx.drawing.nx_agraph import graphviz_layout
 from itertools import combinations
+from collections import defaultdict
 
 
 orders = {
@@ -254,6 +255,8 @@ class NodeCollection:
         self.nodes = []
         self.graph = graph
 
+        self.group_counts = defaultdict(int)
+
         # If nodes are given, parse them into an internal
         # representation and increase the relevant counts
         # (nodes originally are dictionaries of attributes)
@@ -264,6 +267,7 @@ class NodeCollection:
             self.node_max[node.node_type] = max(self.node_max[node.node_type],
                                                 node.id)
             self.nodes.append(node)
+            self.group_counts[node.parent] += 1
 
     def add_node(self, node_type):
         """
@@ -282,6 +286,8 @@ class NodeCollection:
 
         new_node = Node(node_type=node_type, node_id=node_id)
         self.nodes.append(new_node)
+
+        self.group_counts[new_node.parent] += 1
 
     def remove_node(self, node_id):
         """
@@ -311,7 +317,11 @@ class NodeCollection:
                     (to_be_removed[0].id != edge["data"]["target"]))]
 
     def render(self):
-        return [node.render() for node in self.nodes] + self.parent_nodes
+        # Render nodes and remove parents without children
+        return [node.render() for node in self.nodes] + [
+            parent for parent in self.parent_nodes
+            if self.group_counts[parent["data"]["id"]] > 0
+        ]
 
 
 class EdgeCollection:
@@ -409,15 +419,15 @@ class Graph:
         # it seems to be causing many overlaps
         positions = graphviz_layout(nx_graph)
         x_values, y_values = zip(*positions.values())
-        x_max = max(x_values)
-        x_min = min(x_values)
+        x_max = max(x_values) + 100
+        x_min = min(x_values) - 100
 
         # A dictionary that holds value counts of elements sharing
         # the same level / parent
         Ys = {}
         # linspace for how many different parents exist
         n_levels = 5
-        widths = np.linspace(20, 800, n_levels + 1)
+        widths = np.linspace(20, 700, n_levels + 1)
         for node in self.node_collection.nodes:
             # the horizontal position depends only
             # on which is the parent
@@ -432,7 +442,7 @@ class Graph:
             # a bit higher to avoid arrows to pass through
             # unconnected nodes
             if node.order % 2 == 0:
-                y += 50
+                y -= 50
 
             # this fix is necessary due to our viewport
             node.options["position"] = {"x": x * 2,

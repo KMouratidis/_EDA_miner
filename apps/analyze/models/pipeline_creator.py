@@ -71,7 +71,17 @@ def create_pipelines(data, node_options):
             terminal_nodes.append(node["data"]["id"])
 
         node_info = node_options[node["data"]["node_type"]]
-        mapper[node["data"]["id"]] = node_info["func"](**node["data"]["func_params"])
+
+        # Get the default params for the model (we want this because we
+        # want to set the defaults at the server-side).
+        default_node_params = {}
+        for param, options in node_info["func"].modifiable_params.items():
+            default_node_params[param] = options[0]
+
+        # Update the defaults with the given params
+        default_node_params.update(**node["data"]["func_params"])
+        # Save it to the mapper
+        mapper[node["data"]["id"]] = node_info["func"](**default_node_params)
 
     for edge in edges:
         G.add_edge(edge["data"]["source"], edge["data"]["target"])
@@ -121,7 +131,6 @@ def find_pipeline_node(GOAL):
     return _find_pipeline_input
 
 
-# HELPER USED IN THE NEXT 2 CALLBACKS
 def find_input_node(elems):
     elements = [elem for elem in elems if (("source" in elem["data"]) or
                                            ("parent" in elem["data"]))]
@@ -139,5 +148,5 @@ def find_input_node(elems):
             break
 
     return find_pipeline_node(
-        pipeline_classes.GenericInput
+        pipeline_classes.BaseInput
     )(current_pipeline)

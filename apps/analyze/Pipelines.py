@@ -51,7 +51,16 @@ def Pipeline_Options(options, results, user_id):
                  className="horizontal_dropdowns"),
 
         # Available choices for fitting
-        html.Div(id="variable_choices_pipeline"),
+        html.Div(id="variable_choices_pipeline", children=[
+            # Debuggers
+            html.Button("Fit model", id="fit_model", n_clicks=0,
+                        style={"display": "none"}),
+            html.Div(create_dropdown("", [], multi=True, id="xvars_pipeline",
+                                     style={"display": "none"})),
+            html.Div(create_dropdown("", [], multi=True, id="yvars_pipeline",
+                                     style={"display": "none"})),
+
+        ]),
 
         # The results
         html.Div(id="training_results_pipeline"),
@@ -88,38 +97,63 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
     model = dill.loads(r.get(algo_choice_pipeline))
 
     input_node = pipeline_creator.find_pipeline_node(
-        pipeline_classes.GenericInput
+        pipeline_classes.BaseInput
     )(model)
 
     terminal_node = pipeline_creator.find_pipeline_node(
         pipeline_classes.TerminalNode
     )(model)
 
-    try:
-        dataset_choice = input_node.dataset
-    except AttributeError:
-        return [html.H4("Something went wrong with the input")]
+    # defaults
+    layout = []
+    options = []
 
-    df = get_data(dataset_choice, user_id)
+    if isinstance(input_node, pipeline_classes.GenericInput):
+        try:
+            dataset_choice = input_node.dataset
+        except AttributeError:
+            return [html.H4("Something went wrong with the input")]
 
-    # Truncate labels so they don't fill the whole dropdown
-    options = [{'label': col[:35], 'value': col} for col in df.columns]
+        df = get_data(dataset_choice, user_id)
 
-    layout = [
-        html.Div(create_dropdown("X variable(s)", options,
-                                 multi=True, id="xvars_pipeline"),
-                 className="horizontal_dropdowns"),
-    ]
+        # Truncate labels so they don't fill the whole dropdown
+        options = [{'label': col[:35], 'value': col} for col in df.columns]
 
-    print(type(terminal_node), isinstance(terminal_node, pipeline_classes.UnsupervisedLearner))
-    if not isinstance(terminal_node, pipeline_classes.UnsupervisedLearner):
         layout += [
-            html.Div(create_dropdown("Y variable", options,
-                                     multi=False, id="yvars_pipeline"),
+            html.Div(create_dropdown("X variable(s)", options,
+                                     multi=True, id="xvars_pipeline"),
                      className="horizontal_dropdowns"),
+
+            # to debug the next callback
+            html.Button("Fit model", id="fit_model", n_clicks=0,
+                        style={"display": "none"})
         ]
+
+    elif isinstance(input_node, pipeline_classes.TwitterAPI):
+        layout += [
+            html.Button("Fit model", id="fit_model", n_clicks=0),
+
+            # Debugger
+            html.Div(dcc.Dropdown(options=[], multi=True, id="xvars_pipeline",
+                                     style={"display": "none"})),
+        ]
+
     else:
-        # Only existing for debugging the next callback
+        layout += [
+            # Debuggers
+            html.Button("Fit model", id="fit_model", n_clicks=0,
+                               style={"display": "none"}),
+            html.Div(dcc.Dropdown(options=[], multi=True, id="xvars_pipeline",
+                                     style={"display": "none"})),
+        ]
+
+    if not isinstance(terminal_node, pipeline_classes.UnsupervisedLearner):
+        layout += [html.Div(dcc.Dropdown(options=options,
+                            multi=False, id="yvars_pipeline"),
+                            className="horizontal_dropdowns")]
+
+    else:
+        # Only existing for debugging the next callback, no yvars needed
         layout += [dcc.Dropdown(options=[], id="yvars_pipeline",
                                 style={"display": "none"})]
 
@@ -129,10 +163,11 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
 @app.callback(
     Output("training_results_pipeline", "children"),
     [Input("xvars_pipeline", "value"),
-     Input("yvars_pipeline", "value")],
+     Input("yvars_pipeline", "value"),
+     Input("fit_model", "n_clicks")],
     [State('algo_choice_pipeline', "value"),
      State("user_id", "children")])
-def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
+def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline, user_id):
     """
     Take user choices and, if all are present, fit the appropriate model.
 
@@ -145,6 +180,9 @@ def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
     Returns:
         list: Dash element(s) with the results of model fitting.
     """
+
+    if algo_choice_pipeline is None:
+        raise PreventUpdate()
 
     ################## Private start ##################
     if user_id == "<registered_user>":
@@ -164,36 +202,48 @@ def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
         pipeline_classes.TerminalNode
     )(model)
 
-    try:
-        dataset_choice = input_node.dataset
-    except AttributeError:
-        return [html.H4("Something went wrong with the input")]
+    if isinstance(input_node, pipeline_classes.GenericInput):
+        try:
+            dataset_choice = input_node.dataset
+        except AttributeError:
+            return [html.H4("Something went wrong with the input")]
 
-    df = get_data(dataset_choice, user_id)
+        df = get_data(dataset_choice, user_id)
 
-    ## Make sure all variables have a value before fitting
-    if any(x is None for x in [xvars, df, dataset_choice,
-                               algo_choice_pipeline]):
-        raise PreventUpdate()
+        ## Make sure all variables have a value before fitting
+        if any(x is None for x in [xvars, df, dataset_choice]):
+            raise PreventUpdate()
 
-    # if we used df[xvars] directly the ordering of variables that the user
-    # gave would actually affect the model. This forces those variables to
-    # be in the order of the original df. It matters only here since the
-    # user might have defined a FeatureMaker that depends on this.
-    xvars = [xvar for xvar in df.columns if xvar in xvars]
+        # if we used df[xvars] directly the ordering of variables that the user
+        # gave would actually affect the model. This forces those variables to
+        # be in the order of the original df. It matters only here since the
+        # user might have defined a FeatureMaker that depends on this.
+        xvars = [xvar for xvar in df.columns if xvar in xvars]
+        X = df[xvars]
+
+    elif isinstance(input_node, pipeline_classes.TwitterAPI):
+        if fit_model == 0:
+            # Don't fit
+            raise PreventUpdate()
+
+        X = []
+
+    else:
+        X = []
 
     if isinstance(terminal_node, pipeline_classes.UnsupervisedLearner):
-        model.fit(df[xvars])
-        return [html.H4(str(model.predict(df[xvars])))]
+        model.fit(X)
+        return [html.H4(str(model.predict(X)))]
 
     else:
 
         if yvars is None:
             raise PreventUpdate()
 
-        model.fit(df[xvars], df[yvars])
+        model.fit(X, df[yvars])
 
         # TODO: Implement score function for all models.
         return [
             html.H4(f"Pipeline model scored: {model.score(df[xvars], df[yvars])}")
         ]
+
