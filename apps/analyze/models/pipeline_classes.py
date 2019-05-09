@@ -8,8 +8,9 @@ import dill
 import sympy
 import numpy as np
 import pandas as pd
-from sklearn.base import BaseEstimator, ClassifierMixin, TransformerMixin
+from textblob import TextBlob
 
+from sklearn.base import BaseEstimator, ClassifierMixin, TransformerMixin
 from xgboost import XGBClassifier
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.linear_model import Ridge, Lasso
@@ -128,6 +129,10 @@ class FeatureMaker(BaseEstimator, TransformerMixin):
             return self.func(*cols).reshape((-1, 1))
 
 
+# TODO: do an actual implementation
+class SentimentAnalyzer(CustomClassifier):
+    def predict(self, X):
+        return [TextBlob(x).polarity for x in X]
 
 
 # For EVERY model that is expected to have parametrization

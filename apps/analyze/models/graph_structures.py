@@ -1,4 +1,7 @@
-# import custom models
+"""
+    TBW...
+"""
+
 from apps.analyze.models import pipeline_classes
 
 import random
@@ -118,6 +121,9 @@ ml_options = [
      "parent": "models", "func": pipeline_classes.GaussianNB},
     {"label": "Naive Bayes: Multinomial", "node_type": "multi_nb",
      "parent": "models", "func": pipeline_classes.MultinomialNB},
+    # Others
+    {"label": "Sentiment Analysis", "node_type": "sentiment",
+     "parent": "models", "func": pipeline_classes.SentimentAnalyzer},
 
 ]
 
@@ -337,6 +343,7 @@ class Graph:
             node.options["position"] = {"x": x * 2,
                                         "y": y / 2}
 
+        # TODO: Remove parents that don't have children
         return self.node_collection.render() + self.edge_collection.render()
 
 
@@ -352,3 +359,34 @@ class GraphUtils:
 
     def render_graph(self):
         return self.G.render_graph()
+
+
+# TODO: This probably needs to go inside GraphUtils
+# Name of pipeline and list of dash.cytoscape elements
+prebuilt_pipelines = {
+
+    # Standard scaling, dimensionality reduction, model
+    "default": [
+        (0, "input_file", "Input data"),
+        (1, "data_cleaner", "Data cleaning"),
+        (2, "feat_maker", "Feature Maker"),
+        (3, "stdsc", "Standardization"),
+        (4, "pca", "Principal Components Analysis"),
+        (5, "linr", "Linear Regression"),
+    ],
+
+    "scale_reduce_kmeans": [
+        (0, "input_file", "Input data"),
+        (3, "stdsc", "Standardization"),
+        (4, "pca", "Principal Components Analysis"),
+        (5, "kmc", "K-Means Clustering"),
+    ],
+
+    "twitter_sentiment": [
+        (0, "twitter_api", "Twitter API"),
+        (1, "simple_missing", "Fill missing: impute"),
+        (2, "data_cleaner", "Data Cleaner"),
+        (3, "sentiment", "Sentiment Analysis"),
+    ]
+
+}

@@ -20,6 +20,7 @@ from apps.data.View import get_available_choices
 from apps.analyze.models import pipeline_creator, pipeline_classes
 from apps.analyze.models.graph_structures import Graph, GraphUtils, orders
 from apps.analyze.models.graph_structures import node_options, ml_options
+from apps.analyze.models.graph_structures import prebuilt_pipelines
 
 import dill
 import sympy
@@ -40,14 +41,7 @@ items = [
 ]
 
 # Layout definition for the initial setup
-default_steps = [
-    (0, "input_file", "Input data"),
-    (1, "data_cleaner", "Data cleaning"),
-    (2, "feat_maker", "Feature Maker"),
-    (3, "stdsc", "Standardization"),
-    (4, "pca", "Principal Components Analysis"),
-    (5, "linr", "Linear Regression"),
-]
+default_steps = prebuilt_pipelines["default"]
 
 initial_graph = GraphUtils(default_steps).render_graph()
 
@@ -332,13 +326,8 @@ def modify_graph(remove_clicked_time, connect_selected_time,
                         # being JSON serializable.
                         r.set(func_name, dill.dumps(exec_commands))
 
-                        # TODO: **** IMPORTANT ****
-                        # TODO: THIS IS WRONG IF THE INPUT (X-VARIABLES IN
-                        #       PIPELINE) ARE GIVEN IN ANOTHER ORDER. MAYBE
-                        #       IT WILL BE FIXED BY PASSING X-VARIABLES IN
-                        #       THE GRAPH EDGES, OR IT COULD BE FIXED BY
-                        #       REORDERING THE INPUT FILE OR MAYBE REWORKING
-                        #       THE FeatureMaker
+                        # TODO: This might still need improvement, e.g. with
+                        #       with adding variables in the edges
                         all_cols = list(mapping_store["all_columns"])
                         col_numbers = [all_cols.index(x) for x in user_columns]
 
@@ -445,6 +434,8 @@ def inspect_node(selected, user_id, elements):
             ]
 
         df = get_data(dataset_choice, user_id)
+
+        # Truncate labels so they don't fill the whole dropdown
         options = [{'label': col[:35], 'value': col} for col in df.columns]
         multi = True
 
