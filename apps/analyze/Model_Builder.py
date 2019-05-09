@@ -31,6 +31,15 @@ from flask_login import current_user
 ################## Private end ##################
 
 
+# This is inserted in various parts to make sure all
+# callbacks work correctly
+debugger_layout = [
+    dcc.Textarea(id="text_input", style={"display": "none"}),
+    dcc.Store(id="mapping_store"),
+    dcc.RadioItems(options=[], id="modify_node_params",
+                   style={"display": "none"}),
+]
+
 # TODO: Add divider for categories with huge lists
 items = [
     [dbc.DropdownMenuItem(model["label"], id=f"add_{model['node_type']}",
@@ -55,7 +64,7 @@ Model_Builder_Layout = html.Div([
         stylesheet=cyto_stylesheet,
     ),
 
-
+    # PIPELINES INFO
     dbc.Modal([
         dbc.ModalHeader("Pipelines exported:"),
         dbc.ModalBody("No pipeline exported.", id="model_specs"),
@@ -64,44 +73,40 @@ Model_Builder_Layout = html.Div([
         ),
     ], id="modal"),
 
+    # NODE OPTIONS
     dbc.Modal([
         dbc.ModalHeader("Node options"),
         dbc.ModalBody(children=[
 
-        # Stuff inside the modal
-        html.Div(id='sidebar_collapsible_button_modify_node', children=[
-            html.Div(id="inspector", children=[
-                html.Div([
-                    *create_dropdown("Options", [
-                        {"label": "No node selected", "value": "none"}
-                    ], id="modify_option_dropdown"),
-                    dcc.RadioItems(options=[
-                        {"label": "No node selected", "value": "none"}
-                    ], id="modify_node_params",
-                       labelStyle={
-                           'display': 'inline-block',
-                           'margin': '5px'
-                       }
-                    )
-                ])
+            # Stuff inside the modal
+            html.Div(id='sidebar_collapsible_button_modify_node', children=[
+                html.Div(id="inspector", children=[
+                    html.Div([
+                        *create_dropdown("Options", [
+                            {"label": "No node selected", "value": "none"}
+                        ], id="modify_option_dropdown"),
+                        dcc.RadioItems(options=[
+                            {"label": "No node selected", "value": "none"}
+                        ], id="modify_node_params",
+                           labelStyle={
+                               'display': 'inline-block',
+                               'margin': '5px'
+                           }
+                        )
+                    ])
+                ]),
+
+                *debugger_layout,
+
+                html.Button("Update node", id="modify_node", n_clicks=0,
+                            n_clicks_timestamp=0),
             ]),
-
-            # here only to debug the modify graph callback
-            dcc.Textarea(id="text_input", style={"display": "none"}),
-            dcc.Store(id="mapping_store"),
-
-            html.Button("Update node", id="modify_node", n_clicks=0,
-                        n_clicks_timestamp=0),
-
-
-        ]),
         ], id="node_specs"),
         dbc.ModalFooter(
             dbc.Button("Close", id="close_node_options",
                        className="ml-auto")
         ),
     ], id="modal_node_options"),
-
 ])
 
 
@@ -112,6 +117,15 @@ SideBar_modelBuilder = [
         html.Button("Convert to model",
                     id="convert"),
     ], id="export_pipe_submenu"),
+
+    # Load predefined pipeline
+    html.Div([
+        html.Button("Load prebuilt pipeline", id="load_prebuilt",
+                    n_clicks_timestamp=0, ),
+        dcc.Dropdown(options=[{"value": k, "label": k}
+                              for (k, v) in prebuilt_pipelines.items()],
+                     id="pipeline_options", value="default"),
+    ], id="load_pipeline_submenu"),
 
     # Remove nodes
     html.Div([
@@ -136,7 +150,6 @@ SideBar_modelBuilder = [
     html.Div([
         html.Button([
             html.Span('Add node'),
-            html.I("", className="fa fa-caret-down"),
         ], id='button_collapse_add_node', n_clicks=0),
         # Stuff inside the collapsible
         html.Div(id='sidebar_collapsible_button_add_node', children=[
@@ -148,14 +161,11 @@ SideBar_modelBuilder = [
     ], id="add_nodes_submenu"),
 
 
-    # Modify nodes (collapsible)
+    # Modify nodes (modal)
     html.Div([
         html.Button([
             html.Span('Node options'),
-            html.I("", className="fa fa-caret-down"),
         ], id='button_collapse_modify_node', n_clicks=0),
-
-
     ]),
 ]
 
@@ -168,13 +178,11 @@ def button_adder(selected, options):
 
     if selected is None:
         return [
-        html.Br(),
-        html.Br(),
+            html.Br(),
+            html.Br(),
 
-        # here only to debug the modify graph callback
-        dcc.Textarea(id="text_input", style={"display": "none"}),
-        dcc.Store(id="mapping_store"),
-    ]
+            *debugger_layout,
+        ]
 
     # Looping over all the options enforces (hopefully the correct) order
     selected_columns = {col["value"]: col["value"] for col in options
@@ -198,14 +206,11 @@ def button_adder(selected, options):
 
         dcc.Textarea(id="text_input"),
 
-        # html.Button("Convert model!", id="create_feature",
-        #             style={"display": "none"}),
         dcc.Store(id="mapping_store", data={"selected_columns": selected_columns,
                                             "all_columns": all_columns})
     ]
 
 
-# TODO: These two callbacks can probably be condensed in a loop or combined
 # When the sidebar button is clicked, collapse the div
 @app.callback(Output('sidebar_collapsible_button_add_node', 'style'),
               [Input('button_collapse_add_node', 'n_clicks')],)
@@ -231,7 +236,8 @@ def toggle_modal(n1, n2, n3, is_open):
 @app.callback(Output("cytoscape-graph", "elements"),
               [Input("remove_node", "n_clicks_timestamp"),
                Input("connect_selected_nodes", "n_clicks_timestamp"),
-               Input("modify_node", "n_clicks_timestamp")]+[
+               Input("modify_node", "n_clicks_timestamp"),
+               Input("load_prebuilt", "n_clicks_timestamp")]+[
                   Input(f"add_{node_options[model]['node_type']}",
                         "n_clicks_timestamp")
                   for model in node_options
@@ -244,9 +250,10 @@ def toggle_modal(n1, n2, n3, is_open):
                State("cytoscape-graph", "tapNodeData"),
                State("text_input", "value"),
                State("mapping_store", "data"),
+               State("pipeline_options", "value"),
                State("user_id", "children")])
 def modify_graph(remove_clicked_time, connect_selected_time,
-                 modify_node_time, *add_nodes):
+                 modify_node_time, load_prebuilt_time, *add_nodes):
 
     # This is necessary since Python cannot accept *args in the middle
     # of the function parameter list. The tapped node is used only for
@@ -255,7 +262,8 @@ def modify_graph(remove_clicked_time, connect_selected_time,
     # the dropdown (sklearn kwarg) and modify_node_params is the value
     (elems, to_be_deleted, selected,
      modify_node_attribute, modify_node_params,
-     tapped, user_text, mapping_store, user_id) = add_nodes[-9:]
+     tapped, user_text, mapping_store,
+     pipeline_options, user_id) = add_nodes[-10:]
 
     ################## Private start ##################
     if user_id == "<registered_user>":
@@ -264,7 +272,7 @@ def modify_graph(remove_clicked_time, connect_selected_time,
         user_id = current_user.username
     ################## Private end ##################
 
-    add_nodes = add_nodes[:-9]
+    add_nodes = add_nodes[:-10]
 
     if all(x is None for x in [remove_clicked_time, connect_selected_time,
                                modify_node_time, *add_nodes]):
@@ -283,7 +291,8 @@ def modify_graph(remove_clicked_time, connect_selected_time,
     buttons_and_clicks = sorted([
         (remove_clicked_time, "remove"),
         (connect_selected_time, "connect"),
-        (modify_node_time, "modify")
+        (modify_node_time, "modify"),
+        (load_prebuilt_time, "prebuilt")
     ] + add_node_list, reverse=True)
 
     # Graph operations
@@ -296,6 +305,11 @@ def modify_graph(remove_clicked_time, connect_selected_time,
     elif buttons_and_clicks[0][1].startswith("add_"):
         # e.g.: (time_clicked, add_xgb) --> xgb
         G.node_collection.add_node(buttons_and_clicks[0][1][4:])
+
+    elif buttons_and_clicks[0][1] == "prebuilt":
+        pipeline_steps = prebuilt_pipelines[pipeline_options]
+
+        return GraphUtils(pipeline_steps).render_graph()
 
     elif buttons_and_clicks[0][1] == "modify":
         if tapped is not None:
@@ -324,7 +338,7 @@ def modify_graph(remove_clicked_time, connect_selected_time,
                         # TODO: Make sure that these symbols are defined in the
                         #       correct order and that this order is preserved
                         #       when passed to the func inside the pipeline.
-                        #       Line 179 probably fixes this but we need to
+                        #       Line 183 probably fixes this but we need to
                         #       double check.
                         exec_commands = [
                             f"{lhs} = sympy.symbols('{rhs}')",
@@ -412,9 +426,7 @@ def inspect_node(selected, user_id, elems):
                 *create_dropdown("", [], id="modify_option_dropdown",
                                  style={"display": "none"}),
 
-                # here only to debug the modify graph callback
-                dcc.Textarea(id="text_input", style={"display": "none"}),
-                dcc.Store(id="mapping_store"),
+                *debugger_layout,
             ]
 
         df = get_data(dataset_choice, user_id)
@@ -431,13 +443,8 @@ def inspect_node(selected, user_id, elems):
 
             html.Div([], id="other_menus"),
 
-            # here only to debug the modify graph callback
-            dcc.Textarea(id="text_input", style={"display": "none"}),
-            dcc.Store(id="mapping_store"),
-
-            # for debugging a global callback
-            dcc.RadioItems(options=[], id="modify_node_params",
-                           style={"display": "none"}),
+            # here only to debug the modify_graph callback
+            *debugger_layout,
 
         ]),
     ]
@@ -468,11 +475,7 @@ def update_radio_buttons_modify_params(value, selected, user_id):
 
         elif isinstance(func(), pipeline_classes.FeatureMaker):
             return [
-                # html.Button("Confirm variable selection",
-                #             id="confirm_select_vars", n_clicks=0),
-
                 html.Div(id="data_holder"),
-
                 html.Div(id="sympy_output"),
             ]
 

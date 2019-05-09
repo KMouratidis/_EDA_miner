@@ -45,6 +45,13 @@ from sklearn.preprocessing import MinMaxScaler, LabelBinarizer
 class GenericInput(BaseEstimator, TransformerMixin):
     pass
 
+class TerminalNode(BaseEstimator):
+    pass
+
+
+class UnsupervisedLearner(TerminalNode):
+    pass
+
 
 class InputFile(GenericInput):
     modifiable_params = {}
@@ -61,6 +68,9 @@ class InputFile(GenericInput):
 
 class TwitterAPI(GenericInput):
     modifiable_params = {}
+
+    def __init__(self, dataset=None):
+        self.dataset = dataset
 
     def fit(self, X, y=None):
         return self
@@ -150,9 +160,13 @@ class FeatureMaker(BaseEstimator, TransformerMixin):
 
 
 # TODO: do an actual implementation
-class SentimentAnalyzer(CustomClassifier):
+class SentimentAnalyzer(UnsupervisedLearner):
+
+    def fit(self, X, y=None):
+        return self
+
     def predict(self, X):
-        return [TextBlob(x).polarity for x in X]
+        return np.array([TextBlob(x[0]).polarity for x in X]).sum()
 
 
 # For EVERY model that is expected to have parametrization

@@ -91,6 +91,10 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
         pipeline_classes.GenericInput
     )(model)
 
+    terminal_node = pipeline_creator.find_pipeline_node(
+        pipeline_classes.TerminalNode
+    )(model)
+
     try:
         dataset_choice = input_node.dataset
     except AttributeError:
@@ -105,10 +109,19 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
         html.Div(create_dropdown("X variable(s)", options,
                                  multi=True, id="xvars_pipeline"),
                  className="horizontal_dropdowns"),
-        html.Div(create_dropdown("Y variable", options,
-                                 multi=False, id="yvars_pipeline"),
-                 className="horizontal_dropdowns"),
     ]
+
+    print(type(terminal_node), isinstance(terminal_node, pipeline_classes.UnsupervisedLearner))
+    if not isinstance(terminal_node, pipeline_classes.UnsupervisedLearner):
+        layout += [
+            html.Div(create_dropdown("Y variable", options,
+                                     multi=False, id="yvars_pipeline"),
+                     className="horizontal_dropdowns"),
+        ]
+    else:
+        # Only existing for debugging the next callback
+        layout += [dcc.Dropdown(options=[], id="yvars_pipeline",
+                                style={"display": "none"})]
 
     return layout
 
@@ -140,10 +153,15 @@ def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
         user_id = current_user.username
     ################## Private end ##################
 
+    # We have the dictionary that maps keys to models so use that
     model = dill.loads(r.get(algo_choice_pipeline))
 
     input_node = pipeline_creator.find_pipeline_node(
         pipeline_classes.GenericInput
+    )(model)
+
+    terminal_node = pipeline_creator.find_pipeline_node(
+        pipeline_classes.TerminalNode
     )(model)
 
     try:
@@ -154,21 +172,28 @@ def fit_pipeline_model(xvars, yvars, algo_choice_pipeline, user_id):
     df = get_data(dataset_choice, user_id)
 
     ## Make sure all variables have a value before fitting
-    if any(x is None for x in [xvars, yvars, df, dataset_choice,
+    if any(x is None for x in [xvars, df, dataset_choice,
                                algo_choice_pipeline]):
         raise PreventUpdate()
-
-    # We have the dictionary that maps keys to models so use that
-    model = dill.loads(r.get(algo_choice_pipeline))
 
     # if we used df[xvars] directly the ordering of variables that the user
     # gave would actually affect the model. This forces those variables to
     # be in the order of the original df. It matters only here since the
     # user might have defined a FeatureMaker that depends on this.
     xvars = [xvar for xvar in df.columns if xvar in xvars]
-    model.fit(df[xvars], df[yvars])
 
-    # TODO: Implement score function for all models.
-    return [
-        html.H4(f"Pipeline model scored: {model.score(df[xvars], df[yvars])}")
-    ]
+    if isinstance(terminal_node, pipeline_classes.UnsupervisedLearner):
+        model.fit(df[xvars])
+        return [html.H4(str(model.predict(df[xvars])))]
+
+    else:
+
+        if yvars is None:
+            raise PreventUpdate()
+
+        model.fit(df[xvars], df[yvars])
+
+        # TODO: Implement score function for all models.
+        return [
+            html.H4(f"Pipeline model scored: {model.score(df[xvars], df[yvars])}")
+        ]
