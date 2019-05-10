@@ -16,11 +16,14 @@ Notes to others:
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
+from dash.exceptions import PreventUpdate
 
 from server import app
-from utils import r
+from utils import r, parse_contents
 from apps.data.data_utils import api_layouts, api_connectors
 
+import base64
+import json
 import pickle
 import quandl
 ################## Private start ##################
@@ -93,20 +96,16 @@ def api_connect(api_choice, n_clicks, user_id,
 
     connected = r.get(f"{user_id}_{api_choice}") is not None
 
-    if connected:
-        return [
-            html.H4("Connected previously"),
-            *api_layouts.debugger_layout,
-        ]
-
-    if n_clicks is None:
-        n_clicks = 0
-
     if api_choice == "twitter_api":
-        if n_clicks >= 1:
-            api_connectors.twitter_connect(input1, input2, input3,
-                                           input4, user_id)
-            return api_layouts.success_message("Twitter")
+        if connected:
+            # interface after successfully connecting
+
+            return [
+                html.Br(),
+                dcc.Input(id="twitter_account_name", placeholder="Enter a twitter handle name"),
+                html.Button("Fetch tweets!", id="get_tweets_username", n_clicks=0),
+                html.Div(id="twitter_results"),
+            ]
 
         else:
             return api_layouts.twitter_layout
@@ -152,9 +151,97 @@ def api_connect(api_choice, n_clicks, user_id,
         else:
             return api_layouts.spotify_layout
 
+    elif connected:
+        # None of the above, but is connected (i.e. not implemented)
+        return [
+            html.H4("Connected previously"),
+            *api_layouts.debugger_layout,
+        ]
     else:
         return [
             html.H4(f"{api_choice} not yet implemented"),
             html.H4("Debug element, please ignore"),
             *api_layouts.debugger_layout,
         ]
+
+
+@app.callback([Output('twitter_results_upload', 'children'),
+               Output('upload_twitter_credentials', 'style')],
+              [Input('upload_twitter_credentials', 'contents')],
+              [State('upload_twitter_credentials', 'filename'),
+               State('upload_twitter_credentials', 'last_modified'),
+               State("user_id", "children")])
+def parse_twitter_credentials(contents, names, dates, user_id):
+    """
+    Load and store the uploaded data.
+
+    Args:
+        contents (list(bytes)): The file contents that need to \
+                                        be parsed.
+        names (list(str)): The original filenames.
+        dates (list(str)): The modification (?) dates of files.
+        user_id (str): Session/user id.
+
+    Returns:
+        list: A list of dash components.
+    """
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
+    style = {}
+    if contents is not None:
+        content_type, content_string = contents.split(',')
+
+        credentials = json.loads(base64.b64decode(content_string).decode())
+        credentials.update({"user_id": user_id})
+        api_connectors.twitter_connect(**credentials)
+
+        style.update({"display": "none"})
+
+    return [
+            html.Br(),
+            dcc.Input(id="twitter_account_name", placeholder="Enter a twitter handle name"),
+            html.Button("Fetch tweets!", id="get_tweets_username", n_clicks=0),
+            html.Div(id="twitter_results"),
+
+            *api_layouts.debugger_layout
+        ], style
+
+
+
+@app.callback(Output("twitter_results", "children"),
+              [Input("get_tweets_username", "n_clicks")],
+              [State("twitter_account_name", "value"),
+               State("user_id", "children")])
+def get_users_tweets(n_clicks, acc_name, user_id):
+
+    ################## Private start ##################
+    if user_id == "<registered_user>":
+        # if the user is a registered user, override their
+        # name for use within this function
+        user_id = current_user.username
+    ################## Private end ##################
+
+    if n_clicks > 0:
+        api = pickle.loads(r.get(f"{user_id}_twitter_api_handle"))
+
+        # TODO: This is a great place to add set a TIMEOUT
+        # lookup if the data already exist
+        query = r.get(f"{user_id}_twitter_data_{acc_name}")
+        if query is None:
+            query = api.GetUserTimeline(screen_name=acc_name)
+            r.set(f"{user_id}_twitter_data_{acc_name}", pickle.dumps(query))
+        else:
+            query = pickle.loads(query)
+
+        return [html.P(str(status.text)) for status in query]
+
+    else:
+        raise PreventUpdate()
+
+

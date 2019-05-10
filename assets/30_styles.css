@@ -75,7 +75,7 @@
     min-width: 600px !important;
 }
 
-#upload_data_button {
+#upload_data_button, #upload_twitter_credentials {
     width: 30%;
     height: 60px;
     line-height: 60px;

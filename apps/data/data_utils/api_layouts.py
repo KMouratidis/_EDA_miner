@@ -43,17 +43,30 @@ def success_message(api):
 
 
 twitter_layout = [
-    html.H5("Key"),
-    dcc.Input(id="input1", type="text"),
-    html.H5("Secret Key"),
-    dcc.Input(id="input2", type="text"),
-    html.H5("Access Token"),
-    dcc.Input(id="input3", type="text"),
-    html.H5("Access Token Secret"),
-    dcc.Input(id="input4", type="text"),
 
-    html.Button("Connect!", id="connect_button",
-                style={"display": "inline"})
+    dcc.Upload(
+        id='upload_twitter_credentials',
+        children=html.Div([
+            'Drag and Drop or ',
+            html.A('Select Files')
+        ]),
+        # Allow multiple files to be uploaded
+        multiple=False
+    ),
+
+    html.Div(id="twitter_results_upload"),
+
+    # html.H5("Key"),
+    # dcc.Input(id="input1", type="text"),
+    # html.H5("Secret Key"),
+    # dcc.Input(id="input2", type="text"),
+    # html.H5("Access Token"),
+    # dcc.Input(id="input3", type="text"),
+    # html.H5("Access Token Secret"),
+    # dcc.Input(id="input4", type="text"),
+    #
+    # html.Button("Connect!", id="connect_button",
+    #             style={"display": "inline"})
 ]
 
 gsheets_layout = [

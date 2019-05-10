@@ -47,13 +47,13 @@ def reddit_connect(client_id, client_secret, user_id):
     r.set(f"{user_id}_reddit_api_handle", pickle.dumps(reddit))
 
 
-def twitter_connect(key, secret_key, access_token, access_token_secret,
+def twitter_connect(consumer_key, consumer_secret, access_token_key, access_token_secret,
                     user_id, sleep_on_rate_limit=True):
     """Connect to Twitter API and store the handle in Redis."""
 
-    api = twitter.Api(consumer_key=key,
-                      consumer_secret=secret_key,
-                      access_token_key=access_token,
+    api = twitter.Api(consumer_key=consumer_key,
+                      consumer_secret=consumer_secret,
+                      access_token_key=access_token_key,
                       access_token_secret=access_token_secret,
                       sleep_on_rate_limit=sleep_on_rate_limit)
     api.VerifyCredentials()
