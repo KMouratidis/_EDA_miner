@@ -85,7 +85,7 @@ def render_variable_choices_clustering(dataset_choice, algo_choice_clustering,
 
     # Make sure all variables have a value before returning choices
     if any(x is None for x in [df, dataset_choice, algo_choice_clustering]):
-        return [[html.H4("Select dataset and algorithm first.")], {}]
+        return [html.H4("Select dataset and algorithm first.")]
 
     # Truncate labels so they don't fill the whole dropdown
     options = [{'label': col[:35], 'value': col} for col in df.columns]
@@ -179,7 +179,7 @@ def fit_clustering_model(xvars, yvars, n_clusters, algo_choice_clustering,
                             marker={'color': labels.astype(np.float)})
 
         layout += [{
-            'data': trace,
+            'data': [trace],
             'layout': layouts.default_2d(xvars[0], xvars[1])
         }]
 

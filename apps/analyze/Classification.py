@@ -182,8 +182,8 @@ def fit_classification_model(xvars, yvars, algo_choice_classification,
                              marker={'color': labels.astype(np.float)})
 
         layout += [{
-            'data': traces,
-            'layout': layouts.default_2d(xvars[0], yvars[0])
+            'data': [traces],
+            'layout': layouts.default_2d(xvars[0], yvars)
         }]
 
     else:
