@@ -114,29 +114,30 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
         except AttributeError:
             return [html.H4("Something went wrong with the input")]
 
-        df = get_data(dataset_choice, user_id)
+        if isinstance(input_node, pipeline_classes.TwitterAPI):
+            layout += [
+                html.Button("Fit model", id="fit_model", n_clicks=0),
 
-        # Truncate labels so they don't fill the whole dropdown
-        options = [{'label': col[:35], 'value': col} for col in df.columns]
+                # Debugger
+                html.Div(dcc.Dropdown(options=[], multi=True, id="xvars_pipeline",
+                                      style={"display": "none"})),
+            ]
 
-        layout += [
-            html.Div(create_dropdown("X variable(s)", options,
-                                     multi=True, id="xvars_pipeline"),
-                     className="horizontal_dropdowns"),
+        else:
+            df = get_data(dataset_choice, user_id)
 
-            # to debug the next callback
-            html.Button("Fit model", id="fit_model", n_clicks=0,
-                        style={"display": "none"})
-        ]
+            # Truncate labels so they don't fill the whole dropdown
+            options = [{'label': col[:35], 'value': col} for col in df.columns]
 
-    elif isinstance(input_node, pipeline_classes.TwitterAPI):
-        layout += [
-            html.Button("Fit model", id="fit_model", n_clicks=0),
+            layout += [
+                html.Div(create_dropdown("X variable(s)", options,
+                                         multi=True, id="xvars_pipeline"),
+                         className="horizontal_dropdowns"),
 
-            # Debugger
-            html.Div(dcc.Dropdown(options=[], multi=True, id="xvars_pipeline",
-                                     style={"display": "none"})),
-        ]
+                # to debug the next callback
+                html.Button("Fit model", id="fit_model", n_clicks=0,
+                            style={"display": "none"})
+            ]
 
     else:
         layout += [
@@ -203,30 +204,31 @@ def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline, user_id):
     )(model)
 
     if isinstance(input_node, pipeline_classes.GenericInput):
-        try:
-            dataset_choice = input_node.dataset
-        except AttributeError:
-            return [html.H4("Something went wrong with the input")]
+        if isinstance(input_node, pipeline_classes.TwitterAPI):
+            if fit_model == 0:
+                # Don't fit
+                raise PreventUpdate()
 
-        df = get_data(dataset_choice, user_id)
+            X = []
 
-        ## Make sure all variables have a value before fitting
-        if any(x is None for x in [xvars, df, dataset_choice]):
-            raise PreventUpdate()
+        else:
+            try:
+                dataset_choice = input_node.dataset
+            except AttributeError:
+                return [html.H4("Something went wrong with the input")]
 
-        # if we used df[xvars] directly the ordering of variables that the user
-        # gave would actually affect the model. This forces those variables to
-        # be in the order of the original df. It matters only here since the
-        # user might have defined a FeatureMaker that depends on this.
-        xvars = [xvar for xvar in df.columns if xvar in xvars]
-        X = df[xvars]
+            df = get_data(dataset_choice, user_id)
 
-    elif isinstance(input_node, pipeline_classes.TwitterAPI):
-        if fit_model == 0:
-            # Don't fit
-            raise PreventUpdate()
+            ## Make sure all variables have a value before fitting
+            if any(x is None for x in [xvars, df, dataset_choice]):
+                raise PreventUpdate()
 
-        X = []
+            # if we used df[xvars] directly the ordering of variables that the user
+            # gave would actually affect the model. This forces those variables to
+            # be in the order of the original df. It matters only here since the
+            # user might have defined a FeatureMaker that depends on this.
+            xvars = [xvar for xvar in df.columns if xvar in xvars]
+            X = df[xvars]
 
     else:
         X = []

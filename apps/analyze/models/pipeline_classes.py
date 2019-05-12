@@ -11,6 +11,8 @@ Notes to others:
     remember to modify `ml_options` in `graph_structures.py`.
 """
 
+from dash.exceptions import PreventUpdate
+
 from utils import r, get_data
 
 import dill
@@ -83,21 +85,24 @@ class InputFile(GenericInput):
 #       the data in the Data View tab and treat Twitter
 #       as regular datasets.
 # Does not subclass GenericInput !
-class TwitterAPI(BaseInput):
+class TwitterAPI(GenericInput):
     modifiable_params = {}
 
-    def __init__(self):
-        self.api = pickle.loads(r.get(f"{current_user.username}_twitter_api_handle"))
-        self.tweets = None
+    def __init__(self, dataset=None):
+        if dataset is None:
+            self.dataset = dataset
+        elif dataset == "*":
+            raise NotImplementedError()
+        else:
+            self.dataset = pickle.loads(r.get(dataset))
 
     def fit(self, X, y=None):
-        if self.tweets is None:
-            print("FETCHING TWEETS")
-            self.tweets = [tweet.text for tweet in self.api.GetUserTimeline()]
         return self
 
     def transform(self, X):
-        return np.array(self.tweets, dtype=object).reshape((-1, 1))
+        # TODO: Sort based on date
+        return np.array([status.text for status in self.dataset],
+                        dtype=object).reshape((-1, 1))
 
 
 class DataCleaner(BaseEstimator, TransformerMixin):
