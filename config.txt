@@ -1,4 +1,0 @@
-################## Private start ##################
-[database]
-con = sqlite:///users.db
-################## Private end ##################
