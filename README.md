@@ -2,6 +2,8 @@
 
 # EDA_miner
 
+<badges> <img src="https://img.shields.io/badge/doc--coverage-49%25-yellow.svg"> </badges>
+
 A visualization and analytics dashboard that is able to connect to APIs, receive your data,
 and allow you to run Machine Learning models from a server. Started as a university project.
 
