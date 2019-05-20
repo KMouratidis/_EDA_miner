@@ -11,9 +11,11 @@
 *_data.txt
 *.cache*
 .idea*
+*ropeproject*
+.coverage*
+*.hypothesis*
+*coverage_report*
 
 db.*
 *.db
 *.rdb
-*ropeproject*
-
