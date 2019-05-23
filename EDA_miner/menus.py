@@ -41,6 +41,7 @@ import pandas as pd
 import os
 
 
+static_dir = os.path.dirname(__file__)
 ################## Private start ##################
 
 # This page appears first, when the user first accesses the page
@@ -75,7 +76,7 @@ landing_page = html.Div([
 
 SideBar = [
 
-    html.Img(id="app_logo", src=encode_image("assets/images/y2d.png")),
+    html.Img(id="app_logo", src=encode_image(os.path.join(static_dir, "assets/images/y2d.png"))),
     html.Br(),
 
     html.Button('Dark/Light theme', id="dark_theme"),
