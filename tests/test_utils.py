@@ -5,14 +5,12 @@ import base64
 import numpy as np
 import pandas as pd
 import pickle
-from io import BytesIO
+from redis import Redis
 
 sys.path.insert(0, os.path.abspath("../EDA_miner"))
 warnings.filterwarnings("ignore")
 
-
 from utils import cleanup, get_data, hard_cast_to_float, parse_contents, redis_startup
-from redis import Redis
 
 
 class TestCleanup:

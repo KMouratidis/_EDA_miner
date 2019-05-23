@@ -173,11 +173,13 @@ def serve_layout():
 
     session_id = f"python_generated_ssid_{uuid.uuid4()}"
 
+    # TODO: This should probably be moved to `utils.startup`
     # load some data for all users
     for file in os.listdir("../data"):
         if file.endswith("csv"):
             df = pd.read_csv("../data/" + file)
-            r.set(f"{session_id}_user_data_example_{file[:-4]}", df.to_msgpack(compress='zlib'))
+            r.set(f"{session_id}_user_data_example_{file[:-4]}",
+                  df.to_msgpack(compress='zlib'))
 
     return html.Div(children=[
         ################## Private start ##################
