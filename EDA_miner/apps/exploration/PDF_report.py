@@ -38,7 +38,16 @@ import visdcc
 Sidebar = []
 
 
-def PDF_report_options(options, results):
+def PDF_report_options(options=None):
+    """
+    Generate the layout of the PDF generator.
+
+    Optional Args:
+        options (list(dict)): Not relevant; here only for API compatibility.
+
+    Returns:
+        A Dash element or list of elements.
+    """
 
     return html.Div([
 
@@ -228,6 +237,17 @@ def render_pdf_func(n_clicks, exported_figure1, exported_figure2,
                Input("print_PDF", "n_clicks")],
               [State("printablePDF", "children")])
 def print_pdf(n_clicks1, n_clicks2, pdf_layout):
+    """
+    Embeds a javascript function in a dash component to allow printing to PDF.
+
+    Args:
+        n_clicks1 (int): Number of times "Render PDF" was clicked.
+        n_clicks2 (int): Number of times "Print PDF" was clicked.
+        pdf_layout (html.Div): The PDF report.
+
+    Returns:
+        str: Ties the JS script to the button. Also saves the layout.
+    """
 
     with open("printable_layout.txt", "wb") as f:
         dill.dump(pdf_layout, f)

@@ -43,7 +43,16 @@ from flask_login import current_user
 ################## Private end ##################
 
 
-def Exploration_Options(options, results):
+def Exploration_Options(options):
+    """
+    Generate the layout of the dashboard.
+
+    Args:
+        options (list(dict)): Available datasets as options for `dcc.Dropdown`.
+
+    Returns:
+        A Dash element or list of elements.
+    """
 
     return html.Div(children=[
 

@@ -38,7 +38,17 @@ from flask_login import current_user
 Sidebar = []
 
 
-def TextViz_Options(options, results):
+def TextViz_Options(options=None):
+    """
+    Generate the layout of the dashboard.
+
+    Optional Args:
+        options (list(dict)): Not relevant; here only for API compatibility.
+
+    Returns:
+        A Dash element or list of elements.
+    """
+
     return html.Div(children=[
 
         html.Div([

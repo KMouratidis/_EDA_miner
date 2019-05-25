@@ -51,17 +51,25 @@ app.layout = html.Div([
 
 ################## Private start ##################
 
-# Show or display login form
 @app.callback(Output("login_form", "style"),
               [Input("login_choice", "value")])
 def show_login_input(value):
+    """
+    Show or hide the login menu.
+
+    Args:
+        value (str): yes/no.
+
+    Returns:
+        dict: Sets CSS `display` attribute.
+    """
+
     if value == "yes":
         return {"display": "inline"}
     else:
         return {"display": "none"}
 
 
-# Return appropriate layout after submit page
 @app.callback([Output("main_page", "style"),
                Output("landing_page", "style"),
                Output("user_id", "children")],
@@ -70,6 +78,19 @@ def show_login_input(value):
                State("username", "value"),
                State("password_input", "value")])
 def go_to_main_page(n_clicks, session_id, username, password):
+    """
+    Return appropriate layout after submit page, hide the rest.
+
+    Args:
+        n_clicks (int):
+        session_id:
+        username:
+        password:
+
+    Returns:
+
+    """
+
     if n_clicks is not None and n_clicks >= 1:
         outputs = [{"display": "inline"}, {"display": "none"}]
     else:
@@ -100,6 +121,12 @@ def go_to_main_page(n_clicks, session_id, username, password):
 def high_level_tabs(tab):
     """
     On high-level tab selection, render the appropriate layout.
+
+    Args:
+        tab (str): Selected top-level menu.
+
+    Returns:
+        list: The appropriate layout, or an empty list.
     """
 
     if tab == 'EDA':
@@ -109,7 +136,7 @@ def high_level_tabs(tab):
     elif tab == "data":
         return data_view.layout
     else:
-        return '404'
+        return []
 
 
 @app.callback(Output('low_level_tabs_submenu', 'children'),
@@ -117,6 +144,12 @@ def high_level_tabs(tab):
 def update_sidebar_menus(level2_tabs):
     """
     For the second level of tabs, show different sidebar menu.
+
+    Args:
+        level2_tabs (str): Selected second-level menu.
+
+    Returns:
+        list: The appropriate layout, or an empty list.
     """
 
     if level2_tabs is not None:

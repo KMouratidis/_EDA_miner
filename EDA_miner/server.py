@@ -89,5 +89,18 @@ class User(UserMixin, base):
 # callback to reload the user object
 @login_manager.user_loader
 def load_user(user_id):
+    """
+    When the user logs in, reload.
+
+    Args:
+        user_id (str or int): ID of the user.
+
+    Returns:
+        object: The user object.
+
+    TODO:
+        Investigate internals and modify appropriately.
+    """
+
     return User.query.get(int(user_id))
 ################## Private end ##################

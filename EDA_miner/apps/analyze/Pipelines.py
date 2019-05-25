@@ -31,7 +31,16 @@ from flask_login import current_user
 ################## Private end ##################
 
 
-def Pipeline_Options(options, results, user_id):
+def Pipeline_Options(options, user_id):
+    """
+    Generate the layout of the dashboard.
+
+    Args:
+        options (list(dict)): Available datasets as options for `dcc.Dropdown`.
+
+    Returns:
+        A Dash element or list of elements.
+    """
 
     if user_id.startswith("python_generated_ssid"):
         # Trim id
