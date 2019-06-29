@@ -149,10 +149,12 @@ def render_table(api_choice, user_id):
         list: A list of dash components.
     """
 
+    ################## Private start ##################
     if user_id == "<registered_user>":
         # if the user is a registered user, override their
         # name for use within this function
         user_id = current_user.username
+    ################## Private end ##################
 
     if api_choice is None:
         return [html.H4("Nothing selected.")]
