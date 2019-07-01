@@ -11,11 +11,11 @@ matrix:
   fast_finish: true
   include:
     - python: '3.6'
-    before_script:
-      - sudo apt-get update
-      - sudo apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
-    script:
-      - cd tests && py.test .
+      before_script:
+        - sudo apt-get update
+        - sudo apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
+      script:
+        - cd tests && py.test .
 
 
 before_install:
