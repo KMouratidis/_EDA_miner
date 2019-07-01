@@ -1,0 +1,29 @@
+language: python
+dist: xenial
+sudo: true
+cache:
+  pip: true
+branches:
+  only:
+  - master
+
+matrix:
+  fast_finish: true
+  include:
+    - python: '3.6'
+    - python: '3.7'
+    before_script:
+      - sudo apt-get update
+      - sudo apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
+    script:
+      - cd tests && py.test .
+
+
+before_install:
+  - set -e
+
+install:
+  - pip install .
+
+script:
+  - cd tests && py.test .
