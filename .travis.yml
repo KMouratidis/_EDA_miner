@@ -22,7 +22,7 @@ before_install:
   - set -e
 
 install:
-  - pip install .
+  - pip install -r requirements.txt
 
 script:
   - cd tests && py.test .
