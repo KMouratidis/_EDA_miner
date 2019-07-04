@@ -222,7 +222,7 @@ def get_data(api_choice, user_id):
 
     # uploaded data
     elif api_choice.startswith("user_data"):
-        df = pd.read_msgpack(r.get(f"{user_id}_{api_choice}"))
+        df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
 
     elif api_choice.startswith("quandl_api"):
         df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
@@ -306,7 +306,7 @@ def parse_contents(contents, filename, date, user_id):
 
     name = os.path.splitext(filename)[0]
     # Store to redis for caching
-    r.set(f"{user_id}_user_data_{name}", df.to_msgpack(compress='zlib'))
+    r.set(f"{user_id}_user_data_{name}", pickle.dumps(df))
 
     return html.Div([
         "Data uploaded successfully."
