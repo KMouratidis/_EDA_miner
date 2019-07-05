@@ -19,7 +19,7 @@ matrix:
         - sudo redis-server /etc/redis/redis.conf --port 6379
         - sudo apt-get install -y chromium-browser
         - sudo apt-get install -y libglib2.0-0 libnss3 libgconf-2-4 libfontconfig1
-        - wget http://chromedriver.storage.googleapis.com/2.24/chromedriver_linux64.zip
+        - wget http://chromedriver.storage.googleapis.com/2.35/chromedriver_linux64.zip
         - unzip chromedriver_linux64.zip -d /home/travis/virtualenv/python3.6.7/bin/
         - sudo chmod +x /home/travis/virtualenv/python3.6.7/bin/chromedriver
         - export CHROMEDRIVER=/home/travis/virtualenv/python3.6.7/bin/chromedriver
