@@ -27,6 +27,7 @@ class TestTabs:
         # Make sure the window is maximized and start a webdriver
         chrome_options = options.Options()
         chrome_options.add_argument('--headless')
+        chrome_options.add_argument('--disable-gpu')
         chrome_options.add_argument('--window-size=1420,1080')
         chrome_options.add_argument('--no-sandbox')
         chrome = webdriver.WebDriver(chromedriver, options=chrome_options)
@@ -61,6 +62,10 @@ class TestTabs:
         llt.click()
         time.sleep(1)
 
+        # Close the webdriver
+        chrome.quit()
+
         # kill the server
         # TODO: Does this indeed kill the server?
         os.killpg(os.getpgid(pro.pid), signal.SIGTERM)
+
