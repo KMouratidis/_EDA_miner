@@ -22,7 +22,7 @@ class TestTabs:
         # Wait till the server boots up
         time.sleep(10)
 
-        chromedriver = os.environ["CHROME_BIN"]
+        chromedriver = os.environ["CHROMEDRIVER"]
 
         # Make sure the window is maximized and start a webdriver
         chrome_options = options.Options()
