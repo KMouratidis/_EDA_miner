@@ -15,6 +15,7 @@ matrix:
         - sudo apt-get update
         - sudo apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
         - sudo redis-server /etc/redis/redis.conf --port 6379
+        - sudo apt-get install -y chromium-browser
         - wget http://chromedriver.storage.googleapis.com/2.24/chromedriver_linux64.zip
         - unzip chromedriver_linux64.zip -d /home/travis/virtualenv/python3.6.7/bin/
         - export CHROME_BIN=chromium-browser
