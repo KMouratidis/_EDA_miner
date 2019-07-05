@@ -22,10 +22,12 @@ class TestTabs:
         # Wait till the server boots up
         time.sleep(10)
 
+        chromedriver = os.environ["CHROME_BIN"]
+
         # Make sure the window is maximized and start a webdriver
         chrome_options = options.Options()
         chrome_options .add_argument("--start-maximized")
-        chrome = webdriver.WebDriver("./chromedriver", options=chrome_options)
+        chrome = webdriver.WebDriver(chromedriver, options=chrome_options)
 
         # Navigate to the page
         chrome.get("http://127.0.0.1:8050")

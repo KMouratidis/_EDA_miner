@@ -10,10 +10,14 @@ branches:
 matrix:
   fast_finish: true
   include:
-    - python: '3.6'
+    - python: '3.6.7'
       before_script:
         - sudo apt-get update
         - sudo apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
+        - sudo redis-server /etc/redis/redis.conf --port 6379
+        - wget http://chromedriver.storage.googleapis.com/2.24/chromedriver_linux64.zip
+        - unzip chromedriver_linux64.zip -d /home/travis/virtualenv/python3.6.7/bin/
+        - export CHROME_BIN=chromium-browser
       script:
         - cd tests && py.test .
 
