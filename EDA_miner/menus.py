@@ -158,7 +158,7 @@ MainMenu = [
     # must be present in the first layout
     html.Div(id="table_container", children=[
         dash_table.DataTable(id='table',),
-    ], style={"clear": "both"}),
+    ]),
 ]
 
 
@@ -303,6 +303,6 @@ def serve_layout():
 
     ], className="container",
                     ################## Private start ##################
-                    style={"display": "none"},
+                    #style={"display": "none"},
                     ################## Private end ##################
                     id="main_page")
