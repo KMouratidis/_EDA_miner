@@ -43,6 +43,9 @@ from flask_login import current_user
 ################## Private end ##################
 
 
+Sidebar = []
+
+
 def Exploration_Options(options):
     """
     Generate the layout of the dashboard.
@@ -116,7 +119,6 @@ Graphs_Export = [
     ], id="modal_export_graph"),
 ]
 
-Sidebar = []
 
 
 @app.callback([Output("xvars_2d", "options"),
