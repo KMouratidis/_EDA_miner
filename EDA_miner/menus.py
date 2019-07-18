@@ -311,8 +311,4 @@ def serve_layout():
         ], className="row", id="main_content")
 
 
-    ], className="container",
-                    ################## Private start ##################
-                    #style={"display": "none"},
-                    ################## Private end ##################
-                    id="main_page")
+    ], className="container", style={"display": "inline"}, id="main_page")
