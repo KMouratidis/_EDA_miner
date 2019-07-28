@@ -145,7 +145,7 @@ def get_users_tweets(n_clicks, acc_name, user_id):
               [Input("get_ganalytics_metrics", "n_clicks")],
               [State("ganalytics_metrics", "value"),
                State("user_id", "children")])
-def get_users_tweets(n_clicks, metrics, user_id):
+def get_users_ganalytics(n_clicks, metrics, user_id):
 
     ################## Private start ##################
     if user_id == "<registered_user>":
