@@ -20,7 +20,6 @@ import dash
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
-from dash.exceptions import PreventUpdate
 
 from server import app
 from utils import cleanup, r
@@ -29,6 +28,7 @@ from apps import data_view, exploration_view, analyze_view
 from apps.exploration import Exploration, KPIs, Exploration3D
 from apps.analyze import Model_Builder
 ################## Private start ##################
+from dash.exceptions import PreventUpdate
 from menus import landing_page
 from server import User
 from flask_login import login_user
