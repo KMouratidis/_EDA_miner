@@ -136,30 +136,30 @@ def high_level_tabs(data_clicks, explore_clicks, analyze_clicks):
     triggered_id = dash.callback_context.triggered[0]["prop_id"].split(".")[0]
 
     if triggered_id == 'data_link' and data_clicks:
-        return "/data"
+        return "/dash/data"
 
     elif triggered_id == "explore_link" and explore_clicks:
-        return "/explore"
+        return "/dash/explore"
 
     elif triggered_id == "analyze_link" and analyze_clicks:
-        return "/analyze"
+        return "/dash/analyze"
 
     else:
-        return "/"
+        return "/dash"
 
 
 @app.callback(Output('selected_subpage', 'children'),
               [Input('url', 'pathname')])
 def display_page(pathname):
 
-    if pathname == "/data":
+    if pathname == "/dash/data":
         return data_view.layout
-    elif pathname == "/explore":
+    elif pathname == "/dash//explore":
         return exploration_view.layout
-    elif pathname == "/analyze":
+    elif pathname == "/dash/analyze":
         return analyze_view.layout
     else:
-        return [dcc.Location("redirect_to_main", pathname="/")]
+        return [dcc.Location("redirect_to_main", pathname="/dash")]
 
 
 @app.callback(Output('low_level_tabs_submenu', 'children'),

@@ -228,6 +228,9 @@ def get_data(api_choice, user_id):
     elif api_choice.startswith("quandl_api"):
         df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
 
+    elif api_choice.startswith("example_data"):
+        df = pickle.loads(r.get(api_choice))
+
     else:
         df = None
 
@@ -354,6 +357,12 @@ def redis_startup():
         for k, v in redis_data.items():
             redis_conn.set(k, v)
     ################## Private end ##################
+
+    for file in os.listdir("../example_data"):
+        if file.endswith("csv"):
+            df = pd.read_csv("../example_data/" + file)
+            redis_conn.set(f"example_data_{file[:-4]}",
+                           pickle.dumps(df))
 
     return redis_conn
 
