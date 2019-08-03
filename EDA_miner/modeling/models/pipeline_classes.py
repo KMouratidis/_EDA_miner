@@ -11,7 +11,7 @@ Notes to others:
     remember to modify `ml_options` in `graph_structures.py`.
 """
 
-from ..app_model import r
+from ..server import r
 from utils import get_data
 
 import dill

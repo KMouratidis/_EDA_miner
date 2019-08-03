@@ -29,13 +29,11 @@ from dash.exceptions import PreventUpdate
 
 import dash_cytoscape as cyto
 
-from .app_viz import app
+from .server import app
 from utils import create_dropdown, get_data
 
 from itertools import chain
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 Sidebar = []
@@ -105,9 +103,8 @@ def Network_Options(options):
 
 @app.callback([Output("in_node", "options"),
                Output("out_node", "options")],
-              [Input("dataset_choice_network", "value")],
-              [State("user_id", "children")])
-def render_variable_choices_network(dataset_choice, user_id):
+              [Input("dataset_choice_network", "value")])
+def render_variable_choices_network(dataset_choice):
     """
         Create a menu of dcc components for the user to choose \
         plotting options.
@@ -121,12 +118,7 @@ def render_variable_choices_network(dataset_choice, user_id):
                           `dcc.Dropdown` options.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 
@@ -144,10 +136,8 @@ def render_variable_choices_network(dataset_choice, user_id):
               [Input("in_node", "value"),
                Input("out_node", "value"),
                Input('dropdown-callbacks-1', 'value')],
-              [State("user_id", "children"),
-               State("dataset_choice_network", "value")])
-def plot_network(in_node, out_node, layout_choice, user_id,
-                 dataset_choice_network):
+              [State("dataset_choice_network", "value")])
+def plot_network(in_node, out_node, layout_choice, dataset_choice_network):
     """
     Plot the network graph according to user choices.
 
@@ -165,12 +155,7 @@ def plot_network(in_node, out_node, layout_choice, user_id,
                             and the layout for the graph.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if any(x is None for x in [in_node, out_node, layout_choice,
                                dataset_choice_network]):

@@ -25,17 +25,15 @@ import dash_html_components as html
 import dash_table
 import dash_bootstrap_components as dbc
 
-from .app_data import app, r
-# from ..utils import r, pretty_print_tweets, create_table, get_data
+from .server import app, r
+from utils import pretty_print_tweets, create_table, get_data
 
 import pickle
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 # TODO: This might need to get moved to a higher module
-def get_available_choices(redis_conn, user_id):
+def get_available_choices(redis_conn):
     """
     Get datasets available to user.
 
@@ -49,6 +47,8 @@ def get_available_choices(redis_conn, user_id):
                             dataset keys (and their mapped data).
     """
 
+    user_id = current_user.username
+
     results = {
         "twitter_api": redis_conn.get(f"{user_id}_twitter_api_handle"),
         "gsheets_api": redis_conn.get(f"{user_id}_gsheets_api_data"),
@@ -56,26 +56,16 @@ def get_available_choices(redis_conn, user_id):
         "spotify_api": redis_conn.get(f"{user_id}_spotify_api_handle"),
     }
 
-    # Since non-logged in users have this string pre-appended we need to
-    # remove not the first but the three-first words
-    if user_id.startswith("python_generated_ssid_"):
-        splitter = 4
-    ################## Private start ##################
-    else:
-        splitter = 1
-    ################## Private end ##################
-
+    # TODO: FIX THIS SHIT
     # Quandl-retrieved datasets (may be many, thus we pattern-match redis keys)
     quandl_datasets = [x.decode() for x
                        in redis_conn.keys(f"{user_id}_quandl_api_*")]
-    results.update({"_".join(q.split("_")[splitter:]): q
-                    for q in quandl_datasets})
+    results.update({q: q for q in quandl_datasets})
 
     # user-uploaded datasets (may be many, thus we pattern-match redis keys)
     user_datasets = [x.decode() for x
                      in redis_conn.keys(f"{user_id}_user_data_*")]
-    results.update({"_".join(q.split("_")[splitter:]): q
-                    for q in user_datasets})
+    results.update({q: q for q in user_datasets})
 
     # user-uploaded datasets (may be many, thus we pattern-match redis keys)
     example_datasets = [x.decode() for x
@@ -93,18 +83,15 @@ def get_available_choices(redis_conn, user_id):
     return options, results
 
 
-def View_Options(user_id):
+def View_Options():
     """
     Generate the layout for inspecting available datasets.
-
-    Args:
-        user_id (str): Session/user id.
 
     Returns:
         A Dash element or list of elements.
     """
 
-    options, results = get_available_choices(r, user_id)
+    options, results = get_available_choices(r)
     available_choices = html.Div(dcc.Dropdown(options=options,
                                               id="api_choice"),
                                  className="horizontal_dropdowns")
@@ -141,34 +128,26 @@ def display_subdataset_choices(api_choice):
 
 
 @app.callback(Output("table_view", "children"),
-              [Input("api_choice", "value")],
-              [State("user_id", "children")])
-def render_table(api_choice, user_id):
+              [Input("api_choice", "value")])
+def render_table(api_choice):
     """
     Create a display for the chosen dataset.
 
     Args:
         api_choice (str): Value from the dropdown.
-        user_id (str): Session/user id.
 
     Returns:
         list: A list of dash components.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if api_choice is None:
         return [html.H4("Nothing selected.")]
 
     if api_choice == "twitter_api":
-        # api = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
-        pass
-        # return pretty_print_tweets(api, 5)
+        api = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
+        return pretty_print_tweets(api, 5)
 
     elif api_choice == "reddit_api":
         # No need to get the api here
@@ -206,28 +185,26 @@ def render_table(api_choice, user_id):
         ]
         return posts
 
-    # elif api_choice == "quandl_api":
-    #     df = get_data(api_choice, user_id)
+    elif api_choice == "quandl_api":
+        df = get_data(api_choice, user_id)
 
     else:
-        # df = get_data(api_choice, user_id)
-        df = None
+        df = get_data(api_choice, user_id)
 
     if df is None:
-        return [html.H4("Nothing to display")]
+        return [html.H4("Nothing to display, df is None")]
 
     df = df[df.columns[:10]]
     return [
         html.Br(),
-        # create_table(df),
+        create_table(df),
     ]
 
 
 @app.callback(Output("subreddit_posts", "children"),
               [Input("reddit_submit", "n_clicks")],
-              [State("subreddit_choice", "value"),
-               State("user_id", "children")])
-def display_reddit_posts(n_clicks, subreddit_choice, user_id):
+              [State("subreddit_choice", "value")])
+def display_reddit_posts(n_clicks, subreddit_choice):
     """
     For the Reddit API, allow the user to specify a subreddit \
     to get data from.
@@ -235,18 +212,12 @@ def display_reddit_posts(n_clicks, subreddit_choice, user_id):
     Args:
         n_clicks (int): Number of times button was clicked.
         subreddit_choice (str): The name of the subreddit.
-        user_id (str): Session/user id.
 
     Returns:
         list: A list of dash components.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if n_clicks is not None and n_clicks >=1:
         if subreddit_choice is not None:

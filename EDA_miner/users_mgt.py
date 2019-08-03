@@ -18,8 +18,8 @@ class User(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(15), unique=True)
-    email = db.Column(db.String(50), unique=True)
     password = db.Column(db.String(80))
+    email = db.Column(db.String(50), unique=True)
 
 
 User_tbl = Table('user', User.metadata)
@@ -55,7 +55,7 @@ def add_user(username, password, email):
     hashed_password = generate_password_hash(password, method='sha256')
 
     ins = User_tbl.insert().values(
-        username=username, email=email, password=hashed_password)
+        username=username, password=hashed_password, email=email)
 
     conn = engine.connect()
     conn.execute(ins)
@@ -95,4 +95,14 @@ def show_users():
         print(row)
 
     conn.close()
+
+
+if __name__ == "__main__":
+    try:
+        User_tbl.drop()
+    except:
+        print("No table to drop")
+
+    create_user_table()
+    add_user("admin", "admin", "admin@admin.com")
 ################## Private end ##################

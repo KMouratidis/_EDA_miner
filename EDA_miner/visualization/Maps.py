@@ -10,14 +10,12 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_viz import app
+from .server import app
 from utils import create_dropdown, get_data
 
 import plotly.graph_objs as go
 import pycountry
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 colorscale_list = "Greys, YlGnBu, Greens, YlOrRd, Bluered, RdBu, Reds, " \
@@ -112,28 +110,21 @@ def Map_Options(options):
                Output("dest_long", "options"),
                Output("country", "options"),
                Output("z_var", "options")],
-              [Input("dataset_choice_maps", "value")],
-              [State("user_id", "children")])
-def render_variable_choices_maps(dataset_choice, user_id):
+              [Input("dataset_choice_maps", "value")])
+def render_variable_choices_maps(dataset_choice):
     """
         Create a menu of dcc components for the user to choose \
         plotting options.
 
     Args:
         dataset_choice (str): Name of dataset.
-        user_id (str): Session/user id.
 
     Returns:
         list(list(dict)): Key-value pairs to be input as \
                           `dcc.Dropdown` options.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 
@@ -185,10 +176,9 @@ def show_hide_aggregator_dropdown(map_type):
                Input("dest_long", "value"),
                Input("colorscale", "value"),
                Input("projection_type", "value")],
-              [State("user_id", "children"),
-               State("dataset_choice_maps", "value")])
+              [State("dataset_choice_maps", "value")])
 def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
-             dest_lat, dest_long, colorscale, projection_type, user_id,
+             dest_lat, dest_long, colorscale, projection_type,
              dataset_choice_maps):
     """
     Plot the map according to user choices.
@@ -212,19 +202,13 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
                           as defined in plotly.
         projection_type (str): Projection type, one of several as \
                                defined by plotly.
-        user_id (str): Session/user id.
         dataset_choice_maps (str): Name of dataset.
 
     Returns:
         dict: The figure to draw.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if any(x is None for x in [lat_var, lon_var, country, map_type,
                                dataset_choice_maps, projection_type]):

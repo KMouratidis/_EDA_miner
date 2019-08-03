@@ -20,7 +20,7 @@ from dash.dependencies import Input, Output, State
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_model import app
+from .server import app
 from utils import create_dropdown, get_data
 from .utils import render_variable_choices
 

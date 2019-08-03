@@ -17,12 +17,10 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .app_data import app
-# from ..utils import parse_contents
+from .server import app
+from utils import parse_contents
 
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 Upload_Options = [
@@ -42,10 +40,9 @@ Upload_Options = [
 @app.callback(Output('output-data-upload', 'children'),
               [Input('upload_data_button', 'contents')],
               [State('upload_data_button', 'filename'),
-               State('upload_data_button', 'last_modified'),
-               State("user_id", "children")])
+               State('upload_data_button', 'last_modified')])
 def parse_uploads(list_of_contents, list_of_names,
-                  list_of_dates, user_id):
+                  list_of_dates):
     """
     Load and store the uploaded data.
 
@@ -54,23 +51,17 @@ def parse_uploads(list_of_contents, list_of_names,
                                         be parsed.
         list_of_names (list(str)): The original filenames.
         list_of_dates (list(str)): The modification (?) dates of files.
-        user_id (str): Session/user id.
 
     Returns:
         list: A list of dash components.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     # # TODO: Handle initial schema here
-    # if list_of_contents is not None:
-    #     response = [parse_contents(c, n, d, user_id) for c, n, d
-    #                 in zip(list_of_contents, list_of_names, list_of_dates)]
-    #
-    #     return response
+    if list_of_contents is not None:
+        response = [parse_contents(c, n, d, user_id) for c, n, d
+                    in zip(list_of_contents, list_of_names, list_of_dates)]
+
+        return response
 

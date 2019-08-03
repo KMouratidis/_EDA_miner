@@ -3,15 +3,13 @@ import dash_core_components as dcc
 import dash_html_components as html
 import dash_table
 
-from .app_data import app, r
-# from ..utils import r, get_data, pretty_print_tweets
-# from .data_view import get_available_choices
+from .server import app, r
+from utils import get_data, pretty_print_tweets
+from .view import get_available_choices
 from .data_utils.schema_heuristics import infer_types
 
 import dill
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 # TODO: WHEN IMPLEMENTING THIS DON'T FORGET TO KEEP TRACK OF DATASET
@@ -19,9 +17,11 @@ from flask_login import current_user
 #       https://frictionlessdata.io/specs/table-schema/
 
 
-def Schema_Options(user_id):
-    # options, results = get_available_choices(r, user_id)
-    options = None
+def Schema_Options():
+
+    user_id = current_user.username
+
+    options, results = get_available_choices(r)
 
     available_choices = html.Div(dcc.Dropdown(options=options,
                                               id="dataset_choice"),
@@ -99,10 +99,9 @@ def schema_table(df, types, subtypes):
               [State("table_colnames", "children"),
                State("row_type", "children"),
                State("row_subtype", "children"),
-               State("dataset_choice", "value"),
-               State("user_id", "children")])
+               State("dataset_choice", "value")])
 def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
-                  dataset_choice, user_id):
+                  dataset_choice):
     """
     Update the dataset schema. This function takes the html elements \
     from the table head (containing column names) and its first two \
@@ -118,18 +117,12 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
         row_subtypes (dict): The first table row (`html.Tr`) containing \
                              the Dash dropdown dict with the data subtypes.
         dataset_choice (str): Name of dataset.
-        user_id (str): Session/user id.
 
     Returns:
         list(str, bool): A message and a boolean for a browser alert.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     types = {}
     for col_name, col in zip(table_colnames, row_types):
@@ -155,25 +148,17 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
     return "Updated", True
 
 
-
 @app.callback(Output("table_schema", "children"),
-              [Input("dataset_choice", "value")],
-              [State("user_id", "children")])
-def show_schema(api_choice, user_id):
+              [Input("dataset_choice", "value")])
+def show_schema(api_choice):
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if api_choice is None:
         return [html.H4("Nothing selected.")]
 
     else:
-        # df = get_data(api_choice, user_id)
-        df = None
+        df = get_data(api_choice, user_id)
 
     if df is None:
         return [html.H4("Nothing to display")]

@@ -17,22 +17,19 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .app_model import app, r
+from .server import app, r
 from .Regression import Regression_Options
 from .Classification import Classification_Options
 from .Clustering import Clustering_Options
 from .Econometrics import Econometrics_Options
 from .Model_Builder import Model_Builder_Layout
 from .Pipelines import Pipeline_Options
-from data.data_view import get_available_choices
+from data.view import get_available_choices
 
-################## Private start ##################
-from flask_login import current_user
-################## Private end ##################
+from flask_login import login_required
 
 
 app.layout = html.Div(children=[
-    html.Div("adminman", id="user_id"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value="model_builder", children=[
@@ -58,32 +55,24 @@ app.layout = html.Div(children=[
 
 # Subtabs
 @app.callback(Output('model-content', 'children'),
-              [Input('level2_tabs', 'value')],
-              [State("user_id", "children")])
-def tab_subpages(tab, user_id):
+              [Input('level2_tabs', 'value')])
+@login_required
+def tab_subpages(tab):
     """
     Given the low-level tab choice, render the appropriate view.
 
     Args:
         tab (str): the low-level tab.
-        user_id (str): the user/session uid.
 
     Returns:
         A list of HTML-dash components, usually within a div.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
-
     # Check whether the user has uploaded data
     # TODO: This check for data existence might be slow.
     #       It would be good to test/review and improve it.
     #       Same as in `exploration_view.py` !
-    options, results = get_available_choices(r, user_id)
+    options, results = get_available_choices(r)
 
     if all(v is None for k, v in results.items()):
         return html.H4("No data currently uploaded")
@@ -92,7 +81,7 @@ def tab_subpages(tab, user_id):
         return Model_Builder_Layout
 
     elif tab == "pipelines":
-        return Pipeline_Options(options, user_id)
+        return Pipeline_Options(options)
 
     elif tab == 'regression':
         return Regression_Options(options)
@@ -108,3 +97,15 @@ def tab_subpages(tab, user_id):
 
     else:
         return [html.H4("Click on a subtab...")]
+
+
+if __name__ == "__main__":
+    # Normally you would run from here. Now it doesn't work for a few
+    # reasons: 1) The "login_required" above has not been initialized
+    # at the app level but at the project level, so either remove it
+    # or use login_manager = LoginManager(app.server), 2) Upon
+    # defining the app (see .server) we passed "requests_pathname_prefix"
+    # which cause Dash to look at the wrong place for the static files,
+    # so remove that too, and 3) Imports are defined as relative imports
+    # so you need to care care of that too.
+    app.run_server()

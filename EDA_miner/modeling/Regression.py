@@ -20,13 +20,11 @@ from dash.dependencies import Input, Output, State
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_model import app
+from .server import app
 from utils import create_dropdown, mapping, get_data
 from .utils import render_variable_choices
 
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 def Regression_Options(options):
@@ -73,10 +71,9 @@ render_variable_choices("regression")
     [Input("xvars_regression", "value"),
      Input("yvars_regression", "value")],
     [State('algo_choice_regression', "value"),
-     State("user_id", "children"),
      State("dataset_choice_regression", "value")])
 def fit_regression_model(xvars, yvars, algo_choice_regression,
-                         user_id, dataset_choice):
+                         dataset_choice):
     """
     Take user choices and, if all are present, fit the appropriate model.
 
@@ -91,12 +88,7 @@ def fit_regression_model(xvars, yvars, algo_choice_regression,
         list: Dash element(s) with the results of model fitting.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 

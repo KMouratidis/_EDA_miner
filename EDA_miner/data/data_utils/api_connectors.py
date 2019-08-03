@@ -12,8 +12,8 @@ Notes to others:
     a new API connection (or improving existing ones).
 """
 
-from data.app_data import r
-# from exceptions import UnexpectedResponse
+from ..server import r
+from exceptions import UnexpectedResponse
 
 import twitter
 import praw
@@ -23,9 +23,7 @@ from spotipy import util, Spotify
 # import quandl
 import requests
 import dill
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 def twitter_connect(consumer_key, consumer_secret, access_token_key,
@@ -148,7 +146,7 @@ connectors_mapping = {
 }
 
 
-def api_connect(api_choice, user_id, *args, **kwargs):
+def api_connect(api_choice, *args, **kwargs):
     """
     Connect to the selected API. A function that serves as the front \
     end to all others, abstracting them away. ALso stores the API \
@@ -156,7 +154,6 @@ def api_connect(api_choice, user_id, *args, **kwargs):
 
     Args:
         api_choice (str): A key in `connectors_mapping`.
-        user_id (str): Session/user id.
         *args: Arguments to be passed to the appropriate API connector.
         **kwargs: Keyword arguments to be passed to the appropriate \
                   API connector.
@@ -165,12 +162,7 @@ def api_connect(api_choice, user_id, *args, **kwargs):
         bool: Whether everything succeeded or not (an exception was raised).
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if any(x is None for x in args):
         return False

@@ -32,15 +32,13 @@ import dash_html_components as html
 
 import dash_bootstrap_components as dbc
 
-from .app_viz import app
+from .server import app
 import layouts
 from utils import create_dropdown, encode_image, get_data
 from .graphs import graphs2d
 
 import plotly.graph_objs as go
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 Sidebar = []
@@ -196,10 +194,8 @@ Graphs_Export = [
                Output("yvars_2d", "multi"),
                Output("yvars_2d", "disabled")],
               [Input("dataset_choice_2d", "value"),
-               Input("graph_choice_exploration", "children")],
-              [State("user_id", "children")])
-def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
-                               user_id):
+               Input("graph_choice_exploration", "children")])
+def render_variable_choices_2d(dataset_choice, graph_choice_exploration):
     """
     Create a menu of dcc components for the user to choose \
     plotting options.
@@ -207,7 +203,6 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
     Args:
         dataset_choice (str): Name of dataset.
         graph_choice_exploration (str): The choice of graph type.
-        user_id (str): Session/user id.
 
     Returns:
         [list(dict), list(dict), bool]: Key-value pairs to be input \
@@ -219,12 +214,7 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
         These options should also take into account the datasets.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 
@@ -245,10 +235,9 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration,
     [Input("xvars_2d", "value"),
      Input("yvars_2d", "value"),
      Input("graph_choice_exploration", "children")],
-    [State("user_id", "children"),
-     State("dataset_choice_2d", "value")])
+    [State("dataset_choice_2d", "value")])
 def plot_graph_2d(xvars, yvars, graph_choice_exploration,
-                  user_id, dataset_choice):
+                  dataset_choice):
     """
     Plot the graph according to user choices.
 
@@ -257,7 +246,6 @@ def plot_graph_2d(xvars, yvars, graph_choice_exploration,
         yvars (str or list(str)): `y-axis`, can be multiple depending \
                                   on graph type.
         graph_choice_exploration (str): The choice of graph type.
-        user_id (str): Session/user id.
         dataset_choice (str): Name of dataset.
 
     Returns:
@@ -266,12 +254,7 @@ def plot_graph_2d(xvars, yvars, graph_choice_exploration,
                       variable is needed.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 

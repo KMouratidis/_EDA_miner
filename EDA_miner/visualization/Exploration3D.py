@@ -29,14 +29,12 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_viz import app
+from .server import app
 import layouts
 from utils import create_dropdown, get_data
 from .graphs import graphs3d
 
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 Sidebar = []
@@ -87,9 +85,8 @@ def Exploration3D_Options(options):
 @app.callback([Output("xvars_3d", "options"),
                Output("yvars_3d", "options"),
                Output("zvars_3d", "options")],
-              [Input("dataset_choice_3d", "value")],
-              [State("user_id", "children")])
-def render_variable_choices_3d(dataset_choice, user_id):
+              [Input("dataset_choice_3d", "value")])
+def render_variable_choices_3d(dataset_choice):
     """
     Create a menu of dcc components for the user to choose
     plotting options.
@@ -103,12 +100,7 @@ def render_variable_choices_3d(dataset_choice, user_id):
         should be added later on.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 
@@ -126,9 +118,8 @@ def render_variable_choices_3d(dataset_choice, user_id):
     [Input("xvars_3d", "value"),
      Input("yvars_3d", "value"),
      Input("zvars_3d", "value")],
-    [State("user_id", "children"),
-     State("dataset_choice_3d", "value")])
-def plot_graph_3d(xvars, yvars, zvars, user_id, dataset_choice_3d):
+    [State("dataset_choice_3d", "value")])
+def plot_graph_3d(xvars, yvars, zvars, dataset_choice_3d):
     """
     Plot the graph according to user choices.
 
@@ -136,7 +127,6 @@ def plot_graph_3d(xvars, yvars, zvars, user_id, dataset_choice_3d):
         xvars (str): `x-axis` of the graph.
         yvars (str): `y-axis`.
         zvars (str): `z-axis`.
-        user_id (str): Session/user id.
         dataset_choice_3d (str): Name of dataset.
 
     Returns:
@@ -146,12 +136,7 @@ def plot_graph_3d(xvars, yvars, zvars, user_id, dataset_choice_3d):
     if any(x is None for x in [xvars, yvars, zvars]):
         raise PreventUpdate()
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice_3d, user_id)
 

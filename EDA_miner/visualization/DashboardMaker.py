@@ -6,7 +6,7 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .app_viz import app
+from .server import app
 from .dash_rnd import ResizeDraggable
 
 

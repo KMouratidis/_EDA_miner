@@ -1,13 +1,16 @@
 from werkzeug.wsgi import DispatcherMiddleware
 
-# from app import app as dash_server
-from flask_app import flask_app
+from flask_app import flask_app, login_manager, data_app, viz_app, model_app
 
-from data_server import app as data_app
-from viz_server import app as viz_app
-from model_server import app as model_app
+# We must give each sub-app the same base html
+# with open("templates/base_dash.html") as f:
+#     dash_base_html = f.read()
 
-from utils import r
+from templates import base_dash
+
+data_app.index_string = base_dash.dash_appstring
+viz_app.index_string = base_dash.dash_appstring
+model_app.index_string = base_dash.dash_appstring
 
 
 application = DispatcherMiddleware(flask_app, {

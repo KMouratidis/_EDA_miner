@@ -19,20 +19,17 @@ Notes to others:
 import dash_html_components as html
 from dash.dependencies import Input, Output, State
 
-from .app_model import app
+from .server import app
 from utils import create_dropdown, mapping, get_data
 
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 def render_variable_choices(tab):
     @app.callback(Output(f"variable_choices_{tab}", "children"),
                   [Input(f"dataset_choice_{tab}", "value"),
-                   Input(f"algo_choice_{tab}", "value")],
-                  [State("user_id", "children")])
-    def _render_variable_choices(dataset_choice, algo_choice, user_id, tab=tab):
+                   Input(f"algo_choice_{tab}", "value")])
+    def _render_variable_choices(dataset_choice, algo_choice, tab=tab):
         """
         Create a menu of dcc components for the user to choose fitting options. \
         This function is similar for all menus in the analyze tab, and only needs \
@@ -49,18 +46,15 @@ def render_variable_choices(tab):
             list: Dash elements.
         """
 
-        ################## Private start ##################
-        if user_id == "<registered_user>":
-            # if the user is a registered user, override their
-            # name for use within this function
-            user_id = current_user.username
-        ################## Private end ##################
-
-        df = get_data(dataset_choice, user_id)
+        user_id = current_user.username
 
         # Make sure all variables have a value before returning choices
-        if any(x is None for x in [df, dataset_choice, algo_choice]):
+        if any(x is None for x in [dataset_choice, algo_choice]):
             return [html.H4("Select dataset and algorithm first.")]
+
+        df = get_data(dataset_choice, user_id)
+        if df is None:
+            return [html.H4("Nothing to display")]
 
         # Truncate labels so they don't fill the whole dropdown
         options = [{'label': col[:35], 'value': col} for col in df.columns]

@@ -20,18 +20,16 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_model import app
+from .server import app
 from utils import r, create_dropdown, get_data
 from .models import pipeline_classes
 from .models import pipeline_creator
 
 import dill
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
-def Pipeline_Options(options, user_id):
+def Pipeline_Options(options):
     """
     Generate the layout of the dashboard.
 
@@ -42,9 +40,7 @@ def Pipeline_Options(options, user_id):
         A Dash element or list of elements.
     """
 
-    if user_id.startswith("python_generated_ssid"):
-        # Trim id
-        user_id = user_id.split("-")[-1]
+    user_id = current_user.username
 
     available_pipelines = {k.decode(): r.get(k)
                            for k in r.keys(f'{user_id}_pipeline_*')}
@@ -77,27 +73,19 @@ def Pipeline_Options(options, user_id):
 
 
 @app.callback(Output("variable_choices_pipeline", "children"),
-              [Input("algo_choice_pipeline", "value")],
-              [State("user_id", "children")])
-def render_variable_choices_pipeline(algo_choice_pipeline,
-                                     user_id):
+              [Input("algo_choice_pipeline", "value")])
+def render_variable_choices_pipeline(algo_choice_pipeline):
     """
     Create a menu of dcc components to select pipeline and variables.
 
     Args:
         algo_choice_pipeline (str): Choice among (pre)defined pipelines.
-        user_id (str): Session/user id.
 
     Returns:
         list: Dash elements.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     # Make sure all variables have a value before returning choices
     if algo_choice_pipeline is None:
@@ -175,9 +163,8 @@ def render_variable_choices_pipeline(algo_choice_pipeline,
     [Input("xvars_pipeline", "value"),
      Input("yvars_pipeline", "value"),
      Input("fit_model", "n_clicks")],
-    [State('algo_choice_pipeline', "value"),
-     State("user_id", "children")])
-def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline, user_id):
+    [State('algo_choice_pipeline', "value")])
+def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline):
     """
     Take user choices and, if all are present, fit the appropriate model.
 
@@ -185,7 +172,6 @@ def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline, user_id):
         xvars (list(str)): predictor variables.
         yvars (str): target variable.
         algo_choice_pipeline (str): Choice among (pre)defined pipelines.
-        user_id: Session/user id.
 
     Returns:
         list: Dash element(s) with the results of model fitting.
@@ -194,12 +180,7 @@ def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline, user_id):
     if algo_choice_pipeline is None:
         raise PreventUpdate()
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     # We have the dictionary that maps keys to models so use that
     model = dill.loads(r.get(algo_choice_pipeline))

@@ -26,13 +26,11 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .app_viz import app
+from .server import app
 from utils import encode_image
 from .graphs import textviz
 
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 Sidebar = []
@@ -69,9 +67,8 @@ def TextViz_Options(options=None):
 @app.callback(
     Output("wordcloud_img", "src"),
     [Input("make_wordcloud", "n_clicks")],
-    [State("text_area", "value"),
-     State("user_id", "children")])
-def plot_graph_text(n_clicks, text, user_id):
+    [State("text_area", "value")])
+def plot_graph_text(n_clicks, text):
     """
     Currently only word cloud visualizations are supported,
     from given text.
@@ -86,12 +83,7 @@ def plot_graph_text(n_clicks, text, user_id):
              value of the `img` element
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if text is not None and len(text.split()) > 1:
         textviz.create_wordcloud(text, user_id)

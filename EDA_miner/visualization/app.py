@@ -17,7 +17,7 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .app_viz import app, r
+from .server import app, r
 from .Exploration import Exploration_Options
 from .Exploration3D import Exploration3D_Options
 from .Networks import Network_Options
@@ -28,7 +28,7 @@ from .TextVisualizations import TextViz_Options
 from .DashboardMaker import Dashboard_Options
 
 ################## Private start ##################
-from flask_login import current_user
+from flask_login import current_user, login_required
 ################## Private end ##################
 
 
@@ -86,7 +86,6 @@ def get_available_choices(redis_conn, user_id):
 
 
 app.layout = html.Div(children=[
-    html.Div("adminman", id="user_id"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value='exploration', children=[
@@ -115,9 +114,9 @@ app.layout = html.Div(children=[
 
 
 @app.callback(Output('visuals-content', 'children'),
-              [Input('level2_tabs', 'value')],
-              [State("user_id", "children")])
-def tab_subpages(tab, user_id):
+              [Input('level2_tabs', 'value')])
+@login_required
+def tab_subpages(tab):
     """
     Given the low-level tab choice, render the appropriate view.
 
@@ -129,12 +128,7 @@ def tab_subpages(tab, user_id):
         A list of HTML-dash components, usually within a div.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     # TODO: This check for data existence might be slow.
     #       It would be good to test/review and improve it.
@@ -175,3 +169,15 @@ def tab_subpages(tab, user_id):
         # In case someone messes with the underlying HTML/JS
         # and chooses a non-allowed tab
         return [html.H4("Invalid choice")]
+
+
+if __name__ == "__main__":
+    # Normally you would run from here. Now it doesn't work for a few
+    # reasons: 1) The "login_required" above has not been initialized
+    # at the app level but at the project level, so either remove it
+    # or use login_manager = LoginManager(app.server), 2) Upon
+    # defining the app (see .server) we passed "requests_pathname_prefix"
+    # which cause Dash to look at the wrong place for the static files,
+    # so remove that too, and 3) Imports are defined as relative imports
+    # so you need to care care of that too.
+    app.run_server()

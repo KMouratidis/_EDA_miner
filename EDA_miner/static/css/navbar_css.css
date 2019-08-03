@@ -1,0 +1,192 @@
+/* https://www.w3schools.com/howto/howto_js_sidenav.asp */
+
+
+
+/* The side navigation menu */
+.sidenav, .sidenav2 {
+    height: 100%; /* 100% Full-height */
+    width: 0; /* 0 width - change this with JavaScript */
+    position: fixed; /* Stay in place */
+    z-index: 1; /* Stay on top */
+    top: 0; /* Stay at the top */
+    left: 0;
+    /*background-color: #111; !* Black*!*/
+    background-image: linear-gradient(to left, #004e92, #000428);
+    color: white;
+    overflow-x: hidden; /* Disable horizontal scroll */
+    padding-top: 15px; /* Place content 60px from the top */
+    transition: 0.5s; /* 0.5 second transition effect to slide in the sidenav */
+}
+
+.sidenav {
+    background-image: linear-gradient(to left, #004e92, #000428);
+}
+
+.sidenav2 {
+    left: 220px;
+    background-image: linear-gradient(to left, #000428, #004e92);
+}
+
+/* The navigation menu links */
+.sidenav .nav_links, .sidenav2 a {
+    text-decoration: none;
+    display: block;
+    transition: 0.3s;
+    font-size: 18px;
+    font-family: 'Roboto', sans-serif !important;
+    width: 100%;
+    text-align: left;
+    padding-top: 10px;
+    padding-left: 35px;
+    color: white;
+}
+
+/* When you mouse over the navigation links, change their color */
+.sidenav a:hover, .sidenav2 a:hover {
+    color: #999999;
+}
+
+.nav_links>i>span {
+    padding-left: 10px;
+}
+
+
+/* Position and style the close button (top right corner) */
+.sidenav2 .closebtn2, .sidenav .closebtn {
+    position: absolute;
+    top: 0;
+    right: 25px;
+    font-size: 26px;
+    margin-left: 50px;
+    color: white;
+}
+
+.sidenav2 .closebtn2 {
+    padding-left: 95%;
+}
+
+/* Style page content - use this if you want to push the page content to the right when you open the side navigation */
+#dash_content {
+    transition: margin-left 0.5s;
+}
+
+/* On smaller screens, where height is less than 450px, change the style of the sidenav (less padding and a smaller font size) */
+@media screen and (max-height: 450px) {
+    .sidenav {padding-top: 15px;}
+    .sidenav a {font-size: 18px;}
+}
+
+.open_menu {
+    position: absolute;
+    color: white;
+    background-color: black;
+    z-index: 10;
+    display: inline-block;
+    top: 0;
+    left: 0;
+    font-size: 22px;
+}
+
+.open_menu2 {
+    position: absolute;
+    background-color: black;
+    color: white;
+    z-index: 15;
+    top: 0;
+    left: 220px;
+    display: none;
+    font-size: 22px;
+    transition: opacity 1s ease-out;
+    opacity: 0;
+}
+
+#app_logo {
+    margin-top: 10px;
+    height: 150px;
+    width: 200px;
+    display: block;
+    margin-left: 0 !important;
+}
+
+/*                                          */
+/* TODO: Inspect and update these old rules */
+/*                                          */
+
+#button_collapse {
+    width: 100%;
+    /*padding-left: 20px;*/
+    text-align: left;
+}
+
+#github_link, #dash_link, #dev_link {
+    font-size: 26px;
+    vertical-align: bottom;
+    padding-top: 5px;
+}
+
+#dash_link {
+    margin-left: 10px;
+}
+
+#dev_link {
+    margin-left: 20px;
+}
+
+#sidebar {
+    max-width: 250px;
+    min-width: 15%;
+    height: auto !important;
+    padding-right: 0;
+    padding-left: 0 !important;
+    background-image: linear-gradient(to left,
+    #004e92, #000428);
+}
+
+#sidebar_collapsible_button>ul>li {
+    margin-top: 0;
+    margin-bottom: 0;
+    list-style-type: none;
+    margin-left: 15px;
+}
+
+#external_links_caret {
+    font-size: 24px;
+    vertical-align: middle;
+    padding-left: 10px;
+}
+
+
+#high_level_tabs, .tab {
+    padding-top: 0px;
+    padding-bottom: 0px;
+    vertical-align: middle;
+}
+
+#high_level_tabs {
+    font-size: 18px;
+}
+
+#high_level_tabs, #high_level_tabs>div {
+    display: block;
+    /*float: left;*/
+    width: 100%;
+    padding-left: 0px;
+    padding-right: 0px;
+    text-align: left;
+}
+
+
+#high_level_tabs>.tab {
+    padding-left: 25px;
+    background-image: linear-gradient(to left,
+    #004e92, #000428);
+    color: white;
+    border: none;
+}
+
+#high_level_tabs>.tab--selected {
+    background-image: linear-gradient(to left,
+    #ffffff, #ffffff);
+    color: black;
+}
+

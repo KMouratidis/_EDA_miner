@@ -14,19 +14,17 @@ from dash.exceptions import PreventUpdate
 import dash_cytoscape as cyto
 import dash_bootstrap_components as dbc
 
-from .app_model import app, r
+from .server import app, r
 from utils import create_dropdown, get_data
 from styles import cyto_stylesheet
-from data.data_view import get_available_choices
+from data.view import get_available_choices
 from .models import pipeline_creator, pipeline_classes
 from .models.graph_structures import Graph, GraphUtils, orders
 from .models.graph_structures import node_options, ml_options
 from .models.graph_structures import prebuilt_pipelines
 
 import dill
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 # This is inserted in various parts to make sure all
@@ -248,8 +246,7 @@ def toggle_modal(n1, n2, n3, is_open):
                State("cytoscape-graph", "tapNodeData"),
                State("text_input", "value"),
                State("mapping_store", "data"),
-               State("pipeline_options", "value"),
-               State("user_id", "children")])
+               State("pipeline_options", "value")])
 def modify_graph(remove_clicked_time, connect_selected_time,
                  modify_node_time, load_prebuilt_time, *add_nodes):
 
@@ -261,14 +258,9 @@ def modify_graph(remove_clicked_time, connect_selected_time,
     (elems, to_be_deleted, selected,
      modify_node_attribute, modify_node_params,
      tapped, user_text, mapping_store,
-     pipeline_options, user_id) = add_nodes[-10:]
+     pipeline_options) = add_nodes[-9:]
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     add_nodes = add_nodes[:-10]
 
@@ -370,16 +362,10 @@ def modify_graph(remove_clicked_time, connect_selected_time,
 
 @app.callback(Output("inspector", "children"),
               [Input("cytoscape-graph", "tapNodeData")],
-              [State("user_id", "children"),
-               State("cytoscape-graph", "elements")])
-def inspect_node(selected, user_id, elems):
+              [State("cytoscape-graph", "elements")])
+def inspect_node(selected, elems):
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if selected is None or "parent" not in selected:
         # No need to show info for parent nodes as
@@ -447,16 +433,10 @@ def inspect_node(selected, user_id, elems):
 
 @app.callback(Output("other_menus", "children"),
               [Input("modify_option_dropdown", "value")],
-              [State("cytoscape-graph", "tapNodeData"),
-               State("user_id", "children")])
-def update_radio_buttons_modify_params(value, selected, user_id):
+              [State("cytoscape-graph", "tapNodeData")])
+def update_radio_buttons_modify_params(value, selected):
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if selected is None or value is None:
         return [html.H4("Nothing selected.")]
@@ -494,16 +474,8 @@ def update_radio_buttons_modify_params(value, selected, user_id):
 
 
 @app.callback(Output("delete_options", "options"),
-              [Input("cytoscape-graph", "elements")],
-              [State("user_id", "children")])
-def inspect_node(elements, user_id):
-
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+              [Input("cytoscape-graph", "elements")])
+def inspect_node(elements):
 
     return [{
         "value": elem["data"]["id"],
@@ -518,20 +490,10 @@ def inspect_node(elements, user_id):
                Input("close", "n_clicks")],
               [State("cytoscape-graph", "elements"),
                State("cytoscape-graph", "stylesheet"),
-               State("user_id", "children"),
                State("modal", "is_open")])
-def convert_model(n_clicks, close, elements, layout, user_id, is_open):
+def convert_model(n_clicks, close, elements, layout, is_open):
 
-    if user_id.startswith("python_generated_ssid"):
-        # Trim id
-        user_id = user_id.split("-")[-1]
-
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if n_clicks is None:
         return [False, [html.H5("No specs defined yet")]]

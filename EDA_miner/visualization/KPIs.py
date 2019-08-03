@@ -27,14 +27,12 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .app_viz import app
+from .server import app
 import layouts
 from utils import create_dropdown, get_data
 from .graphs import kpis
 
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 Sidebar = [
@@ -91,9 +89,8 @@ def KPI_Options(options):
 @app.callback([Output("xvars_kpi", "options"),
                Output("yvars_kpi", "options"),
                Output("secondary_yvars_kpi", "options")],
-              [Input("dataset_choice_kpi", "value")],
-              [State("user_id", "children")])
-def render_variable_choices_kpi(dataset_choice, user_id):
+              [Input("dataset_choice_kpi", "value")])
+def render_variable_choices_kpi(dataset_choice):
     """
     Create a menu of dcc components for the user to choose \
     plotting options.
@@ -112,12 +109,7 @@ def render_variable_choices_kpi(dataset_choice, user_id):
         on building custom KPIs and maybe graphs.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 
@@ -135,10 +127,9 @@ def render_variable_choices_kpi(dataset_choice, user_id):
     [Input("xvars_kpi", "value"),
      Input("yvars_kpi", "value"),
      Input("secondary_yvars_kpi", "value")],
-    [State("user_id", "children"),
-     State('dataset_choice_kpi', 'value')])
+    [State('dataset_choice_kpi', 'value')])
 def plot_graph_kpi(xvars, yvars, secondary_yvars,
-                   user_id, dataset_choice):
+                   dataset_choice):
     """
     Plot the graph according to user choices.
 
@@ -146,19 +137,13 @@ def plot_graph_kpi(xvars, yvars, secondary_yvars,
         xvars (str): `x-axis` of the graph.
         yvars (str or list(str)): `y-axis`, can be multiple.
         secondary_yvars: `bar-chart` variable.
-        user_id (str): Session/user id.
         dataset_choice (str): Name of dataset.
 
     Returns:
         dict: A dictionary holding a plotly figure including layout.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 

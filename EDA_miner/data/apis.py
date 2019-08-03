@@ -21,7 +21,7 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_data import app, r
+from .server import app, r
 from .data_utils import api_connectors
 from .data_utils.api_layouts import logins_ui_mapping
 
@@ -31,9 +31,7 @@ import dill
 import twitter
 import json
 from inspect import getfullargspec
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 API_Options = html.Div(children=[
@@ -63,16 +61,10 @@ API_Options = html.Div(children=[
 
 # Responsible for rendering the available login form
 @app.callback(Output('api_login_form', 'children'),
-              [Input('api_choice', 'value')],
-              [State("user_id", "children")])
-def render_api_login_form(api_choice, user_id):
+              [Input('api_choice', 'value')])
+def render_api_login_form(api_choice):
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if r.get(f"{user_id}_{api_choice}_api") is not None:
         # Previously connected
@@ -87,12 +79,13 @@ for api, func in api_connectors.connectors_mapping.items():
     @app.callback([Output(f'{api}_UI', 'children'),
                    Output(f'{api}_login_form', 'style')],
                   [Input(f'{api}_connect_button', 'n_clicks')],
-                  [State("api_choice", "value"),
-                   State("user_id", "children")] + [
+                  [State("api_choice", "value")] + [
                       State(f"{api}_{var}", "value")
                       for var in getfullargspec(func).args
                   ])
-    def parse_credentials(n_clicks, api_choice, user_id, *func_params):
+    def parse_credentials(n_clicks, api_choice, *func_params):
+
+        user_id = current_user.username
 
         success = api_connectors.api_connect(api_choice, user_id, *func_params)
 
@@ -107,16 +100,10 @@ for api, func in api_connectors.connectors_mapping.items():
 # Callback that handles what happens with the Twitter UI
 @app.callback(Output("twitter_results", "children"),
               [Input("get_tweets_username", "n_clicks")],
-              [State("twitter_account_name", "value"),
-               State("user_id", "children")])
-def get_users_tweets(n_clicks, acc_name, user_id):
+              [State("twitter_account_name", "value")])
+def get_users_tweets(n_clicks, acc_name):
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if n_clicks > 0:
         # Get the API handle
@@ -148,16 +135,10 @@ def get_users_tweets(n_clicks, acc_name, user_id):
 # Callback that handles what happens with the Google Analytics UI
 @app.callback(Output("ganalytics_results", "children"),
               [Input("get_ganalytics_metrics", "n_clicks")],
-              [State("ganalytics_metrics", "value"),
-               State("user_id", "children")])
-def get_users_ganalytics(n_clicks, metrics, user_id):
+              [State("ganalytics_metrics", "value")])
+def get_users_ganalytics(n_clicks, metrics):
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     if metrics is None:
         raise PreventUpdate()

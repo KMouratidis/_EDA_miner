@@ -21,7 +21,7 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .app_model import app
+from .server import app
 import layouts
 from utils import create_dropdown, mapping, get_data
 from visualization.graphs.graphs2d import scatterplot
@@ -30,9 +30,7 @@ from .utils import render_variable_choices
 import plotly.graph_objs as go
 import numpy as np
 import pandas as pd
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 def Classification_Options(options):
@@ -80,7 +78,6 @@ render_variable_choices("classification")
     [Input("xvars_classification", "value"),
      Input("yvars_classification", "value")],
     [State('algo_choice_classification', "value"),
-     State("user_id", "children"),
      State("dataset_choice_classification", "value")])
 def fit_classification_model(xvars, yvars, algo_choice_classification,
                              user_id, dataset_choice):
@@ -91,7 +88,6 @@ def fit_classification_model(xvars, yvars, algo_choice_classification,
         xvars (list(str)): predictor variables.
         yvars (str): target variable.
         algo_choice_classification (str): The choice of algorithm type.
-        user_id: Session/user id.
         dataset_choice: Name of dataset.
 
     Returns:
@@ -99,12 +95,7 @@ def fit_classification_model(xvars, yvars, algo_choice_classification,
                     and parameters for plotting a graph.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 

@@ -215,20 +215,15 @@ def get_data(api_choice, user_id):
         user_id (str): the user for whom to fetch data.
     """
 
-    if api_choice is None:
-        df = None
+    # api_choice already contains the user (?)
+    # e.g.: admin_user_data_iris
 
-    elif api_choice == "gsheets_api":
+    if api_choice == "gsheets_api":
         df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
 
     # uploaded data
-    elif api_choice.startswith("user_data"):
-        df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
-
-    elif api_choice.startswith("quandl_api"):
-        df = pickle.loads(r.get(f"{user_id}_{api_choice}"))
-
-    elif api_choice.startswith("example_data"):
+    elif any(x in api_choice for x in ["user_data", "quandl_api",
+                                       "example_data"]):
         df = pickle.loads(r.get(api_choice))
 
     else:

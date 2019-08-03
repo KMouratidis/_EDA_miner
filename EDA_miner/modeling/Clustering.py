@@ -22,7 +22,7 @@ import dash_html_components as html
 import dash_daq as daq
 from dash.exceptions import PreventUpdate
 
-from .app_model import app
+from .server import app
 import layouts
 from utils import create_dropdown, mapping, get_data
 from visualization.graphs.graphs2d import scatterplot
@@ -30,9 +30,7 @@ from .utils import render_variable_choices
 
 import plotly.graph_objs as go
 import numpy as np
-################## Private start ##################
 from flask_login import current_user
-################## Private end ##################
 
 
 def Clustering_Options(options):
@@ -90,10 +88,9 @@ render_variable_choices("clustering")
      Input("yvars_clustering", "value"),
      Input("clusters_input", "value")],
     [State('algo_choice_clustering', "value"),
-     State("user_id", "children"),
      State("dataset_choice_clustering", "value")])
 def fit_clustering_model(xvars, yvars, n_clusters, algo_choice_clustering,
-                         user_id, dataset_choice):
+                         dataset_choice):
     """
     Take user choices and, if all are present, fit the appropriate model.
 
@@ -101,7 +98,6 @@ def fit_clustering_model(xvars, yvars, n_clusters, algo_choice_clustering,
         xvars (list(str)): predictor variables.
         yvars (str): target variable; not needed.
         algo_choice_clustering (str): The choice of algorithm type.
-        user_id: Session/user id.
         dataset_choice: Name of dataset.
 
     Returns:
@@ -109,12 +105,7 @@ def fit_clustering_model(xvars, yvars, n_clusters, algo_choice_clustering,
                     and parameters for plotting a graph.
     """
 
-    ################## Private start ##################
-    if user_id == "<registered_user>":
-        # if the user is a registered user, override their
-        # name for use within this function
-        user_id = current_user.username
-    ################## Private end ##################
+    user_id = current_user.username
 
     df = get_data(dataset_choice, user_id)
 

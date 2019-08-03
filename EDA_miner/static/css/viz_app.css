@@ -1,0 +1,32 @@
+/* Consider moving this to the /viz folder */
+
+#wordcloud_img {
+    height: 500px;
+    width: 700px;
+}
+
+#text_area {
+    height: 300px;
+    width: 300px;
+}
+
+#text_area, #make_wordcloud {
+    margin-top: 10px;
+    margin-left: 10px;
+}
+
+#export_graph1, #export_graph1 {
+    display: inline-block;
+}
+
+.export_graphs_card {
+    display: inline-block;
+}
+
+.export_graphs_card>.card-body {
+    padding: 1%;
+}
+
+.card-body>button {
+    margin: 1%;
+}
