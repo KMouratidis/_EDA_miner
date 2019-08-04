@@ -21,7 +21,7 @@ import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
 from .server import app
-from utils import r, create_dropdown, get_data
+from utils import r, create_dropdown, get_dataset_options
 from .models import pipeline_classes
 from .models import pipeline_creator
 
@@ -103,7 +103,7 @@ def render_variable_choices_pipeline(algo_choice_pipeline):
 
     # defaults
     layout = []
-    options = []
+    dataset_options = []
 
     if isinstance(input_node, pipeline_classes.GenericInput):
         try:
@@ -121,13 +121,10 @@ def render_variable_choices_pipeline(algo_choice_pipeline):
             ]
 
         else:
-            df = get_data(dataset_choice, user_id)
-
-            # Truncate labels so they don't fill the whole dropdown
-            options = [{'label': col[:35], 'value': col} for col in df.columns]
+            dataset_options = get_dataset_options(r)
 
             layout += [
-                html.Div(create_dropdown("X variable(s)", options,
+                html.Div(create_dropdown("X variable(s)", dataset_options,
                                          multi=True, id="xvars_pipeline"),
                          className="horizontal_dropdowns"),
 
@@ -140,13 +137,13 @@ def render_variable_choices_pipeline(algo_choice_pipeline):
         layout += [
             # Debuggers
             html.Button("Fit model", id="fit_model", n_clicks=0,
-                               style={"display": "none"}),
+                        style={"display": "none"}),
             html.Div(dcc.Dropdown(options=[], multi=True, id="xvars_pipeline",
-                                     style={"display": "none"})),
+                                  style={"display": "none"})),
         ]
 
     if not isinstance(terminal_node, pipeline_classes.UnsupervisedLearner):
-        layout += [html.Div(dcc.Dropdown(options=options,
+        layout += [html.Div(dcc.Dropdown(options=dataset_options,
                             multi=False, id="yvars_pipeline"),
                             className="horizontal_dropdowns")]
 
@@ -207,7 +204,7 @@ def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline):
             except AttributeError:
                 return [html.H4("Something went wrong with the input")]
 
-            df = get_data(dataset_choice, user_id)
+            df = dill.loads(r.get(dataset_choice))
 
             ## Make sure all variables have a value before fitting
             if any(x is None for x in [xvars, df, dataset_choice]):

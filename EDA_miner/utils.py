@@ -28,19 +28,18 @@ Notes to others:
 
 import dash_html_components as html
 import dash_core_components as dcc
-
 import dash_table
 
-from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.svm import SVR
-from sklearn.tree import DecisionTreeRegressor
-from xgboost import XGBClassifier
-from sklearn.cluster import KMeans, DBSCAN
-from sklearn.preprocessing import StandardScaler
+import visdcc
 
+from data.data_utils.schema_heuristics import infer_types
+
+from flask_login import current_user
+from itertools import chain
 import pandas as pd
-import feather
 import numpy as np
+import dill
+import feather
 import base64
 import json
 import io
@@ -48,19 +47,6 @@ import redis
 import pickle
 import os
 import tempfile
-
-
-# TODO: this needs to be replaced by the one in Model_Builder
-mapping = {
-    "logr": LogisticRegression,
-    "linr": LinearRegression,
-    "xgb": XGBClassifier,
-    "dtr": DecisionTreeRegressor,
-    "svr": SVR,
-    "kmc": KMeans,
-    "dbscan": DBSCAN,
-    "stdsc": StandardScaler,
-}
 
 
 # TODO: Implement user_id correctly:
@@ -204,32 +190,90 @@ def encode_image(image_path):
         open(image_path, 'rb').read()).decode())
 
 
-# TODO: use a more unified interface
-def get_data(api_choice, user_id):
+# # TODO: use a more unified interface
+# def get_data(api_choice, user_id):
+#     """
+#     Get a `pandas.DataFrame` with the specified data.
+#
+#     Args:
+#         api_choice (str): the key used by the Redis server \
+#                           to store the data.
+#         user_id (str): the user for whom to fetch data.
+#     """
+#
+#     # api_choice already contains the user (?)
+#     # e.g.: admin_user_data_iris
+#
+#     if api_choice == "gsheets_api":
+#         df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
+#
+#     # uploaded data
+#     elif any(x in api_choice for x in ["user_data", "quandl_api",
+#                                        "example_data"]):
+#         df = pickle.loads(r.get(api_choice))
+#
+#     else:
+#         df = None
+#
+#     return df
+
+# TODO: This might need to get moved to a higher module
+def get_dataset_options(redis_conn):
     """
-    Get a `pandas.DataFrame` with the specified data.
+    Get datasets available to user as options for `dcc.Dropdown`.
 
     Args:
-        api_choice (str): the key used by the Redis server \
-                          to store the data.
-        user_id (str): the user for whom to fetch data.
+        redis_conn (`redis.Redis`): Connection to a Redis database.
+
+    Returns:
+        list(dict): A list of options to be used for making \
+                    dropdowns for variables.
     """
 
-    # api_choice already contains the user (?)
-    # e.g.: admin_user_data_iris
+    user_id = current_user.username
 
-    if api_choice == "gsheets_api":
-        df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
+    # Get all available datasets
+    dataset_keys = redis_conn.keys(f"{user_id}_data_*")
+    # Also get the example datasets
+    example_dataset_keys = redis_conn.keys(f"example_data_*")
 
-    # uploaded data
-    elif any(x in api_choice for x in ["user_data", "quandl_api",
-                                       "example_data"]):
-        df = pickle.loads(r.get(api_choice))
+    # Join the two and decode them
+    dataset_keys = [key.decode() for key in chain(dataset_keys,
+                                                  example_dataset_keys)]
 
-    else:
-        df = None
+    available_datasets = [
+        {'label': k, 'value': k}
+        for k in dataset_keys
+    ]
 
-    return df
+    # TODO: Review if this is really needed.
+    # This will never happen since we have the example datasets.
+    if len(available_datasets) < 1:
+        available_datasets = [{'label': "No uploaded data yet",
+                               'value': "no_data"}]
+
+    return available_datasets
+
+
+def get_data_schema(dataset_key, redisConn):
+    """
+    Get a dict with the specified data's schema. The schema contains \
+    three keys: types (int, float, ...), subtypes (binary, email, ...), \
+    and head (5 rows from the `pd.DataFrame` sample).
+
+    Args:
+        dataset_key (str): the key used by the Redis server \
+                           to store the data.
+        redisConn (`redis.Redis`): Connection to a Redis database.
+    """
+
+    schema_key = dataset_key.replace("_data_", "_schema_")
+
+    schema = redisConn.get(schema_key)
+    if schema is not None:
+        schema = dill.loads(schema)
+
+    return schema
 
 
 def hard_cast_to_float(x):
@@ -251,17 +295,98 @@ def hard_cast_to_float(x):
     return ret
 
 
+def interactive_menu(outputElem):
+    """
+    Create the necessary elements for the sidemenus to become interactive.
+
+    Args:
+        outputElem (str): The id for the div with the contents \
+                          of the sidemenu.
+
+    Returns:
+        list: Dash elements, the sidebar, its buttons, and the \
+              JS script to be run.
+    """
+
+    return [
+        # The second sidebar with the tab-specific menu
+        html.Div(id="sidenav2", className="sidenav2", children=[
+            # Close button for the sidebar
+            html.A(html.I(className="fas fa-times"), className="closebtn2",
+                   id="closebtn2"),
+
+            # Contents of the sidebar
+            html.Div(id=outputElem),
+        ]),
+
+        # Open button for the sidebar
+        html.Span(id="open_menu2", className="open_menu2", children=[
+            html.I(className="fas fa-angle-double-right"),
+        ]),
+
+        # Interactivity: opening/closing the sidebar resizes
+        # the main div and hides/shows appropriate menu buttons
+        visdcc.Run_js(id='close_sidebar', run="""
+            // open the navigation bar
+            openNav()
+    
+            // show the button for opening the submenu
+            var elem = document.getElementById("open_menu2");
+            elem.style.display = "inline-block";
+            // and bind the appropriate function to it
+            elem.onclick = function(){openNav2()};
+    
+            // do the same for the close button
+            var elem2 = document.getElementById("closebtn2");
+            elem2.onclick = function(){closeNav2()};
+        """)
+    ]
+
+
+def save_schema(key, types, subtypes, head, redisConn):
+    """
+    Save the schema including a preview for the data.
+
+    Args:
+        key (str): The Redis key where to save the data.
+        types (dict): Mapping of columns to data types.
+        subtypes (dict): Mapping of columns to secondary data types.
+        head (`pd.DataFrame`): The first 5 rows of the data.
+
+    Returns:
+        bool: Whether Redis successfully stored the key.
+
+    TODO: This can probably be dumped to a regular SQL database
+          or a document storage database (i.e. MongoDB).
+    """
+
+    if not isinstance(head, pd.DataFrame):
+        raise ValueError("Incorrect data type for 'head'.")
+
+    if len(head) > 5:
+        head = head[:5]
+
+    ret = redisConn.set(key, dill.dumps({
+        "types": types,
+        "subtypes": subtypes,
+        "head": head
+    }))
+
+    return ret
+
+
 # TODO: this function needs to be reviewed because
 #       it doesn't work correctly on error (i.e. returns a Div).
-def parse_contents(contents, filename, date, user_id):
+def parse_contents(contents, filename, date, user_id, redisConn):
     """
     Decode uploaded files and store them in Redis.
 
     Args:
-        contents (str): the content of the file to be decoded.
-        filename (str): name of uploaded file.
+        contents (str): The content of the file to be decoded.
+        filename (str): Name of uploaded file.
         date (str): (modification?) date of the file.
-        user_id (str): the user for whom to fetch data.
+        user_id (str): The user for whom to fetch data.
+        redisConn (`redis.Redis`): The connection to the desired database.
 
     Further details:
         After decoding the uploaded file, handle any remaining \
@@ -270,27 +395,32 @@ def parse_contents(contents, filename, date, user_id):
     """
 
     content_type, content_string = contents.split(',')
-
     decoded = base64.b64decode(content_string)
+
+    name, extension = os.path.splitext(filename)
+
     try:
-        if 'csv' in filename:
+        if extension == "csv":
             # Assume that the user uploaded a CSV file
             df = pd.read_csv(
                 io.StringIO(decoded.decode('utf-8')))
-        elif 'xls' in filename:
+
+        elif "xls" in extension:
             # Assume that the user uploaded an excel file
             df = pd.read_excel(io.BytesIO(decoded))
-        elif 'json' in filename:
-            # Assume that the user uploaded an json file
+
+        elif extension == "json":
+            # Assume that the user uploaded a json file
             try:
                 df = pd.DataFrame.from_dict(json.loads(decoded.decode('utf-8')))
             except ValueError:
                 # JSON file is probably only one row, so convert it to list
                 df = pd.DataFrame.from_dict([json.loads(decoded.decode('utf-8'))])
-        elif "feather" in filename:
+
+        elif extension == "feather":
             # Assume that the user uploaded a feather file
-            # Since this only reads from a file, we careate
-            # a temporary named file
+            # Since this only reads from a file, we create
+            # a temporary file
             with tempfile.NamedTemporaryFile() as tmp:
                 tmp.write(decoded)
                 # Pandas read_feather doesn't seem to work
@@ -303,29 +433,24 @@ def parse_contents(contents, filename, date, user_id):
         print(e)
         return html.Div(['There was an error processing this file.'])
 
-    name = os.path.splitext(filename)[0]
-    # Store to redis for caching
-    r.set(f"{user_id}_user_data_{name}", pickle.dumps(df))
+    # Store to redis.
+    # IMPORTANT: Follow this key naming schema:
+    # {user_id}_{data|apihandle|schema}_{source}_{name}
+    redisConn.set(f"{user_id}_data_userdata_{name}", pickle.dumps(df))
+
+    # Take a sample and infer the schema from that
+    sample = df.sample(n=50, replace=True).dropna()
+    types, subtypes = infer_types(sample, is_sample=True)
+
+    # Save the inferred schema to Redis
+    save_schema(key=f"{user_id}_data_userdata_{name}",
+                types=types, subtypes=subtypes,
+                head=sample.head(),
+                redisConn=redisConn)
 
     return html.Div([
         "Data uploaded successfully."
     ])
-
-
-def pretty_print_tweets(api, n_tweets):
-    """
-    Create H5 elements from the user's Twitter timeline.
-
-    Args:
-        api (`twitter.Api`): a connection to Twitter \
-                             with verified credentials.
-        n_tweets (int): the number of tweets to display.
-    """
-
-    return [
-        html.H5(str(tweet.text))
-        for tweet in api.GetUserTimeline()[:n_tweets]
-    ]
 
 
 def redis_startup():
@@ -353,11 +478,23 @@ def redis_startup():
             redis_conn.set(k, v)
     ################## Private end ##################
 
+    # Load some example data for all users
     for file in os.listdir("../example_data"):
         if file.endswith("csv"):
+            name = file[:-4]
+
             df = pd.read_csv("../example_data/" + file)
-            redis_conn.set(f"example_data_{file[:-4]}",
-                           pickle.dumps(df))
+            redis_conn.set(f"example_data_{name}",
+                           dill.dumps(df))
+
+            # Get a sample from this dataframe, infer types, and save them
+            sample = df.sample(50, replace=True)
+            types, subtypes = infer_types(sample, is_sample=True)
+
+            save_schema(key=f"example_schema_{name}",
+                        types=types, subtypes=subtypes,
+                        head=sample.head(),
+                        redisConn=redis_conn)
 
     return redis_conn
 

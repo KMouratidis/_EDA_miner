@@ -24,12 +24,18 @@ dash_appstring = """
         {%favicon%}
         {%css%}
 
-        <link rel="stylesheet" type="text/css", href="/static/css/10_plotly_base.css"> </link>
-        <link rel="stylesheet" type="text/css", href="/static/css/20_styles.css"> </link>
-        <link rel="stylesheet" type="text/css", href="/static/css/30_styles.css"> </link>
-        <link rel="stylesheet" type="text/css", href="/static/css/navbar_css.css"> </link>
-        <link rel="stylesheet" type="text/css", href="/static/css/data_app.css"> </link>
-        <link rel="stylesheet" type="text/css", href="/static/css/viz_app.css"> </link>
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/10_plotly_base.css"> </link>
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/20_site-wide_dash.css"> </link>
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/navbar.css"> </link>
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/data_app.css"> </link>
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/viz_app.css"> </link>
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/model_app.css"> </link>
 
         <title>EDA Miner</title>
     

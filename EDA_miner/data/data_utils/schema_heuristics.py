@@ -106,7 +106,8 @@ def infer_types(df, is_sample=False):
         is_sample (`bool`): If True then df will be treated as being a sample.
 
     Returns:
-        list(dict): Types and subtypes.
+        list(dict): Types and subtypes. Each dictionary has the column \
+                    names as keys and the types as values.
 
     Todo:
         When saving these make sure that the 1st and 2nd are marked as \

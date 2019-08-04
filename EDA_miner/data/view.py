@@ -26,61 +26,11 @@ import dash_table
 import dash_bootstrap_components as dbc
 
 from .server import app, r
-from utils import pretty_print_tweets, create_table, get_data
+from utils import create_table, get_dataset_options
 
 import pickle
+import dill
 from flask_login import current_user
-
-
-# TODO: This might need to get moved to a higher module
-def get_available_choices(redis_conn):
-    """
-    Get datasets available to user.
-
-    Args:
-        redis_conn (`redis.Redis`):
-        user_id (str): Session/user id.
-
-    Returns:
-        [list(dict), dict]: A list of options to be used for making \
-                            dropdowns, and a dict of the available \
-                            dataset keys (and their mapped data).
-    """
-
-    user_id = current_user.username
-
-    results = {
-        "twitter_api": redis_conn.get(f"{user_id}_twitter_api_handle"),
-        "gsheets_api": redis_conn.get(f"{user_id}_gsheets_api_data"),
-        "reddit_api": redis_conn.get(f"{user_id}_reddit_api_handle"),
-        "spotify_api": redis_conn.get(f"{user_id}_spotify_api_handle"),
-    }
-
-    # TODO: FIX THIS SHIT
-    # Quandl-retrieved datasets (may be many, thus we pattern-match redis keys)
-    quandl_datasets = [x.decode() for x
-                       in redis_conn.keys(f"{user_id}_quandl_api_*")]
-    results.update({q: q for q in quandl_datasets})
-
-    # user-uploaded datasets (may be many, thus we pattern-match redis keys)
-    user_datasets = [x.decode() for x
-                     in redis_conn.keys(f"{user_id}_user_data_*")]
-    results.update({q: q for q in user_datasets})
-
-    # user-uploaded datasets (may be many, thus we pattern-match redis keys)
-    example_datasets = [x.decode() for x
-                     in redis_conn.keys(f"example_data_*")]
-    results.update({q: q for q in example_datasets})
-
-    options = [
-        {'label': k, 'value': k}
-        for k, v in results.items() if v is not None
-    ]
-
-    if len(options) < 1:
-        options = [{'label': "No uploaded data yet", 'value': "no_data"}]
-
-    return options, results
 
 
 def View_Options():
@@ -91,9 +41,9 @@ def View_Options():
         A Dash element or list of elements.
     """
 
-    options, results = get_available_choices(r)
+    options = get_dataset_options(r)
     available_choices = html.Div(dcc.Dropdown(options=options,
-                                              id="api_choice"),
+                                              id="dataset_key"),
                                  className="horizontal_dropdowns")
 
     return [
@@ -110,46 +60,48 @@ def View_Options():
 
 # TODO: This might need to be removed (or updated)
 @app.callback(Output("dataset_name", "style"),
-              [Input("api_choice", "value")])
-def display_subdataset_choices(api_choice):
+              [Input("dataset_key", "value")])
+def display_subdataset_choices(dataset_key):
     """
     Show/hide input field for Quandl API.
 
     Args:
-        api_choice (str): Value from the dropdown.
+        dataset_key (str): Value from the dropdown. It is the Redis \
+                           key for the dataset.
 
     Returns:
         dict: CSS style.
     """
-    if api_choice == "quandl_api":
+
+    if "quandl" in dataset_key:
         return {"display": "inline"}
     else:
         return {"display": "none"}
 
 
 @app.callback(Output("table_view", "children"),
-              [Input("api_choice", "value")])
-def render_table(api_choice):
+              [Input("dataset_key", "value")])
+def render_table(dataset_key):
     """
     Create a display for the chosen dataset.
 
     Args:
-        api_choice (str): Value from the dropdown.
+        dataset_key (str): Value from the dropdown. It is the Redis \
+                           key for the dataset.
 
     Returns:
         list: A list of dash components.
     """
 
-    user_id = current_user.username
-
-    if api_choice is None:
+    if dataset_key is None:
         return [html.H4("Nothing selected.")]
 
-    if api_choice == "twitter_api":
-        api = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
-        return pretty_print_tweets(api, 5)
+    df = dill.loads(r.get(dataset_key))
 
-    elif api_choice == "reddit_api":
+    if "twitter" in dataset_key:
+        return [html.H5(tweet) for tweet in df]
+
+    elif "reddit" in dataset_key:
         # No need to get the api here
         # TODO: But maybe this change?
 
@@ -163,42 +115,36 @@ def render_table(api_choice):
             html.Div(id="subreddit_posts"),
         ]
 
-    elif api_choice == "spotify_api":
-        spotify = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
-        top_playlists = spotify.category_playlists("toplists")["playlists"]["items"]
-
-        posts = [
-            html.Div([
-                dbc.Card([
-                    dbc.CardHeader([
-                        html.H4(playlist["name"]),
-                        html.A("listen on Spotify",
-                               href=playlist["external_urls"]["spotify"]),
-                    ]),
-                    dbc.CardBody([
-                        dbc.CardTitle(f"Owner: {playlist['owner']['display_name']}"),
-                        dbc.CardText(f"{playlist['tracks']['total']} total tracks"),
-                    ]),
-                ]),
-                html.Br(),
-            ]) for playlist in top_playlists
-        ]
-        return posts
-
-    elif api_choice == "quandl_api":
-        df = get_data(api_choice, user_id)
+    elif "spotify" in dataset_key:
+        raise NotImplementedError("This needs to go to apis.py")
+        # TODO: MOVE THIS AWAY FROM HERE!!!!!!
+        # spotify = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
+        # top_playlists = spotify.category_playlists("toplists")["playlists"]["items"]
+        #
+        # posts = [
+        #     html.Div([
+        #         dbc.Card([
+        #             dbc.CardHeader([
+        #                 html.H4(playlist["name"]),
+        #                 html.A("listen on Spotify",
+        #                        href=playlist["external_urls"]["spotify"]),
+        #             ]),
+        #             dbc.CardBody([
+        #                 dbc.CardTitle(f"Owner: {playlist['owner']['display_name']}"),
+        #                 dbc.CardText(f"{playlist['tracks']['total']} total tracks"),
+        #             ]),
+        #         ]),
+        #         html.Br(),
+        #     ]) for playlist in top_playlists
+        # ]
+        # return posts
 
     else:
-        df = get_data(api_choice, user_id)
-
-    if df is None:
-        return [html.H4("Nothing to display, df is None")]
-
-    df = df[df.columns[:10]]
-    return [
-        html.Br(),
-        create_table(df),
-    ]
+        # Quandl, user, example, or other datasets...
+        return [
+            html.Br(),
+            create_table(df),
+        ]
 
 
 @app.callback(Output("subreddit_posts", "children"),

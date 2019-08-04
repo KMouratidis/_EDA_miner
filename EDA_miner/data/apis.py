@@ -21,12 +21,14 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
+from utils import save_schema
 from .server import app, r
 from .data_utils import api_connectors
+from .data_utils.schema_heuristics import infer_types
 from .data_utils.api_layouts import logins_ui_mapping
 
 import requests
-import pickle
+import pandas as pd
 import dill
 import twitter
 import json
@@ -88,7 +90,6 @@ for api, func in api_connectors.connectors_mapping.items():
         user_id = current_user.username
 
         success = api_connectors.api_connect(api_choice, user_id, *func_params)
-
         if success:
             # Success logging in
             return logins_ui_mapping[api_choice][1], {"display": "none"}
@@ -106,27 +107,46 @@ def get_users_tweets(n_clicks, acc_name):
     user_id = current_user.username
 
     if n_clicks > 0:
-        # Get the API handle
-        api = pickle.loads(r.get(f"{user_id}_twitter_api_handle"))
+        # Get the API handle. Redis key schema reminder:
+        # {user_id}_{data|apihandle|schema}_{source}_{name}
+        api_handle = pickle.loads(r.get(f"{user_id}_apihandle_twitter"))
 
         # TODO: This is a cache so consider a better implementation.
-        query = r.get(f"{user_id}_twitter_data_{acc_name}")
-        if query is None:
+        df = r.get(f"{user_id}_data_twitter_{acc_name}")
+        if df is None:
             try:
-                # TODO: Consider saving for future use / as a dataset.
-                query = api.GetUserTimeline(screen_name=acc_name)
+                # Get the tweets
+                query = api_handle.GetUserTimeline(screen_name=acc_name)
+                tweets = [str(status.text) for status in query]
+
+                # Create a DataFrame, take a sample
+                df = pd.DataFrame(tweets, columns=["tweets"])
+                sample = df.sample(n=50, replace=True)
+
+                # Infer and save the schema
+                types, subtypes = infer_types(sample, is_sample=True)
+                save_schema(f"{user_id}_schema_twitter_{acc_name}",
+                            types=types, subtypes=subtypes,
+                            head=sample.head(),
+                            redisConn=r)
+
+                # TODO: These are data that can easily be stored in
+                #       an SQL database with columns:
+                #       (user_id, acc_name, tweet, ...)
+                # Save the data, but expire the retrieved tweets
+                # cache in one hour.
+                r.set(f"{user_id}_data_twitter_{acc_name}",
+                      dill.dumps(df), ex=3600)
+
             except twitter.error.TwitterError as e:
                 # TODO: Do better user feedback
                 print(e)
                 raise PreventUpdate()
 
-            # Expire the retrieved tweets cache in one hour
-            r.set(f"{user_id}_twitter_data_{acc_name}",
-                  pickle.dumps(query), ex=3600)
         else:
-            query = pickle.loads(query)
+            df = dill.loads(df)
 
-        return [html.P(str(status.text)) for status in query]
+        return [html.P(tweet) for tweet in df]
 
     else:
         raise PreventUpdate()
@@ -144,22 +164,23 @@ def get_users_ganalytics(n_clicks, metrics):
         raise PreventUpdate()
 
     if n_clicks > 0:
-        # TODO: Why have this requester here if below you do your own request?!
+        # TODO: Why have this requester here if below you do your
+        #       own request?!
         # Get the API handle
-        requester = dill.loads(r.get(f"{user_id}_ganalytics_api_handle"))
+        requester = r.get(f"{user_id}_apihandle_ganalytics")
+        if requester is None:
+            raise ValueError("No requester!! Not connected?")
 
         if not isinstance(metrics, list):
             metrics = [metrics]
 
-        # requests response object
+        # Ask the ganalytics service to fetch the user's metrics
         response = requests.get(f"http://127.0.0.1:5000/{user_id}/{','.join(metrics)}")
 
-        # parse the results and reform them
+        # Parse the results and reformat them
         results = json.loads(response.text)
-
         for metric in metrics:
-
-            data = results["data"][metric[3:]]
+            data = results["data"][metric]
 
             # TODO: This signifies duplication of storage. The other
             #       server already stores the results in a redis cache
@@ -167,8 +188,9 @@ def get_users_ganalytics(n_clicks, metrics):
             #       code depend on this storage. Consider reworking the
             #       REST API, but using the same database for 2 servers
             #       is an anti-pattern for micro-services architectures.
-            r.set(f"{user_id}_ganalytics_data_{metric}",
-                  pickle.dumps(data), ex=3600)
+            # TODO 2: Maybe that isn't so bad, I guess?
+            r.set(f"{user_id}_data_ganalytics_{metric}",
+                  dill.dumps(data), ex=3600)
 
         return [
             html.Br(),

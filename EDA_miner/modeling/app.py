@@ -13,23 +13,22 @@ Notes to others:
     down the package hierarchy, in `apps.analyze`.
 """
 
-from dash.dependencies import Input, Output, State
+from dash.dependencies import Input, Output
 import dash_core_components as dcc
 import dash_html_components as html
 
 from .server import app, r
-from .Regression import Regression_Options
-from .Classification import Classification_Options
-from .Clustering import Clustering_Options
-from .Econometrics import Econometrics_Options
+from .single_model import single_model_options
 from .Model_Builder import Model_Builder_Layout
 from .Pipelines import Pipeline_Options
-from data.view import get_available_choices
+from utils import interactive_menu, get_dataset_options
 
 from flask_login import login_required
 
 
 app.layout = html.Div(children=[
+
+    *interactive_menu(outputElem="sidenav2_contents"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value="model_builder", children=[
@@ -37,20 +36,22 @@ app.layout = html.Div(children=[
                     id="model_builder"),
             dcc.Tab(label='Pipelines trainer', value='pipelines',
                     id="pipelines"),
-            dcc.Tab(label='Regression', value='regression',
-                    id="regression"),
-            dcc.Tab(label='Classification', value='classification',
-                    id="classification"),
-            dcc.Tab(label='Clustering', value='clustering',
-                    id="clustering"),
-            dcc.Tab(label='Econometrics', value='econometrics',
-                    id="econometrics"),
+            dcc.Tab(label='Single model', value='single_model',
+                    id="single_model"),
         ]),
 
         html.Div(id="model-content"),
     ]),
 
 ])
+
+
+# TODO: Any sidemenus, if any, should be added here.
+# TODO: This probably needs to become one with the next callback.
+@app.callback(Output("sidenav2_contents", "children"),
+              [Input('level2_tabs', 'value')])
+def render_sidemenu(tab):
+    return html.H4(tab)
 
 
 # Subtabs
@@ -72,28 +73,16 @@ def tab_subpages(tab):
     # TODO: This check for data existence might be slow.
     #       It would be good to test/review and improve it.
     #       Same as in `exploration_view.py` !
-    options, results = get_available_choices(r)
-
-    if all(v is None for k, v in results.items()):
-        return html.H4("No data currently uploaded")
+    dataset_options = get_dataset_options(r)
 
     if tab == "model_builder":
         return Model_Builder_Layout
 
     elif tab == "pipelines":
-        return Pipeline_Options(options)
+        return Pipeline_Options(dataset_options)
 
-    elif tab == 'regression':
-        return Regression_Options(options)
-
-    elif tab == "classification":
-        return Classification_Options(options)
-
-    elif tab == "clustering":
-        return Clustering_Options(options)
-
-    elif tab == "econometrics":
-        return Econometrics_Options(options)
+    elif tab == 'single_model':
+        return single_model_options(dataset_options)
 
     else:
         return [html.H4("Click on a subtab...")]

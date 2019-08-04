@@ -27,9 +27,9 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .server import app
+from .server import app, r
 import layouts
-from utils import create_dropdown, get_data
+from utils import create_dropdown
 from .graphs import kpis
 
 from flask_login import current_user

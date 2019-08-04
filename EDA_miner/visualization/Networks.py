@@ -29,11 +29,12 @@ from dash.exceptions import PreventUpdate
 
 import dash_cytoscape as cyto
 
-from .server import app
-from utils import create_dropdown, get_data
+from .server import app, r
+from utils import create_dropdown
 
 from itertools import chain
 from flask_login import current_user
+import dill
 
 
 Sidebar = []
@@ -137,7 +138,7 @@ def render_variable_choices_network(dataset_choice):
                Input("out_node", "value"),
                Input('dropdown-callbacks-1', 'value')],
               [State("dataset_choice_network", "value")])
-def plot_network(in_node, out_node, layout_choice, dataset_choice_network):
+def plot_network(in_node, out_node, layout_choice, dataset_choice):
     """
     Plot the network graph according to user choices.
 
@@ -148,23 +149,21 @@ def plot_network(in_node, out_node, layout_choice, dataset_choice_network):
         layout_choice (str): One of the layouts available in \
                              Cytoscape.
         user_id (str): Session/user id.
-        dataset_choice_network (str): Name of dataset.
+        dataset_choice (str): Name of dataset.
 
     Returns:
         [list(dict), dict]: A list of elements (dicts for Cytoscape) \
                             and the layout for the graph.
     """
 
-    user_id = current_user.username
-
     if any(x is None for x in [in_node, out_node, layout_choice,
-                               dataset_choice_network]):
+                               dataset_choice]):
         raise PreventUpdate()
 
     # This doesn't seem to be able to handle more than 100
     # https://github.com/cytoscape/cytoscape.js/issues/858
     # TODO: Consider adding clustering
-    df = get_data(dataset_choice_network, user_id).sample(n=100)
+    df = dill.loads(r.get(dataset_choice)).sample(n=100)
 
     node_list = []
     for node in chain(df[in_node].values, df[out_node].values):

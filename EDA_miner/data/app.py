@@ -3,53 +3,20 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-import visdcc
 
+from utils import interactive_menu
 from .server import app
 from .upload import Upload_Options
 from .view import View_Options
 from .apis import API_Options
 from .schemata import Schema_Options
 
-from flask_login import current_user, login_required
+from flask_login import login_required
 
-
-menu_interactivity = visdcc.Run_js(id='close_sidebar', run="""
-// show the button for opening the submenu
-var elem = document.getElementById("open_menu2");
-elem.style.display = "inline-block";
-// and bind the appropriate function to it
-elem.onclick = function(){openNav2()};
-// do the same for the close button
-var elem2 = document.getElementById("closebtn2");
-elem2.onclick = function(){closeNav2()};
-
-// redefine openNav
-function openNav() {
-    document.getElementById("sidenav").style.width = "220px";
-    document.getElementById("dash_content").style.marginLeft = "220px";
-    document.getElementById("open_menu").style.display = "none";
-    document.getElementById("open_menu2").style.display = "inline-block";
-    document.getElementById("open_menu2").style.opacity = 1;
-}
-
-// attach the new openNav
-var elem3 = document.getElementById("open_menu");
-elem3.onclick = openNav;
-openNav()
-""")
 
 app.layout = html.Div(children=[
 
-    html.Div(id="sidenav2", className="sidenav2", children=[
-        html.A(html.I(className="fas fa-times"), className="closebtn2",
-               id="closebtn2"),
-        html.Div(id="sidenav2_contents"),
-    ]),
-
-    html.Span(id="open_menu2", className="open_menu2", children=[
-        html.I(className="fas fa-angle-double-right"),
-    ]),
+    *interactive_menu(outputElem="sidenav2_contents"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value='upload_data', children=[
@@ -66,12 +33,12 @@ app.layout = html.Div(children=[
         html.Div(id="data-content"),
     ]),
 
-    menu_interactivity
+
 ])
 
 
-
-
+# TODO: Any sidemenus, if any, should be added here. If none, delete.
+# TODO: This probably needs to become one with the next callback.
 @app.callback(Output("sidenav2_contents", "children"),
               [Input('level2_tabs', 'value')])
 def render_sidemenu(tab):

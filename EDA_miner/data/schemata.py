@@ -4,9 +4,7 @@ import dash_html_components as html
 import dash_table
 
 from .server import app, r
-from utils import get_data, pretty_print_tweets
-from .view import get_available_choices
-from .data_utils.schema_heuristics import infer_types
+from .view import get_dataset_options
 
 import dill
 from flask_login import current_user
@@ -19,9 +17,7 @@ from flask_login import current_user
 
 def Schema_Options():
 
-    user_id = current_user.username
-
-    options, results = get_available_choices(r)
+    options = get_dataset_options(r)
 
     available_choices = html.Div(dcc.Dropdown(options=options,
                                               id="dataset_choice"),
@@ -130,7 +126,7 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
         dropdown_value = dropdown["props"]["value"]
         col_name = col_name["props"]["children"]
 
-        types[col_name ] = dropdown_value
+        types[col_name] = dropdown_value
 
     subtypes = {}
     for col_name, col in zip(table_colnames, row_subtypes):
@@ -152,12 +148,11 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
               [Input("dataset_choice", "value")])
 def show_schema(api_choice):
 
-    user_id = current_user.username
-
     if api_choice is None:
         return [html.H4("Nothing selected.")]
 
     else:
+        user_id = current_user.username
         df = get_data(api_choice, user_id)
 
     if df is None:
@@ -165,13 +160,7 @@ def show_schema(api_choice):
 
     schema = r.get(f"{user_id}_{api_choice}_schema")
     if schema is None:
-        sample = df.sample(n=50, replace=True).dropna()
-        types, subtypes = infer_types(sample, is_sample=True)
-        r.set(f"{user_id}_{api_choice}_schema", dill.dumps({
-            "types": types,
-            "subtypes": subtypes
-        }))
-
+        raise Exception("No schama for file")
     else:
         schema = dill.loads(schema)
         types, subtypes = schema["types"], schema["subtypes"]
@@ -181,5 +170,6 @@ def show_schema(api_choice):
         dcc.ConfirmDialog(id="schema_confirmation"),
         html.Button("Update schema", id="update_schema"),
 
-        schema_table(df[:500], types, subtypes)
+        # TODO: implement paging
+        schema_table(df[:200], types, subtypes)
     ]

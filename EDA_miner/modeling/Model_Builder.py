@@ -15,9 +15,8 @@ import dash_cytoscape as cyto
 import dash_bootstrap_components as dbc
 
 from .server import app, r
-from utils import create_dropdown, get_data
+from utils import create_dropdown, get_data_schema, get_dataset_options
 from styles import cyto_stylesheet
-from data.view import get_available_choices
 from .models import pipeline_creator, pipeline_classes
 from .models.graph_structures import Graph, GraphUtils, orders
 from .models.graph_structures import node_options, ml_options
@@ -55,7 +54,7 @@ Model_Builder_Layout = html.Div([
     cyto.Cytoscape(
         id='cytoscape-graph',
         layout={'name': "preset"},
-        style={"width": "98%", "height": "600px"},
+        style={"height": "600px"},
         elements=initial_graph,
         stylesheet=cyto_stylesheet,
     ),
@@ -365,8 +364,6 @@ def modify_graph(remove_clicked_time, connect_selected_time,
               [State("cytoscape-graph", "elements")])
 def inspect_node(selected, elems):
 
-    user_id = current_user.username
-
     if selected is None or "parent" not in selected:
         # No need to show info for parent nodes as
         # they are there just for show
@@ -374,7 +371,7 @@ def inspect_node(selected, elems):
 
     # Defaults
     multi = False
-    dataset_choice = None
+    options = None
 
     if len(selected):
         func = node_options[selected["node_type"]]["func"]
@@ -410,10 +407,14 @@ def inspect_node(selected, elems):
                 *debugger_layout,
             ]
 
-        df = get_data(dataset_choice, user_id)
+        df_schema = get_data_schema(dataset_choice, r)["types"]
 
         # Truncate labels so they don't fill the whole dropdown
-        options = [{'label': col[:35], 'value': col} for col in df.columns]
+        options = [
+            {'label': col[:35], 'value': col}
+            for col in df_schema.keys()
+        ]
+
         multi = True
 
     return [
@@ -442,15 +443,18 @@ def update_radio_buttons_modify_params(value, selected):
         return [html.H4("Nothing selected.")]
 
     if len(selected):
+        # func is a sklearn-like class
         func = node_options[selected["node_type"]]["func"]
 
-        # func is a sklearn-like class
+        # If the node is an input node, get the available datasets
         if isinstance(func(), pipeline_classes.GenericInput):
-            if isinstance(func(), pipeline_classes.TwitterAPI):
-                twitter_data = r.keys(f"{user_id}_twitter_data_*")
-                choices = [{"label":k.decode(), "value": k.decode()} for k in twitter_data]
-            else:
-                choices, _ = get_available_choices(r, user_id)
+
+            # if isinstance(func(), pipeline_classes.TwitterAPI):
+            #     twitter_data = r.keys(f"{user_id}_data_twitter*")
+            #     choices = [{"label": k.decode(), "value": k.decode()}
+            #                for k in twitter_data]
+            # else:
+            choices = get_dataset_options(r)
 
         elif isinstance(func(), pipeline_classes.FeatureMaker):
             return [

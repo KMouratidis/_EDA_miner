@@ -29,3 +29,36 @@
     vertical-align: middle;
     margin: auto;
 }
+
+
+/*                              */
+/* Table (schema) and dropdowns */
+/*                              */
+
+#table_colnames>th {
+    min-width: 195px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 20;
+    background-color: #eeeeee;
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+}
+
+#dataset_choice>.Select {
+    z-index: 30;
+}
+
+td {
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+}
+
+tr, tr>td>div>.Select {
+    z-index: 10;
+}
+
+#table_schema {
+    overflow: scroll;
+    max-height: 700px;
+}

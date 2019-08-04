@@ -13,9 +13,10 @@ Notes to others:
     package hierarchy, in `apps.exploration`
 """
 
-from dash.dependencies import Input, Output, State
+from dash.dependencies import Input, Output
 import dash_core_components as dcc
 import dash_html_components as html
+
 
 from .server import app, r
 from .Exploration import Exploration_Options
@@ -26,66 +27,14 @@ from .KPIs import KPI_Options
 from .PDF_report import PDF_report_options
 from .TextVisualizations import TextViz_Options
 from .DashboardMaker import Dashboard_Options
+from utils import interactive_menu, get_dataset_options
 
-################## Private start ##################
-from flask_login import current_user, login_required
-################## Private end ##################
-
-
-# TODO: This might need to get moved to a higher module
-def get_available_choices(redis_conn, user_id):
-    """
-    Get datasets available to user.
-
-    Args:
-        redis_conn (`redis.Redis`):
-        user_id (str): Session/user id.
-
-    Returns:
-        [list(dict), dict]: A list of options to be used for making \
-                            dropdowns, and a dict of the available \
-                            dataset keys (and their mapped data).
-    """
-
-    results = {
-        "twitter_api": redis_conn.get(f"{user_id}_twitter_api_handle"),
-        "gsheets_api": redis_conn.get(f"{user_id}_gsheets_api_data"),
-        "reddit_api": redis_conn.get(f"{user_id}_reddit_api_handle"),
-        "spotify_api": redis_conn.get(f"{user_id}_spotify_api_handle"),
-    }
-
-    # Since non-logged in users have this string pre-appended we need to
-    # remove not the first but the three-first words
-    if user_id.startswith("python_generated_ssid_"):
-        splitter = 4
-    ################## Private start ##################
-    else:
-        splitter = 1
-    ################## Private end ##################
-
-    # Quandl-retrieved datasets (may be many, thus we pattern-match redis keys)
-    quandl_datasets = [x.decode() for x
-                       in redis_conn.keys(f"{user_id}_quandl_api_*")]
-    results.update({"_".join(q.split("_")[splitter:]): q
-                    for q in quandl_datasets})
-
-    # user-uploaded datasets (may be many, thus we pattern-match redis keys)
-    user_datasets = [x.decode() for x
-                     in redis_conn.keys(f"{user_id}_user_data_*")]
-    results.update({"_".join(q.split("_")[splitter:]): q
-                    for q in user_datasets})
-
-    options = [
-        {'label': k, 'value': k}
-        for k, v in results.items() if v is not None
-    ]
-    if len(options) < 1:
-        options = [{'label': "No uploaded data yet", 'value': "no_data"}]
-
-    return options, results
+from flask_login import login_required
 
 
 app.layout = html.Div(children=[
+
+    *interactive_menu(outputElem="sidenav2_contents"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value='exploration', children=[
@@ -113,6 +62,14 @@ app.layout = html.Div(children=[
 ])
 
 
+# TODO: Any sidemenus, if any, should be added here.
+# TODO: This probably needs to become one with the next callback.
+@app.callback(Output("sidenav2_contents", "children"),
+              [Input('level2_tabs', 'value')])
+def render_sidemenu(tab):
+    return html.H4(tab)
+
+
 @app.callback(Output('visuals-content', 'children'),
               [Input('level2_tabs', 'value')])
 @login_required
@@ -122,22 +79,17 @@ def tab_subpages(tab):
 
     Args:
         tab (str): the low-level tab.
-        user_id (str): the user/session uid.
 
     Returns:
         A list of HTML-dash components, usually within a div.
     """
-
-    user_id = current_user.username
 
     # TODO: This check for data existence might be slow.
     #       It would be good to test/review and improve it.
     #       ** Update: Removed the `results` from downstream
     #       view since it wasn't being used. Consider just
     #       reworking `get_available_choices`.
-    options, results = get_available_choices(r, user_id)
-    if all(v is None for k,v in results.items()):
-        return [html.H4("No data currently uploaded")]
+    options = get_dataset_options(r)
 
     # each view should handle on its own how changing
     # the dataset is handled

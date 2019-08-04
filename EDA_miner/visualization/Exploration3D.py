@@ -29,12 +29,13 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .server import app
+from .server import app, r
 import layouts
-from utils import create_dropdown, get_data
+from utils import create_dropdown
 from .graphs import graphs3d
 
 from flask_login import current_user
+import dill
 
 
 Sidebar = []
@@ -100,9 +101,7 @@ def render_variable_choices_3d(dataset_choice):
         should be added later on.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
+    df = dill.loads(r.get(dataset_choice))
 
     # Make sure all variables have a value before returning choices
     if any(x is None for x in [df, dataset_choice]):

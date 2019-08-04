@@ -10,12 +10,13 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .server import app
-from utils import create_dropdown, get_data
+from .server import app, r
+from utils import create_dropdown
 
 import plotly.graph_objs as go
 import pycountry
 from flask_login import current_user
+import dill
 
 
 colorscale_list = "Greys, YlGnBu, Greens, YlOrRd, Bluered, RdBu, Reds, " \
@@ -124,9 +125,7 @@ def render_variable_choices_maps(dataset_choice):
                           `dcc.Dropdown` options.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
+    df = dill.loads(r.get(dataset_choice))
 
     # Make sure all variables have a value before returning choices
     if any(x is None for x in [df, dataset_choice]):

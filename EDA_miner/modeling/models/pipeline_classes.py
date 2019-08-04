@@ -12,7 +12,6 @@ Notes to others:
 """
 
 from ..server import r
-from utils import get_data
 
 import dill
 import pickle
@@ -208,7 +207,7 @@ class FeatureMaker(BaseEstimator, TransformerMixin):
                 #       the whole dataset from Redis. Can probably be fixed
                 #       if edge params are implemented.
                 # Overwrite X with the original DataFrame
-                X = get_data(self.dataset_choice, self.user_id)
+                X = dill.loads(r.get(self.dataset_choice))
                 cols = [X[col] for col in self.cols]
 
             except IndexError as e:

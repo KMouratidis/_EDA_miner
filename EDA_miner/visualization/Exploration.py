@@ -32,11 +32,12 @@ import dash_html_components as html
 
 import dash_bootstrap_components as dbc
 
-from .server import app
+from .server import app, r
 import layouts
-from utils import create_dropdown, encode_image, get_data
+from utils import create_dropdown, encode_image, get_data_schema
 from .graphs import graphs2d
 
+import dill
 import plotly.graph_objs as go
 from flask_login import current_user
 
@@ -93,45 +94,50 @@ def Exploration_Options(options):
 
     return html.Div(children=[
 
-        # Choose a dataset
-        html.Div(create_dropdown("Available datasets", options,
-                                 multi=False, id="dataset_choice_2d"),
-                 className="horizontal_dropdowns"),
-
-        # Holds the name AND opens a modal for graph selection
-        html.Button("scatterplot", id="graph_choice_exploration", n_clicks=0),
-
-        # modal with buttons for graphs
         html.Div([
-            dbc.Modal([
-                dbc.ModalHeader("Choose a graph type"),
-                dbc.ModalBody([
-                    "2D graphs: ",
+            # Choose a dataset
+            html.Div(create_dropdown("Available datasets", options,
+                                     multi=False, id="dataset_choice_2d"),
+                     className="vertical_dropdowns"),
 
-                    html.Div(buttons)
+            # Holds the name AND opens a modal for graph selection
+            html.Button("scatterplot", id="graph_choice_exploration", n_clicks=0),
 
-                ]),
-                dbc.ModalFooter(
-                    dbc.Button("Close", id="close_choose_graph", className="ml-auto")
-                )
-            ], id="modal_choose_graph")
-        ]),
+            # modal with buttons for graphs
+            html.Div([
+                dbc.Modal([
+                    dbc.ModalHeader("Choose a graph type"),
+                    dbc.ModalBody([
+                        "2D graphs: ",
 
-        # Available buttons and choices for plotting
-        html.Div(id="variable_choices_2d", children=[
-            html.Div(create_dropdown("X variable", options=[],
-                                     multi=False, id="xvars_2d"),
-                     className="horizontal_dropdowns"),
+                        html.Div(buttons)
 
-            html.Div(create_dropdown("Y variable", options=[],
-                                     multi=False,
-                                     id="yvars_2d"),
-                     className="horizontal_dropdowns"),
-        ]),
+                    ]),
+                    dbc.ModalFooter(
+                        dbc.Button("Close", id="close_choose_graph", className="ml-auto")
+                    )
+                ], id="modal_choose_graph")
+            ]),
 
-        # The graph itself
-        dcc.Graph(id="graph_2d"),
-    ])
+            # Available buttons and choices for plotting
+            html.Div(id="variable_choices_2d", children=[
+                html.Div(create_dropdown("X variable", options=[],
+                                         multi=False, id="xvars_2d"),
+                         className="vertical_dropdowns"),
+
+                html.Div(create_dropdown("Y variable", options=[],
+                                         multi=False,
+                                         id="yvars_2d"),
+                         className="vertical_dropdowns"),
+            ]),
+        ], className="col-sm-3"),
+
+
+        html.Div([
+            # The graph itself
+            dcc.Graph(id="graph_2d"),
+        ], className="col-sm-9"),
+    ], className="row")
 
 
 
@@ -214,16 +220,15 @@ def render_variable_choices_2d(dataset_choice, graph_choice_exploration):
         These options should also take into account the datasets.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
-
     # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df, dataset_choice,
-                               graph_choice_exploration]):
+    if any(x is None for x in [dataset_choice, graph_choice_exploration]):
         return [[], [], False, True]
 
-    options = [{'label': col[:35], 'value': col} for col in df.columns]
+    df_schema = get_data_schema(dataset_choice, r)["types"]
+    options = [
+        {'label': col[:35], 'value': col}
+        for col in df_schema.keys()
+    ]
 
     needs_yvar, allows_multi = graphs2d.graph_configs[graph_choice_exploration]
 
@@ -254,15 +259,12 @@ def plot_graph_2d(xvars, yvars, graph_choice_exploration,
                       variable is needed.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
-
     # Make sure all variables have a value before moving further
-    test_conditions = [xvars, df, dataset_choice, graph_choice_exploration]
+    test_conditions = [xvars, dataset_choice, graph_choice_exploration]
     if any(x is None for x in test_conditions):
         return {}
 
+    df = dill.loads(r.get(dataset_choice))
     needs_yvar, allows_multi = graphs2d.graph_configs[graph_choice_exploration]
 
     # Also, if we needs_yvar and they are empty, return.
@@ -296,10 +298,8 @@ def plot_graph_2d(xvars, yvars, graph_choice_exploration,
                   for yvar in yvars]
 
     elif graph_choice_exploration == 'pie':
-
         vals = df.groupby(xvars).count().iloc[:, 0]
         labels = df[xvars].unique()
-
 
         traces = [go.Pie(labels=labels, values=vals)]
 

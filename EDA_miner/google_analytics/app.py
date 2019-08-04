@@ -62,16 +62,16 @@ def get(user_id, metrics):
 
         # This also converts it into a list if there is only 1 metric
         metrics = metrics.split(",")
+        # Drop the first three characters:
+        # "ga:pageviews" -> pageviews
+        metrics = [metric[3:] if ":" in metric else metric
+                   for metric in metrics]
 
         # Get the results as a list of rows (named tuples)
         results = profile.core.query.metrics(*metrics).range("today").rows
 
         data = {}
         for metric in metrics:
-            if ":" in metric:
-                # e.g. "ga:pageviews" -> pageviews
-                metric = metric[3:]
-
             data[metric] = [getattr(result, metric)
                             for result in results]
 
