@@ -1,11 +1,29 @@
-################## Private start ##################
+"""
+This module is for loading and creating application-wide configurations.
+"""
+
+import os
 import configparser
 from sqlalchemy import create_engine
-import os
 
+
+CURRENT_DIR = os.path.dirname(__file__)
+
+# TODO: Consider using .env files & libs
+# Load configs from the config file
 config = configparser.ConfigParser()
-config.read(os.path.abspath(os.path.join(os.path.dirname(__file__),
-                                         'config.txt')))
+config.read(os.path.abspath(os.path.join(CURRENT_DIR, 'config.txt')))
 
+# Create a connection to the database
 engine = create_engine(config.get('database', 'con'))
-################## Private end ##################
+
+# TODO: compare with: uuid.uuid4()
+# Secret key for user sessions
+SECRET_KEY = os.urandom(12)
+
+# Database & session configuration for the apps
+db_config = {
+    "SECRET_KEY": SECRET_KEY,
+    "SQLALCHEMY_DATABASE_URI": config.get('database', 'con'),
+    "SQLALCHEMY_TRACK_MODIFICATIONS": False
+}

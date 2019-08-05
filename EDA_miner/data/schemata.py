@@ -7,7 +7,6 @@ from .server import app, r
 from .view import get_dataset_options
 
 import dill
-from flask_login import current_user
 
 
 # TODO: WHEN IMPLEMENTING THIS DON'T FORGET TO KEEP TRACK OF DATASET
@@ -118,8 +117,6 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
         list(str, bool): A message and a boolean for a browser alert.
     """
 
-    user_id = current_user.username
-
     types = {}
     for col_name, col in zip(table_colnames, row_types):
         dropdown = col["props"]["children"]
@@ -136,7 +133,8 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
 
         subtypes[col_name] = dropdown_value
 
-    r.set(f"{user_id}_{dataset_choice}_schema", dill.dumps({
+    schema_key = dataset_choice.replace("_data_", "_schema_")
+    r.set(schema_key, dill.dumps({
         "types": types,
         "subtypes": subtypes
     }))
@@ -146,19 +144,19 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
 
 @app.callback(Output("table_schema", "children"),
               [Input("dataset_choice", "value")])
-def show_schema(api_choice):
+def show_schema(dataset_choice):
 
-    if api_choice is None:
+    if dataset_choice is None:
         return [html.H4("Nothing selected.")]
 
     else:
-        user_id = current_user.username
-        df = get_data(api_choice, user_id)
+        df = dill.loads(r.get(dataset_choice))
 
     if df is None:
         return [html.H4("Nothing to display")]
 
-    schema = r.get(f"{user_id}_{api_choice}_schema")
+    schema_key = dataset_choice.replace("_data_", "_schema_")
+    schema = r.get(schema_key)
     if schema is None:
         raise Exception("No schama for file")
     else:

@@ -17,7 +17,7 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .server import app
+from .server import app, r
 from utils import parse_contents
 
 from flask_login import current_user
@@ -58,10 +58,9 @@ def parse_uploads(list_of_contents, list_of_names,
 
     user_id = current_user.username
 
-    # # TODO: Handle initial schema here
     if list_of_contents is not None:
-        response = [parse_contents(c, n, d, user_id) for c, n, d
+        response = [parse_contents(contents=c, filename=n, date=d,
+                                   user_id=user_id, redisConn=r) for c, n, d
                     in zip(list_of_contents, list_of_names, list_of_dates)]
 
         return response
-

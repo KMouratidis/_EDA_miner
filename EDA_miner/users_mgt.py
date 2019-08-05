@@ -1,4 +1,10 @@
-################## Private start ##################
+"""
+This module is responsible for creating the database storing the users, \
+and defining actions for user management. **DO NOT USE THIS USER CLASS**, \
+unless you know what you're doing (probably working with the SQL model). \
+Usually, though, you would want to use the sub-classed User from flask-login.
+"""
+
 from sqlalchemy import Table
 from sqlalchemy.sql import select
 from flask_sqlalchemy import SQLAlchemy
@@ -25,21 +31,6 @@ class User(db.Model):
 User_tbl = Table('user', User.metadata)
 
 
-def create_user_table():
-    """
-    Create a table in the SQL database.
-
-    Returns:
-        None
-
-    TODO:
-        Investigate internals and modify appropriately if needed. E.g. what
-        happens if the table already exists?
-    """
-
-    User.metadata.create_all(engine)
-
-
 def add_user(username, password, email):
     """
     Create new user in the database.
@@ -52,6 +43,7 @@ def add_user(username, password, email):
     Returns:
         None
     """
+
     hashed_password = generate_password_hash(password, method='sha256')
 
     ins = User_tbl.insert().values(
@@ -72,6 +64,7 @@ def del_user(username):
     Returns:
         None
     """
+
     delete = User_tbl.delete().where(User_tbl.c.username == username)
 
     conn = engine.connect()
@@ -86,6 +79,7 @@ def show_users():
     Returns:
         None
     """
+
     select_st = select([User_tbl.c.username, User_tbl.c.email])
 
     conn = engine.connect()
@@ -100,9 +94,10 @@ def show_users():
 if __name__ == "__main__":
     try:
         User_tbl.drop()
+
     except:
         print("No table to drop")
 
-    create_user_table()
+    # Create the user
+    User.metadata.create_all(engine)
     add_user("admin", "admin", "admin@admin.com")
-################## Private end ##################

@@ -56,26 +56,6 @@ button {
     text-align: left;
 }
 
-li {
-    padding-left: 30px;
-    color: #FFF;
-}
-
-li>a {
-    font-family: 'Roboto', sans-serif;
-    font-size: 15px;
-    color: #FFF;
-    text-decoration: none;
-    max-width: 140px;
-    font-weight: bold;
-    /* list-style-type: disc; */
-}
-
-li>a:hover {
-    text-decoration: none;
-    color: #FFF;
-}
-
 body {
     font-family: 'Roboto', sans-serif !important;
     /*min-width: 1100px;*/

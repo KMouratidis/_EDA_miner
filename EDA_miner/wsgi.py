@@ -1,18 +1,100 @@
+"""
+This is the main application from which to run EDA Miner. Use a command \
+like `gunicorn --reload wsgi:application`. It is also here where you can \
+add new apps.
+"""
+
+from flask_app import flask_app
+from config import db_config
+from models import User
+from data_server import app as data_app
+from viz_server import app as viz_app
+from model_server import app as model_app
+from users_mgt import db
+
 from werkzeug.wsgi import DispatcherMiddleware
-
-from flask_app import flask_app, login_manager, data_app, viz_app, model_app
-
-# We must give each sub-app the same base html
-# with open("templates/base_dash.html") as f:
-#     dash_base_html = f.read()
-
+from flask import current_app
+from flask_login import LoginManager
+import dash_core_components as dcc
 from templates import base_dash
 
+
+# Handle generic configurations, DO NOT MODIFY unless you
+# want to change server stuffs.
+
+# Initialize the login manager
+login_manager = LoginManager()
+login_manager.login_view = '/login'
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    """
+    Callback to reload the user object (from the docs)
+    """
+    return User.query.get(int(user_id))
+
+
+@login_manager.unauthorized_handler
+def unauthorized():
+    """
+    The user tries to access a view they are not authorized for. NUKE EM!!
+
+    Returns:
+        html or dash elements, essentially a 401
+    """
+
+    message = """LOG-IN FIRST, NOOB. YOU SUCK!"""
+
+    if current_app.name.startswith("flask"):
+        # TODO: Return a 401 or something
+        return f"<h2>{message}<h2>"
+
+    else:
+        # If it is a dash app, you can write Dash here.
+        # This one "redirects" (sets the url)
+        return dcc.Location(id="go_login", pathname="/login")
+
+
+# If you're adding a new app, follow the steps below here
+
+# STEP 0
+# Dash applications initial html can be modified by using
+# index strings. This one is responsible for the menus.
+# Flask apps don't need this (nor can they use it).
 data_app.index_string = base_dash.dash_appstring
 viz_app.index_string = base_dash.dash_appstring
 model_app.index_string = base_dash.dash_appstring
 
 
+# STEP 1
+# Initialize the login manager
+# Initialize the login manager for each of the apps
+login_manager.init_app(flask_app)
+# For the Dash apps, initialize the underlying Flask server
+login_manager.init_app(data_app.server)
+login_manager.init_app(viz_app.server)
+login_manager.init_app(model_app.server)
+
+
+# STEP 2
+# Configure your apps' database & session configurations
+flask_app.config.update(**db_config)
+data_app.server.config.update(**db_config)
+viz_app.server.config.update(**db_config)
+model_app.server.config.update(**db_config)
+
+
+# STEP 3
+# Connect the apps to the database
+db.init_app(flask_app)
+db.init_app(data_app.server)
+db.init_app(viz_app.server)
+db.init_app(model_app.server)
+
+
+# STEP 4
+# Give them a sub-domain to use
 application = DispatcherMiddleware(flask_app, {
     "/data": data_app.server,
     "/viz": viz_app.server,

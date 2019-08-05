@@ -58,27 +58,6 @@ def View_Options():
     ]
 
 
-# TODO: This might need to be removed (or updated)
-@app.callback(Output("dataset_name", "style"),
-              [Input("dataset_key", "value")])
-def display_subdataset_choices(dataset_key):
-    """
-    Show/hide input field for Quandl API.
-
-    Args:
-        dataset_key (str): Value from the dropdown. It is the Redis \
-                           key for the dataset.
-
-    Returns:
-        dict: CSS style.
-    """
-
-    if "quandl" in dataset_key:
-        return {"display": "inline"}
-    else:
-        return {"display": "none"}
-
-
 @app.callback(Output("table_view", "children"),
               [Input("dataset_key", "value")])
 def render_table(dataset_key):

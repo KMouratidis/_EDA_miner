@@ -3,7 +3,7 @@ This module defines the interface for fitting simple models for the \
 three main machine learning tasks (regression, classification, and \
 clustering. It also reports fitting metrics and a graph.
 
-Global Variables:
+Functions:
     - single_model_options: Generate the layout of the dashboard.
 
 Dash callbacks:
@@ -21,9 +21,6 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
-
-import dash_bootstrap_components as dbc
-import visdcc
 
 from .server import app, r
 import layouts
@@ -80,19 +77,49 @@ def single_model_options(options):
         # The right side with the results
         html.Div(id="training_results_div", children=[
 
-            dbc.Tabs([
-
-                dbc.Tab([
-                    dcc.Graph(id="training_results_viz"),
-                ], label="Visualizations"),
-
-                dbc.Tab([
-                    html.Div("No model fitted yet.", id="training_results"),
-                ], label="Metrics"),
+            dcc.Tabs(id="results_tabs", value='metrics', children=[
+                dcc.Tab(label='Metrics', value='metrics'),
+                dcc.Tab(label='Visualizations', value='visualizations'),
             ]),
+
+            html.Div(id="hidden_results_metrics",
+                     style={"display": "none"}),
+            html.Div(id="hidden_results_visualizations",
+                     style={"display": "none"}),
+
+            html.Div(id="fitting_report")
 
         ], className="col-sm-9"),
     ], className="row")
+
+
+@app.callback(Output("fitting_report", "children"),
+              [Input("results_tabs", "value"),
+               Input("hidden_results_metrics", "children"),
+               Input("hidden_results_visualizations", "children")])
+def render_report(selected_tab, results_metrics, results_visualizations):
+    """
+    This is done in two steps instead of one because dbc.Tabs does not \
+    size the dcc.Graph correctly. This is
+
+    Args:
+        selected_tab:
+        results_metrics:
+        results_visualizations:
+
+    Returns:
+
+    """
+
+    if results_metrics is None and results_visualizations is None:
+        raise PreventUpdate()
+
+    if selected_tab == "metrics":
+        return results_metrics
+
+    else:
+        return dcc.Graph(id="training_results_viz",
+                         figure=results_visualizations),
 
 
 @app.callback(Output("variable_choices", "children"),
@@ -155,8 +182,8 @@ def render_choices(problem_type, dataset_choice):
 
 
 @app.callback(
-    [Output("training_results", "children"),
-     Output("training_results_viz", "figure")],
+    [Output("hidden_results_metrics", "children"),
+     Output("hidden_results_visualizations", "children")],
     [Input("xvars", "value"),
      Input("yvars", "value"),
      Input('algo_choice', "value")],
@@ -164,7 +191,9 @@ def render_choices(problem_type, dataset_choice):
      State("problem_type", "value")])
 def fit_model(xvars, yvars, algo_choice, dataset_choice, problem_type):
     """
-    Take user choices and, if all are present, fit the appropriate model.
+    Take user choices and, if all are present, fit the appropriate model. \
+    The results of fitting are given to hidden divs. When the user uses \
+    the tab menu then the appropriate menu is rendered.
 
     Args:
         xvars (list(str)): predictor variables.
@@ -187,8 +216,6 @@ def fit_model(xvars, yvars, algo_choice, dataset_choice, problem_type):
     # We have the dictionary that maps keys to models so use that
     model = mapping[algo_choice]()
 
-
-    print(dataset_choice, yvars)
     # TODO: This probably needs a better/cleaner implementation and/or
     #       might need to be used in other parts as well.
     y = pd.factorize(df[yvars])

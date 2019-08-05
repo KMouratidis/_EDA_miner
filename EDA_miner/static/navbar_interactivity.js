@@ -14,6 +14,10 @@ function openNav() {
     open_menu.style.display = "none";
     document.getElementById("open_menu2").style.display = "inline-block";
     document.getElementById("open_menu2").style.opacity = "1";
+
+    setTimeout(function(){
+        window.dispatchEvent(new Event("resize"))
+    }, 500);
 }
 
 /* Set the width of the side navigation to 0 and the left margin
@@ -24,6 +28,10 @@ function closeNav() {
     open_menu.style.display = "inline-block";
     document.getElementById("open_menu2").style.display = "none";
     document.getElementById("open_menu2").style.opacity = "0";
+
+    setTimeout(function(){
+        window.dispatchEvent(new Event("resize"))
+    }, 500);
 }
 
 /* Set the width of the side navigation to 250px and the left
@@ -34,6 +42,10 @@ function openNav2() {
     document.getElementById("sidenav2").style.width = "250px";
     document.getElementById("open_menu2").style.display = "none";
     document.getElementById("open_menu2").style.opacity = "0";
+
+    setTimeout(function(){
+        window.dispatchEvent(new Event("resize"))
+    }, 500);
 }
 
 /* Set the width of the side navigation to 0 and the left margin
@@ -44,6 +56,10 @@ function closeNav2() {
     document.getElementById("sidenav2").style.width = "0";
     document.getElementById("open_menu2").style.display = "inline-block";
     document.getElementById("open_menu2").style.opacity = "1";
+
+    setTimeout(function(){
+        window.dispatchEvent(new Event("resize"))
+    }, 500);
 }
 
 

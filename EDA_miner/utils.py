@@ -49,10 +49,6 @@ import os
 import tempfile
 
 
-# TODO: Implement user_id correctly:
-# create a Redis entry with all `user_id`s that
-# joined the session and cleanup for each of them
-# TODO: Persist data from logged in users
 def cleanup(redis_conn):
     """
     Clean up after the Dash app exits.
@@ -63,26 +59,17 @@ def cleanup(redis_conn):
     Further details:
         Flush every key stored in the Redis database. If there \
         are users that have logged in and uploaded data, store \
-        those on disk. Also remove any static files generated \
-        while the server was running.
+        those on disk.
     """
 
-    ################## Private start ##################
     # Get all keys and their data in a dict and save as json
     redis_data = {k.decode(): redis_conn.get(k)
-                  for k in redis_conn.keys('*')
-                  if not k.decode().startswith("python_generated_ssid_")}
+                  for k in redis_conn.keys('*')}
     with open("redisData.pkl", "wb") as f:
         pickle.dump(redis_data, f)
-    ################## Private end ##################
+
     print("Cleaning up...")
     redis_conn.flushdb()
-
-    # Remove user images
-    static_path = os.path.dirname(__file__) + "/static/images"
-    for img in os.listdir(static_path):
-        if img.startswith("python_generated_ssid"):
-            os.remove(f"{static_path}/{img}")
 
 
 def create_dropdown(name, options, **kwargs):
@@ -140,15 +127,10 @@ def create_table(df, table_id="table", columns=None):
             page_action='native',
             page_current=0,
             page_size=10,
-            # n_fixed_rows=1,
             style_cell={
                 'minWidth': '100px',
-                # 'maxWidth': '500px',
-                # 'overflow': 'hidden',
-                # 'textOverflow': 'ellipsis',
                 'paddingLeft': '15px',
                 "textAlign": "left",
-                # 'paddingRight': '15px',
             },
             style_data_conditional=[
                 {
@@ -190,33 +172,6 @@ def encode_image(image_path):
         open(image_path, 'rb').read()).decode())
 
 
-# # TODO: use a more unified interface
-# def get_data(api_choice, user_id):
-#     """
-#     Get a `pandas.DataFrame` with the specified data.
-#
-#     Args:
-#         api_choice (str): the key used by the Redis server \
-#                           to store the data.
-#         user_id (str): the user for whom to fetch data.
-#     """
-#
-#     # api_choice already contains the user (?)
-#     # e.g.: admin_user_data_iris
-#
-#     if api_choice == "gsheets_api":
-#         df = pickle.loads(r.get(f"{user_id}_{api_choice}_data"))
-#
-#     # uploaded data
-#     elif any(x in api_choice for x in ["user_data", "quandl_api",
-#                                        "example_data"]):
-#         df = pickle.loads(r.get(api_choice))
-#
-#     else:
-#         df = None
-#
-#     return df
-
 # TODO: This might need to get moved to a higher module
 def get_dataset_options(redis_conn):
     """
@@ -234,6 +189,7 @@ def get_dataset_options(redis_conn):
 
     # Get all available datasets
     dataset_keys = redis_conn.keys(f"{user_id}_data_*")
+
     # Also get the example datasets
     example_dataset_keys = redis_conn.keys(f"example_data_*")
 
@@ -400,16 +356,16 @@ def parse_contents(contents, filename, date, user_id, redisConn):
     name, extension = os.path.splitext(filename)
 
     try:
-        if extension == "csv":
+        if extension == ".csv":
             # Assume that the user uploaded a CSV file
             df = pd.read_csv(
                 io.StringIO(decoded.decode('utf-8')))
 
-        elif "xls" in extension:
+        elif ".xls" in extension:
             # Assume that the user uploaded an excel file
             df = pd.read_excel(io.BytesIO(decoded))
 
-        elif extension == "json":
+        elif extension == ".json":
             # Assume that the user uploaded a json file
             try:
                 df = pd.DataFrame.from_dict(json.loads(decoded.decode('utf-8')))
@@ -417,7 +373,7 @@ def parse_contents(contents, filename, date, user_id, redisConn):
                 # JSON file is probably only one row, so convert it to list
                 df = pd.DataFrame.from_dict([json.loads(decoded.decode('utf-8'))])
 
-        elif extension == "feather":
+        elif extension == ".feather":
             # Assume that the user uploaded a feather file
             # Since this only reads from a file, we create
             # a temporary file
@@ -443,7 +399,7 @@ def parse_contents(contents, filename, date, user_id, redisConn):
     types, subtypes = infer_types(sample, is_sample=True)
 
     # Save the inferred schema to Redis
-    save_schema(key=f"{user_id}_data_userdata_{name}",
+    save_schema(key=f"{user_id}_schema_userdata_{name}",
                 types=types, subtypes=subtypes,
                 head=sample.head(),
                 redisConn=redisConn)

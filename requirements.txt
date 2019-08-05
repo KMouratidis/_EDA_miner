@@ -12,6 +12,7 @@ feather-format==0.4.0
 flask==1.0.3
 flask_login==0.4.1
 flask_sqlalchemy==2.4.0
+flask-wtf==0.14.2
 fuzzywuzzy==0.17.0
 gspread==3.1.0
 gunicorn==19.9.0
@@ -34,9 +35,11 @@ scikit_learn==0.21.3
 sd_material_ui==3.1.2
 selenium==3.141.0
 spotipy==2.4.4
+sqlalchemy==1.3.5
 sympy==1.4
 textblob==0.15.3
 python-twitter==3.5
 visdcc==0.0.40
+werkzeug==0.15.4
 wordcloud==1.5.0
 xgboost==0.90

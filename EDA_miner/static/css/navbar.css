@@ -1,13 +1,12 @@
 /* https://www.w3schools.com/howto/howto_js_sidenav.asp */
 
-
+.row {
+    margin-right: 0;
+}
 
 /* The side navigation menu */
-.sidenav, .sidenav2 {
+.sidenav, .sidenav2, .sidenav_static {
     height: 100%; /* 100% Full-height */
-    width: 0; /* 0 width - change this with JavaScript */
-    position: fixed; /* Stay in place */
-    z-index: 1; /* Stay on top */
     top: 0; /* Stay at the top */
     left: 0;
     /*background-color: #111; !* Black*!*/
@@ -16,11 +15,19 @@
     overflow-x: hidden; /* Disable horizontal scroll */
     padding-top: 15px; /* Place content 60px from the top */
     transition: 0.5s; /* 0.5 second transition effect to slide in the sidenav */
+    z-index: 200; /* Stay on top */
+    margin-right: 0;
 }
 
-.sidenav {
-    background-image: linear-gradient(to left, #004e92, #000428);
+.sidenav, .sidenav2 {
+    width: 0; /* 0 width - change this with JavaScript */
+    position: fixed; /* Stay in place */
 }
+
+.navbar_static, .navbar_static>* {
+    display: inline-block;
+}
+
 
 .sidenav2 {
     left: 220px;
@@ -28,21 +35,21 @@
 }
 
 /* The navigation menu links */
-.sidenav .nav_links, .sidenav2 a {
+.sidenav .nav_links, .sidenav2 a, .sidenav_static a {
     text-decoration: none;
     display: block;
     transition: 0.3s;
     font-size: 18px;
     font-family: 'Roboto', sans-serif !important;
-    width: 100%;
     text-align: left;
     padding-top: 10px;
     padding-left: 35px;
     color: white;
+    font-weight: 500;
 }
 
 /* When you mouse over the navigation links, change their color */
-.sidenav a:hover, .sidenav2 a:hover {
+.sidenav a:hover, .sidenav2 a:hover, .sidenav_static a:hover {
     color: #999999;
 }
 
@@ -50,6 +57,31 @@
     padding-left: 10px;
 }
 
+.nav_links2 {
+    font-size: 16px;
+    text-decoration: none;
+    display: block;
+    transition: 0.3s;
+    font-family: 'Roboto', sans-serif !important;
+    width: 100%;
+    text-align: left;
+    padding-left: 55px;
+    color: white;
+    font-weight: 500;
+    padding-top: 5px;
+}
+
+#collapseOne {
+    margin-top: 5px;
+}
+
+#accordion {
+    margin-top: 25px;
+}
+
+.caret-square-down>span {
+    padding-left: 0;
+}
 
 /* Position and style the close button (top right corner) */
 .sidenav2 .closebtn2, .sidenav .closebtn {

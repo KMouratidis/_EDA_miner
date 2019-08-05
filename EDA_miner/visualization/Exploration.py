@@ -140,7 +140,6 @@ def Exploration_Options(options):
     ], className="row")
 
 
-
 @app.callback(Output("modal_choose_graph", "is_open"),
               [Input("graph_choice_exploration", "n_clicks"),
                Input("close_choose_graph", "n_clicks")] + [

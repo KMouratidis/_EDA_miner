@@ -16,7 +16,7 @@ import dash_bootstrap_components as dbc
 
 from .server import app, r
 from utils import create_dropdown, get_data_schema, get_dataset_options
-from styles import cyto_stylesheet
+from .styles import cyto_stylesheet
 from .models import pipeline_creator, pipeline_classes
 from .models.graph_structures import Graph, GraphUtils, orders
 from .models.graph_structures import node_options, ml_options
