@@ -28,7 +28,6 @@
     display: inline-block;
 }
 
-
 .sidenav2 {
     left: 220px;
     background-image: linear-gradient(to left, #000428, #004e92);
@@ -53,6 +52,7 @@
     color: #999999;
 }
 
+/* Distance between icon and text */
 .nav_links>i>span {
     padding-left: 10px;
 }
@@ -65,7 +65,7 @@
     font-family: 'Roboto', sans-serif !important;
     width: 100%;
     text-align: left;
-    padding-left: 55px;
+    padding-left: 50px;
     color: white;
     font-weight: 500;
     padding-top: 5px;
@@ -79,8 +79,8 @@
     margin-top: 25px;
 }
 
-.caret-square-down>span {
-    padding-left: 0;
+.fa-caret-square-down {
+    margin-left: 5px;
 }
 
 /* Position and style the close button (top right corner) */
@@ -138,87 +138,5 @@
     width: 200px;
     display: block;
     margin-left: 0 !important;
-}
-
-/*                                          */
-/* TODO: Inspect and update these old rules */
-/*                                          */
-
-#button_collapse {
-    width: 100%;
-    /*padding-left: 20px;*/
-    text-align: left;
-}
-
-#github_link, #dash_link, #dev_link {
-    font-size: 26px;
-    vertical-align: bottom;
-    padding-top: 5px;
-}
-
-#dash_link {
-    margin-left: 10px;
-}
-
-#dev_link {
-    margin-left: 20px;
-}
-
-#sidebar {
-    max-width: 250px;
-    min-width: 15%;
-    height: auto !important;
-    padding-right: 0;
-    padding-left: 0 !important;
-    background-image: linear-gradient(to left,
-    #004e92, #000428);
-}
-
-#sidebar_collapsible_button>ul>li {
-    margin-top: 0;
-    margin-bottom: 0;
-    list-style-type: none;
-    margin-left: 15px;
-}
-
-#external_links_caret {
-    font-size: 24px;
-    vertical-align: middle;
-    padding-left: 10px;
-}
-
-
-#high_level_tabs, .tab {
-    padding-top: 0px;
-    padding-bottom: 0px;
-    vertical-align: middle;
-}
-
-#high_level_tabs {
-    font-size: 18px;
-}
-
-#high_level_tabs, #high_level_tabs>div {
-    display: block;
-    /*float: left;*/
-    width: 100%;
-    padding-left: 0px;
-    padding-right: 0px;
-    text-align: left;
-}
-
-
-#high_level_tabs>.tab {
-    padding-left: 25px;
-    background-image: linear-gradient(to left,
-    #004e92, #000428);
-    color: white;
-    border: none;
-}
-
-#high_level_tabs>.tab--selected {
-    background-image: linear-gradient(to left,
-    #ffffff, #ffffff);
-    color: black;
 }
 

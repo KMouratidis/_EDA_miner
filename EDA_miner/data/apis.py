@@ -109,7 +109,7 @@ def get_users_tweets(n_clicks, acc_name):
     if n_clicks > 0:
         # Get the API handle. Redis key schema reminder:
         # {user_id}_{data|apihandle|schema}_{source}_{name}
-        api_handle = pickle.loads(r.get(f"{user_id}_apihandle_twitter"))
+        api_handle = dill.loads(r.get(f"{user_id}_apihandle_twitter"))
 
         # TODO: This is a cache so consider a better implementation.
         df = r.get(f"{user_id}_data_twitter_{acc_name}")

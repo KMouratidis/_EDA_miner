@@ -1,5 +1,9 @@
+"""
+Flask app handling the home page and redirection.
+"""
+
 from flask import Flask, redirect, render_template
-from flask_login import login_user, logout_user
+from flask_login import login_user, logout_user, current_user, login_required
 from werkzeug.security import check_password_hash
 
 from models import User
@@ -18,45 +22,38 @@ flask_app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
 @flask_app.route("/")
 def index():
-    return """
-        Hello!
-        <a href="/login">Login first!</a>
-    """
+    return render_template("base.html")
 
 
 @flask_app.route("/login/", methods=["GET", "POST"])
 def login():
-
     form = LoginForm()
     if form.validate_on_submit():
         username = form.username.data
         password = form.password.data
 
-
         user = User.query.filter_by(username=username).first()
         if user:
             if check_password_hash(user.password, password):
                 login_user(user)
-
-                return render_template("login.html", success=True)
+                return redirect(f"/user/{username}")
 
     return render_template("login.html", form=form)
 
 
 @flask_app.route("/logout/")
+@login_required
 def logout():
-
-    user = User.query.filter_by(username="admin").first()
-    if user:
+    if current_user.is_authenticated:
         logout_user()
 
-        return """
-            Hello! You're logged-out.
-            <a href="/data">Data app</a>
-            <a href="/viz">Viz app</a>
-            <a href="/modeling">Model app</a>
-        """
+        return redirect("/")
 
-    return "SOMETHING WENT WRONG"
+    return redirect("/login")
 
 
+@flask_app.route("/user/<string:username>")
+@login_required
+def user_profile(username):
+    user = User.query.filter_by(username=username).first()
+    return render_template("profile.html", user=user)

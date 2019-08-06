@@ -10,10 +10,11 @@ from models import User
 from data_server import app as data_app
 from viz_server import app as viz_app
 from model_server import app as model_app
+from docs_server import app as docs_app
 from users_mgt import db
 
 from werkzeug.wsgi import DispatcherMiddleware
-from flask import current_app
+from flask import current_app, redirect
 from flask_login import LoginManager
 import dash_core_components as dcc
 from templates import base_dash
@@ -44,11 +45,9 @@ def unauthorized():
         html or dash elements, essentially a 401
     """
 
-    message = """LOG-IN FIRST, NOOB. YOU SUCK!"""
-
     if current_app.name.startswith("flask"):
         # TODO: Return a 401 or something
-        return f"<h2>{message}<h2>"
+        return redirect("/login")
 
     else:
         # If it is a dash app, you can write Dash here.
@@ -65,7 +64,7 @@ def unauthorized():
 data_app.index_string = base_dash.dash_appstring
 viz_app.index_string = base_dash.dash_appstring
 model_app.index_string = base_dash.dash_appstring
-
+docs_app.index_string = base_dash.dash_appstring
 
 # STEP 1
 # Initialize the login manager
@@ -98,5 +97,6 @@ db.init_app(model_app.server)
 application = DispatcherMiddleware(flask_app, {
     "/data": data_app.server,
     "/viz": viz_app.server,
-    "/modeling": model_app.server
+    "/modeling": model_app.server,
+    "/docs": docs_app.server
 })

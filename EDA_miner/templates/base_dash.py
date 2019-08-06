@@ -96,7 +96,7 @@ dash_appstring = """
                     <a data-toggle="collapse" data-target="#collapseOne"
                         aria-expanded="true" aria-controls="collapseOne"
                          class="nav_links"  id="headingOne">
-                        <i class="fas caret-square-down">
+                        <i class="fas fa-caret-square-down">
                             <span>External links</span>
                         </i>
                     </a>
@@ -116,7 +116,7 @@ dash_appstring = """
                                     <span class="fas"> Dash docs </span>
                                 </i>
                             </a>
-                            <a href="http://edaminer.com/docs" class="nav_links2">
+                            <a href="/docs" class="nav_links2">
                                 <i class="fas fa-link">
                                     <span class="fas"> Our docs </span>
                                 </i>

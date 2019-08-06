@@ -1,0 +1,57 @@
+from selenium.webdriver.chrome import webdriver, options
+from redis import Redis
+import warnings
+import sys
+import os
+
+sys.path.insert(0, os.path.abspath("../EDA_miner"))
+warnings.filterwarnings("ignore")
+
+from utils import cleanup
+
+chromedriver = os.environ.get("CHROMEDRIVER", "chromedriver")
+SLEEP_DELAY = float(os.environ.get("SLEEP_DELAY", 0.5))
+
+
+class SeleniumTest:
+
+    @classmethod
+    def setup_class(cls):
+        # Make sure the window is maximized and start a webdriver
+        chrome_options = options.Options()
+        chrome_options.add_argument('--headless')
+        chrome_options.add_argument('--disable-gpu')
+        chrome_options.add_argument('--window-size=1420,1080')
+        chrome_options.add_argument('--no-sandbox')
+        cls.chrome = webdriver.WebDriver(chromedriver, options=chrome_options)
+
+    @classmethod
+    def teardown_class(cls):
+        cls.chrome.close()
+
+    def login(self):
+        self.chrome.get("http://127.0.0.1:8000/login")
+
+        username = self.chrome.find_element_by_id("username")
+        password = self.chrome.find_element_by_id("password")
+        submit = self.chrome.find_element_by_id("submit")
+
+        # Login
+        username.send_keys("admin")
+        password.send_keys("admin")
+        submit.submit()
+
+    def logout(self):
+        self.chrome.get("http://127.0.0.1:8000/logout")
+
+
+class RedisTest:
+
+    @classmethod
+    def setup_class(cls):
+        cls.redis_conn = Redis(port=6379, db=0)
+
+    @classmethod
+    def teardown_class(cls):
+        cleanup(cls.redis_conn)
+        os.remove("redisData.pkl")

@@ -2,7 +2,7 @@
 
 {% block main_content %}
 
-    {% if success %}
+    {% if current_user.is_authenticated %}
 
         <h4>Already logged in</h4>
 

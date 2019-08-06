@@ -435,11 +435,13 @@ def redis_startup():
     ################## Private end ##################
 
     # Load some example data for all users
-    for file in os.listdir("../example_data"):
+    grandparent_dir = os.path.dirname(os.path.dirname(__file__))
+    data_dir = os.path.join(grandparent_dir, "example_data")
+    for file in os.listdir(data_dir):
         if file.endswith("csv"):
             name = file[:-4]
 
-            df = pd.read_csv("../example_data/" + file)
+            df = pd.read_csv(os.path.join(data_dir, file))
             redis_conn.set(f"example_data_{name}",
                            dill.dumps(df))
 
