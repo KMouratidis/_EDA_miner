@@ -12,7 +12,7 @@ from dash import Dash
 from redis import Redis
 
 
-r = Redis()
+redis_conn = Redis()
 
 app = Dash(__name__, requests_pathname_prefix="/data/",
            assets_external_path="http://127.0.0.1:8000/static/")

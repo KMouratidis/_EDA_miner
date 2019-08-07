@@ -29,11 +29,10 @@ from dash.exceptions import PreventUpdate
 
 import dash_cytoscape as cyto
 
-from .server import app, r
-from utils import create_dropdown
+from .server import app, redis_conn
+from utils import create_dropdown, get_data_schema
 
 from itertools import chain
-from flask_login import current_user
 import dill
 
 
@@ -71,7 +70,7 @@ def Network_Options(options):
                                      value='grid', multi=False,
                                      clearable=False,
                                      options=[
-                                         {'label': name,
+                                         {'label': name.capitalize(),
                                           'value': name}
                                          for name in ['grid', 'random',
                                                       'circle', 'concentric',
@@ -100,8 +99,6 @@ def Network_Options(options):
     ], className="row")
 
 
-
-
 @app.callback([Output("in_node", "options"),
                Output("out_node", "options")],
               [Input("dataset_choice_network", "value")])
@@ -111,25 +108,22 @@ def render_variable_choices_network(dataset_choice):
         plotting options.
 
     Args:
-        dataset_choice (str): Name of dataset.
-        user_id (str): Session/user id.
+        dataset_choice (str): Name of the dataset.
 
     Returns:
         list(list(dict)): Key-value pairs to be input as \
                           `dcc.Dropdown` options.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
+    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
 
     # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df, dataset_choice]):
-        return [[], [], []]
+    if any(x is None for x in [df_schema, dataset_choice]):
+        return [[], []]
 
-    options = [{'label': col[:35], 'value': col} for col in df.columns]
+    options = [{'label': col[:35], 'value': col} for col in df_schema]
 
-    return [options, options]
+    return [options] * 2
 
 
 @app.callback([Output("cytoscape_network_graph", "elements"),
@@ -163,7 +157,7 @@ def plot_network(in_node, out_node, layout_choice, dataset_choice):
     # This doesn't seem to be able to handle more than 100
     # https://github.com/cytoscape/cytoscape.js/issues/858
     # TODO: Consider adding clustering
-    df = dill.loads(r.get(dataset_choice)).sample(n=100)
+    df = dill.loads(redis_conn.get(dataset_choice)).sample(n=100)
 
     node_list = []
     for node in chain(df[in_node].values, df[out_node].values):

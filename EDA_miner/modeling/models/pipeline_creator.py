@@ -4,10 +4,12 @@ This module collects function to traverse the ModelBuilder graph.
 Functions:
     - create_pipelines: Create pipelines from cytoscape elements and a \
                         dict that maps a node type to relevant parameters.
-    - find_pipeline_input: Given a goal creates a function that searches \
-                           a pipeline for nodes of that type (or its \
-                           subclasses). Essentially goes the reverse way \
-                           of `create_pipelines`.
+    - find_pipeline_node: Given a goal creates a function that searches a \
+                          pipeline for nodes of that type (or its \
+                          subclasses). Essentially goes the reverse way \
+                          of `create_pipelines`.
+    - find_input_node: Find the input node of a pipeline containing \
+                       a `FeatureMaker`.
 
 Notes to others:
     Feel free to add or modify stuff here, but be cautious. You probably \

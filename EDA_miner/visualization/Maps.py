@@ -1,8 +1,26 @@
 """
-TBW...
+This module handles map plotting. Currently only 3 types of map types are \
+supported (aggregated choropleth, geo-scatterplot, and lines on map).
+
+Global Variables:
+    - Sidebar: To be used for creating side-menus.
+
+Functions:
+    - Map_Options: Generate the layout of the dashboard.
+    - country2code: It takes a string and tries to convert it to a country \
+                    code by trying out various encodings.
+
+Dash callbacks:
+    - render_variable_choices_maps: Create a menu of dcc components for \
+                                    the user to choose plotting options.
+    - show_hide_aggregator_dropdown: Disable some dropdowns. Some maps do \
+                                     not handle all the fields.
+    - plot_map: Plot the map according to user choices.
 
 TODO:
     Implement https://plot.ly/python/choropleth-maps/#choropleth-inset-map
+TODO:
+    Add text/annotations to the various maps.
 """
 
 from dash.dependencies import Input, Output, State
@@ -10,12 +28,11 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .server import app, r
-from utils import create_dropdown
+from .server import app, redis_conn
+from utils import create_dropdown, get_data_schema
 
 import plotly.graph_objs as go
 import pycountry
-from flask_login import current_user
 import dill
 
 
@@ -45,6 +62,7 @@ def Map_Options(options):
             html.Div(create_dropdown("Available datasets", options,
                                      multi=False, id="dataset_choice_maps"),
                      className="vertical_dropdowns"),
+
             # Choose a map type
             html.Div(create_dropdown("Map type", [
                 {"label": "Choropleth", "value": "agg_choropleth"},
@@ -59,20 +77,26 @@ def Map_Options(options):
                 for v in colorscale_list
             ], multi=False, id="colorscale", value="Jet"),
                      className="vertical_dropdowns"),
+
             html.Div(create_dropdown("Latitude", options=[],
                                      multi=False, id="lat_var"),
                      className="vertical_dropdowns"),
+
             html.Div(create_dropdown("Longitude", options=[],
                                      multi=False,
                                      id="lon_var"),
                      className="vertical_dropdowns"),
+
             html.Div(create_dropdown("Country", options=[],
                                      multi=False,
                                      id="country"),
                      className="vertical_dropdowns"),
+
             html.Div(create_dropdown("Z variable", options=[],
                                      multi=False, id="z_var"),
                      className="vertical_dropdowns"),
+
+            # Relevant for `agg_choropleth`
             html.Div(create_dropdown("Choose aggregation type", options=[
                 {"label": "Sum", "value": "sum"},
                 {"label": "Average", "value": "mean"},
@@ -81,12 +105,16 @@ def Map_Options(options):
                 {"label": "Min", "value": "min"},
             ], multi=False, id="aggregator_field", value="count"),
                      className="vertical_dropdowns"),
+
+            # Relevant for `maplines`
             html.Div(create_dropdown("Destination latitude", options=[],
                                      multi=False, id="dest_lat"),
                      className="vertical_dropdowns"),
             html.Div(create_dropdown("Destination longitude", options=[],
                                      multi=False, id="dest_long"),
                      className="vertical_dropdowns"),
+
+            # How to draw the map and represent distances
             html.Div(create_dropdown("Map projection style", options=[
                 {"label": "Equirectangular", "value": "equirectangular"},
                 {"label": "Azimuthal equal area", "value": "azimuthal equal area"},
@@ -102,6 +130,7 @@ def Map_Options(options):
         html.Div([
             dcc.Graph(id="map_graph", style={"minHeight": "650px"})
         ], className="col-sm-9"),
+
     ], className="row")
 
 
@@ -114,24 +143,24 @@ def Map_Options(options):
               [Input("dataset_choice_maps", "value")])
 def render_variable_choices_maps(dataset_choice):
     """
-        Create a menu of dcc components for the user to choose \
-        plotting options.
+    Create a menu of dcc components for the user to choose \
+    plotting options.
 
     Args:
-        dataset_choice (str): Name of dataset.
+        dataset_choice (str): Name of the dataset.
 
     Returns:
         list(list(dict)): Key-value pairs to be input as \
                           `dcc.Dropdown` options.
     """
 
-    df = dill.loads(r.get(dataset_choice))
+    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
 
     # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df, dataset_choice]):
+    if any(x is None for x in [df_schema, dataset_choice]):
         raise PreventUpdate()
 
-    options = [{'label': col[:35], 'value': col} for col in df.columns]
+    options = [{'label': col[:35], 'value': col} for col in df_schema]
 
     return [options] * 6
 
@@ -156,6 +185,16 @@ def country2code(value):
                Output("dest_long", "disabled")],
               [Input("map_type_choice", "value")])
 def show_hide_aggregator_dropdown(map_type):
+    """
+    Disable some dropdowns. Some maps do not handle all the fields.
+
+    Args:
+        map_type (str): The type of map.
+
+    Returns:
+        list(bool): What fields are to be disabled.
+    """
+
     if map_type == "agg_choropleth":
         return False, False, True, True
     elif map_type == "maplines":
@@ -207,8 +246,6 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
         dict: The figure to draw.
     """
 
-    user_id = current_user.username
-
     if any(x is None for x in [lat_var, lon_var, country, map_type,
                                dataset_choice_maps, projection_type]):
         raise PreventUpdate()
@@ -216,7 +253,7 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
     if colorscale is None:
         colorscale = "Jet"
 
-    df = get_data(dataset_choice_maps, user_id)
+    df = dill.loads(redis_conn.get(dataset_choice_maps))
 
     # Attempt conversion of the country column to country codes
     df["codes"] = df[country].apply(lambda x: country2code(x))
@@ -227,7 +264,7 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
         if dest_long is None or dest_long is None:
             raise PreventUpdate()
 
-        # make visualizations lighter
+        # make visualizations lighter by using half of the data
         df = df[:len(df)//2]
 
         traces = [go.Scattergeo(
@@ -243,6 +280,7 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
             lon=df[lon_var],
         )]
 
+    # If it's a choropleth, draw colors for each country
     if "choropleth" in map_type:
         if z_var is None:
             raise PreventUpdate()
@@ -252,8 +290,9 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
 
         try:
             # .loc is needed to correctly order the countries
-            z = df.groupby("codes").agg(aggregator_type).loc[countries,
-                                                    z_var].dropna().values
+            z = (df.groupby("codes").agg(aggregator_type)
+                   .loc[countries, z_var].dropna().values)
+
         except KeyError as e:
             print("Error! Probably bad z_var; usually due to incorrect "
                   "aggregate operation. Error: ", e)
@@ -262,7 +301,6 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
 
         traces.append(go.Choropleth(locations=countries, z=z,
                                     colorscale=colorscale))
-
 
     return {
         "data": traces,

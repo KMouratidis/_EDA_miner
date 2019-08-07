@@ -5,6 +5,7 @@ This module takes care of the menu and choices provided when the \
 Dash callbacks:
     - tab_subpages: Given the low-level tab choice, render the \
                     appropriate view.
+    - render_sidemenu: Render the menu in the side-navbar.
 
 Notes to others:
     You should probably not write code here, unless you are defining \
@@ -17,7 +18,7 @@ from dash.dependencies import Input, Output
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .server import app, r
+from .server import app, redis_conn
 from .single_model import single_model_options
 from .Model_Builder import Model_Builder_Layout
 from .Pipelines import Pipeline_Options
@@ -28,7 +29,7 @@ from flask_login import login_required
 
 app.layout = html.Div(children=[
 
-    *interactive_menu(outputElem="sidenav2_contents"),
+    *interactive_menu(output_elem_id="sidenav2_contents"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value="model_builder", children=[
@@ -51,6 +52,16 @@ app.layout = html.Div(children=[
 @app.callback(Output("sidenav2_contents", "children"),
               [Input('level2_tabs', 'value')])
 def render_sidemenu(tab):
+    """
+    Render the menu in the side-navbar.
+
+    Args:
+        tab (str): The tab the user is currently on.
+
+    Returns:
+        A Dash element or list of elements.
+    """
+
     return html.H4(tab)
 
 
@@ -63,17 +74,14 @@ def tab_subpages(tab):
     Given the low-level tab choice, render the appropriate view.
 
     Args:
-        tab (str): the low-level tab.
+        tab (str): The tab the user is currently on.
 
     Returns:
-        A list of HTML-dash components, usually within a div.
+        A Dash element or list of elements.
     """
 
     # Check whether the user has uploaded data
-    # TODO: This check for data existence might be slow.
-    #       It would be good to test/review and improve it.
-    #       Same as in `exploration_view.py` !
-    dataset_options = get_dataset_options(r)
+    dataset_options = get_dataset_options(redis_conn)
 
     if tab == "model_builder":
         return Model_Builder_Layout

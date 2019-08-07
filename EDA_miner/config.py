@@ -17,9 +17,9 @@ config.read(os.path.abspath(os.path.join(CURRENT_DIR, 'config.txt')))
 # Create a connection to the database
 engine = create_engine(config.get('database', 'con'))
 
-# TODO: compare with: uuid.uuid4()
 # Secret key for user sessions
-SECRET_KEY = os.urandom(12)
+# https://stackoverflow.com/a/42579388/6655150
+SECRET_KEY = os.urandom(16)
 
 # Database & session configuration for the apps
 db_config = {

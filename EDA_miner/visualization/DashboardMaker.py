@@ -1,5 +1,16 @@
 """
+This module *will* contain the DashboardMaker, a tool that helps you make \
+your own dashboards, or at least get graphs and text in, move them around \
+and resize them.
 
+Global Variables:
+    - Dashboard_Options: Generate the layout of the dashboard.
+
+Dash callbacks:
+    - display_output: Currently dummy function to create the dashboard.
+
+Notes to others:
+    Feel free to work both here and in the `dash_rnd`, we really need it.
 """
 
 from dash.dependencies import Input, Output, State
@@ -7,6 +18,7 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from .server import app
+# FIXME: "Error: dash_rnd was not found."
 from .dash_rnd import ResizeDraggable
 
 
@@ -27,6 +39,16 @@ Dashboard_Options = [
               [Input('add_dashboard_component', 'n_clicks')],
               [State('dashboard', 'children')])
 def display_output(n_clicks, children):
+    """
+    Currently dummy function to create the dashboard.
+
+    Args:
+        n_clicks (int): Number of button clicks.
+        children (list): Current items on the dashboard.
+
+    Returns:
+        A Dash element or list of elements.
+    """
 
     children.append(
         ResizeDraggable(

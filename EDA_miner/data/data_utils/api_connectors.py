@@ -12,7 +12,7 @@ Notes to others:
     a new API connection (or improving existing ones).
 """
 
-from ..server import r
+from ..server import redis_conn
 from exceptions import UnexpectedResponse
 
 import twitter
@@ -178,8 +178,9 @@ def api_connect(api_choice, *args, **kwargs):
 
         # TODO: Maybe add a timeout here as well?
         # Store in Redis that the API connected, and its handle(s)
-        r.set(f"{user_id}_{api_choice}_api", "true")
-        r.set(f"{user_id}_{api_choice}_api_handle", dill.dumps(api_handle))
+        redis_conn.set(f"{user_id}_hasconnected_{api_choice}", "true")
+        redis_conn.set(f"{user_id}_apihandle_{api_choice}",
+                       dill.dumps(api_handle))
 
         return True
 

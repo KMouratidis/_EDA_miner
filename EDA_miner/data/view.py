@@ -25,7 +25,7 @@ import dash_html_components as html
 import dash_table
 import dash_bootstrap_components as dbc
 
-from .server import app, r
+from .server import app, redis_conn
 from utils import create_table, get_dataset_options
 
 import pickle
@@ -41,7 +41,7 @@ def View_Options():
         A Dash element or list of elements.
     """
 
-    options = get_dataset_options(r)
+    options = get_dataset_options(redis_conn)
     available_choices = html.Div(dcc.Dropdown(options=options,
                                               id="dataset_key"),
                                  className="horizontal_dropdowns")
@@ -75,7 +75,7 @@ def render_table(dataset_key):
     if dataset_key is None:
         return [html.H4("Nothing selected.")]
 
-    df = dill.loads(r.get(dataset_key))
+    df = dill.loads(redis_conn.get(dataset_key))
 
     if "twitter" in dataset_key:
         return [html.H5(tweet) for tweet in df]
@@ -147,7 +147,7 @@ def display_reddit_posts(n_clicks, subreddit_choice):
     if n_clicks is not None and n_clicks >=1:
         if subreddit_choice is not None:
 
-            api = pickle.loads(r.get(f"{user_id}_reddit_api_handle"))
+            api = pickle.loads(redis_conn.get(f"{user_id}_reddit_api_handle"))
             subreddit = api.subreddit(subreddit_choice)
 
             posts = [

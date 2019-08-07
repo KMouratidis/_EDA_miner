@@ -22,7 +22,7 @@ import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
 from utils import save_schema
-from .server import app, r
+from .server import app, redis_conn
 from .data_utils import api_connectors
 from .data_utils.schema_heuristics import infer_types
 from .data_utils.api_layouts import logins_ui_mapping
@@ -68,7 +68,7 @@ def render_api_login_form(api_choice):
 
     user_id = current_user.username
 
-    if r.get(f"{user_id}_{api_choice}_api") is not None:
+    if redis_conn.keys(f"{user_id}_hasconnected_{api_choice}") is not None:
         # Previously connected
         return logins_ui_mapping[api_choice][1]
     else:
@@ -109,10 +109,10 @@ def get_users_tweets(n_clicks, acc_name):
     if n_clicks > 0:
         # Get the API handle. Redis key schema reminder:
         # {user_id}_{data|apihandle|schema}_{source}_{name}
-        api_handle = dill.loads(r.get(f"{user_id}_apihandle_twitter"))
+        api_handle = dill.loads(redis_conn.get(f"{user_id}_apihandle_twitter"))
 
         # TODO: This is a cache so consider a better implementation.
-        df = r.get(f"{user_id}_data_twitter_{acc_name}")
+        df = redis_conn.get(f"{user_id}_data_twitter_{acc_name}")
         if df is None:
             try:
                 # Get the tweets
@@ -128,14 +128,14 @@ def get_users_tweets(n_clicks, acc_name):
                 save_schema(f"{user_id}_schema_twitter_{acc_name}",
                             types=types, subtypes=subtypes,
                             head=sample.head(),
-                            redisConn=r)
+                            redis_conn=redis_conn)
 
                 # TODO: These are data that can easily be stored in
                 #       an SQL database with columns:
                 #       (user_id, acc_name, tweet, ...)
                 # Save the data, but expire the retrieved tweets
                 # cache in one hour.
-                r.set(f"{user_id}_data_twitter_{acc_name}",
+                redis_conn.set(f"{user_id}_data_twitter_{acc_name}",
                       dill.dumps(df), ex=3600)
 
             except twitter.error.TwitterError as e:
@@ -167,7 +167,7 @@ def get_users_ganalytics(n_clicks, metrics):
         # TODO: Why have this requester here if below you do your
         #       own request?!
         # Get the API handle
-        requester = r.get(f"{user_id}_apihandle_ganalytics")
+        requester = redis_conn.get(f"{user_id}_apihandle_ganalytics")
         if requester is None:
             raise ValueError("No requester!! Not connected?")
 
@@ -189,7 +189,7 @@ def get_users_ganalytics(n_clicks, metrics):
             #       REST API, but using the same database for 2 servers
             #       is an anti-pattern for micro-services architectures.
             # TODO 2: Maybe that isn't so bad, I guess?
-            r.set(f"{user_id}_data_ganalytics_{metric}",
+            redis_conn.set(f"{user_id}_data_ganalytics_{metric}",
                   dill.dumps(data), ex=3600)
 
         return [

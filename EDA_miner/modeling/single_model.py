@@ -7,10 +7,11 @@ Functions:
     - single_model_options: Generate the layout of the dashboard.
 
 Dash callbacks:
-    - render_choices: Create a menu of dcc components for the user \
-                      to choose fitting options.
-    - fit_model: Take user choices and, if all are present, fit \
-                 the appropriate model.
+    - render_choices: Create a menu for fitting options, depending of \
+                      the problem type.
+    - fit_model: Take user choices and, if all are present, fit the \
+                 appropriate model.
+    - render_report: Get the results (graph and text metrics) and show them.
 
 Notes to others:
     Feel free to experiment as much as you like here, although you \
@@ -22,7 +23,8 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .server import app, r
+from .server import app, redis_conn
+from .models.graph_structures import ml_options, node_options
 import layouts
 from utils import create_dropdown, get_data_schema
 from visualization.graphs.graphs2d import scatterplot
@@ -32,29 +34,19 @@ import numpy as np
 import pandas as pd
 import dill
 
-from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.svm import SVR
-from sklearn.tree import DecisionTreeRegressor
-from xgboost import XGBClassifier
-from sklearn.cluster import KMeans, DBSCAN
-from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import confusion_matrix
 
 
-# TODO: this needs to be replaced by the one in Model_Builder
-mapping = {
-    "logr": LogisticRegression,
-    "linr": LinearRegression,
-    "xgb": XGBClassifier,
-    "dtr": DecisionTreeRegressor,
-    "svr": SVR,
-    "kmc": KMeans,
-    "dbscan": DBSCAN,
-    "stdsc": StandardScaler,
-}
-
-
 def single_model_options(options):
+    """
+    Generate the layout of the dashboard.
+
+    Args:
+        options (list(dict)): Available datasets as options for `dcc.Dropdown`.
+
+    Returns:
+        A Dash element or list of elements.
+    """
 
     return html.Div([
 
@@ -77,16 +69,19 @@ def single_model_options(options):
         # The right side with the results
         html.Div(id="training_results_div", children=[
 
+            # Choose type of metric to display
             dcc.Tabs(id="results_tabs", value='metrics', children=[
                 dcc.Tab(label='Metrics', value='metrics'),
                 dcc.Tab(label='Visualizations', value='visualizations'),
             ]),
 
+            # Hidden divs for the intermediate results
             html.Div(id="hidden_results_metrics",
                      style={"display": "none"}),
             html.Div(id="hidden_results_visualizations",
                      style={"display": "none"}),
 
+            # The fitting results (target of the tab menu)
             html.Div(id="fitting_report")
 
         ], className="col-sm-9"),
@@ -99,16 +94,17 @@ def single_model_options(options):
                Input("hidden_results_visualizations", "children")])
 def render_report(selected_tab, results_metrics, results_visualizations):
     """
-    This is done in two steps instead of one because dbc.Tabs does not \
-    size the dcc.Graph correctly. This is
+    Get the results (graph and text metrics) and show them. This is \
+    done in two steps instead of one because dbc.Tabs does not size \
+    the `dcc.Graph` correctly.
 
     Args:
-        selected_tab:
-        results_metrics:
-        results_visualizations:
+        selected_tab (str): The type of report metrics to show.
+        results_metrics (Dash elements): The elements showing text metrics.
+        results_visualizations (Dash elements): The elements showing graphs.
 
     Returns:
-
+        A Dash element or list of elements.
     """
 
     if results_metrics is None and results_visualizations is None:
@@ -126,12 +122,23 @@ def render_report(selected_tab, results_metrics, results_visualizations):
               [Input("problem_type", "value"),
                Input("dataset_choice", "value")])
 def render_choices(problem_type, dataset_choice):
+    """
+    Create a menu for fitting options, depending of the problem type. It \
+    returns dropdowns with algorithm choices.
+
+    Args:
+        problem_type (str): One of: regression, classification, clustering.
+        dataset_choice (str): Name of the dataset.
+
+    Returns:
+        A Dash element or list of elements.
+    """
 
     if problem_type is None or dataset_choice is None:
         raise PreventUpdate()
 
     # Load the schema for the dataset
-    df_schema = get_data_schema(dataset_choice, r)["types"]
+    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
 
     # From the schema take the dataset's column names
     var_options = [
@@ -139,31 +146,21 @@ def render_choices(problem_type, dataset_choice):
         for col in df_schema.keys()
     ]
 
-    if problem_type == "regression":
+    disabled_y = False
+    algo_options = None
+
+    # Depending on the problem type, show the available algorithms
+    if problem_type in ["regression", "classification", "clustering"]:
         disabled_y = False
         algo_options = [
-            {'label': 'Linear Regression', 'value': 'linr'},
-            {'label': 'SVM Regression', 'value': 'svr'},
-            {'label': 'Decision Tree Regression', 'value': 'dtr'}
+            {'label': estimator["label"], 'value': estimator["node_type"]}
+            for estimator in ml_options
+            if (estimator["parent"] == "models" and
+                estimator["problem"] == problem_type)
         ]
 
-    elif problem_type == "classification":
-        disabled_y = False
-        algo_options = [
-            {'label': 'Logistic Regression', 'value': 'logr'},
-            {'label': 'XGBoost', 'value': 'xgb'},
-        ]
-
-    elif problem_type == "clustering":
-        disabled_y = True
-        algo_options = [
-            {'label': 'DBSCAN', 'value': 'dbscan'},
-            {'label': 'K-Means Clustering', 'value': 'kmc'},
-        ]
-
-    else:
-        disabled_y = True
-        algo_options = None
+        if problem_type == "clustering":
+            disabled_y = True
 
     return html.Div([
         html.Div(create_dropdown("Choose algorithm type",
@@ -199,31 +196,32 @@ def fit_model(xvars, yvars, algo_choice, dataset_choice, problem_type):
         xvars (list(str)): predictor variables.
         yvars (str): target variable.
         algo_choice (str): The choice of algorithm type.
-        dataset_choice: Name of dataset.
+        dataset_choice (str): Name of the dataset.
+        problem_type (str): The type of learning problem.
 
     Returns:
         list, dict: Dash element(s) with the results of model fitting,
                     and parameters for plotting a graph.
     """
 
-    df = dill.loads(r.get(dataset_choice))
+    df = dill.loads(redis_conn.get(dataset_choice))
 
-    ## Make sure all variables have a value before fitting
+    # Make sure all variables have a value before fitting
     if any(x is None for x in [xvars, yvars, df, dataset_choice,
                                algo_choice]):
         raise PreventUpdate()
 
-    # We have the dictionary that maps keys to models so use that
-    model = mapping[algo_choice]()
+    # The inverse mapping of ml_options, use it to get the sklearn model
+    model = node_options[algo_choice]["func"]()
 
     # TODO: This probably needs a better/cleaner implementation and/or
     #       might need to be used in other parts as well.
     y = pd.factorize(df[yvars])
     model.fit(df[xvars], y[0])
 
-
     predictions = model.predict(df[xvars])
     score = model.score(df[xvars], y[0])
+
     metrics = []
     if problem_type == "regression":
         metrics.append(html.H4(f"Mean Squared Error: {score:.3f}"))

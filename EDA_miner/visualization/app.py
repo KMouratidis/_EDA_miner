@@ -5,6 +5,7 @@ This module takes care of the menu and choices provided when the \
 Dash callbacks:
     - tab_subpages: Given the low-level tab choice, render the \
                     appropriate view.
+    - render_sidemenu: Render the menu in the side-navbar.
 
 Notes to others:
     You should probably not write code here, unless you are defining \
@@ -17,14 +18,12 @@ from dash.dependencies import Input, Output
 import dash_core_components as dcc
 import dash_html_components as html
 
-
-from .server import app, r
+from .server import app, redis_conn
 from .Exploration import Exploration_Options
 from .Exploration3D import Exploration3D_Options
 from .Networks import Network_Options
 from .Maps import Map_Options
 from .KPIs import KPI_Options
-from .PDF_report import PDF_report_options
 from .TextVisualizations import TextViz_Options
 from .DashboardMaker import Dashboard_Options
 from utils import interactive_menu, get_dataset_options
@@ -34,7 +33,7 @@ from flask_login import login_required
 
 app.layout = html.Div(children=[
 
-    *interactive_menu(outputElem="sidenav2_contents"),
+    *interactive_menu(output_elem_id="sidenav2_contents"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value='exploration', children=[
@@ -50,8 +49,6 @@ app.layout = html.Div(children=[
                     id="networks"),
             dcc.Tab(label='Text visualizations', value='textviz',
                     id="textviz"),
-            dcc.Tab(label='PDF report', value='pdf_report',
-                    id="pdf_report"),
             dcc.Tab(label='Dashboard Maker', value='dashboard',
                     id="dashboard"),
         ]),
@@ -67,6 +64,16 @@ app.layout = html.Div(children=[
 @app.callback(Output("sidenav2_contents", "children"),
               [Input('level2_tabs', 'value')])
 def render_sidemenu(tab):
+    """
+    Render the menu in the side-navbar.
+
+    Args:
+        tab (str): The tab the user is currently on.
+
+    Returns:
+        A Dash element or list of elements.
+    """
+
     return html.H4(tab)
 
 
@@ -78,18 +85,13 @@ def tab_subpages(tab):
     Given the low-level tab choice, render the appropriate view.
 
     Args:
-        tab (str): the low-level tab.
+        tab (str): The tab the user is currently on.
 
     Returns:
-        A list of HTML-dash components, usually within a div.
+        A Dash element or list of elements.
     """
 
-    # TODO: This check for data existence might be slow.
-    #       It would be good to test/review and improve it.
-    #       ** Update: Removed the `results` from downstream
-    #       view since it wasn't being used. Consider just
-    #       reworking `get_available_choices`.
-    options = get_dataset_options(r)
+    options = get_dataset_options(redis_conn)
 
     # each view should handle on its own how changing
     # the dataset is handled
@@ -110,9 +112,6 @@ def tab_subpages(tab):
 
     elif tab == "textviz":
         return TextViz_Options()
-
-    elif tab == "pdf_report":
-        return PDF_report_options()
 
     elif tab == "dashboard":
         return Dashboard_Options

@@ -1,26 +1,39 @@
+"""
+This module collects the forms of the site that need at least some degree \
+of serious implementation (e.g. for security concerns), like the logins. \
+Even if you can, don't try to create forms for Dash forms; unless you are \
+also willing to teach us :)
+"""
+
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, validators
 from wtforms.fields.html5 import EmailField
 
 
-# TODO: Correct forms
+# TODO: Correct / improve forms
 
 class LoginForm(FlaskForm):
-    username = StringField("Username", validators=[validators.DataRequired()])
+    """
+    Login form for the main flask app.
+    """
 
+    username = StringField("Username", validators=[validators.DataRequired()])
     password = PasswordField("Password", validators=[validators.DataRequired()])
 
     submit = SubmitField('Sign In')
 
 
 class RegisterForm(FlaskForm):
-    username = StringField("Username", validators=[validators.DataRequired()])
+    """
+    Register form for the main flask app. Currently not used. May only be \
+    used for creating an admin panel.
+    """
 
+    username = StringField("Username", validators=[validators.DataRequired()])
     email = EmailField("Email", validators=[validators.Email(),
                                             validators.DataRequired()])
 
     password = PasswordField("Password", validators=[validators.DataRequired()])
-
     confirm_password = PasswordField("Confirm password",
                                      validators=[validators.DataRequired()])
 

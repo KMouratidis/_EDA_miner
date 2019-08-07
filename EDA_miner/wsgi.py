@@ -1,7 +1,13 @@
 """
 This is the main application from which to run EDA Miner. Use a command \
-like `gunicorn --reload wsgi:application`. It is also here where you can \
-add new apps.
+like `gunicorn wsgi:application`. It is also here where you can add new apps.
+
+Notes to others:
+    * The login manager is defined here because otherwise it caused a \
+    circular dependency error.
+    * To add a new app follow the instructions below (steps 0 - 4). If the \
+    app doesn't need login then skip steps 1-3. Also skip the 0th step if \
+    it is not a Dash app.
 """
 
 from flask_app import flask_app

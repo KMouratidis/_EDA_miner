@@ -44,7 +44,6 @@ import base64
 import json
 import io
 import redis
-import pickle
 import os
 import tempfile
 
@@ -66,7 +65,7 @@ def cleanup(redis_conn):
     redis_data = {k.decode(): redis_conn.get(k)
                   for k in redis_conn.keys('*')}
     with open("redisData.pkl", "wb") as f:
-        pickle.dump(redis_data, f)
+        dill.dump(redis_data, f)
 
     print("Cleaning up...")
     redis_conn.flushdb()
@@ -156,23 +155,6 @@ def create_table(df, table_id="table", columns=None):
     })
 
 
-def encode_image(image_path):
-    """
-    Read and base64-encode an image for the dash app.
-
-    Args:
-        image_path (str): absolute path or relative to the \
-                          top-level directory.
-
-    Returns:
-        A str to be used for the src attribute of an img element.
-    """
-
-    return 'data:image/png;base64,{}'.format(base64.b64encode(
-        open(image_path, 'rb').read()).decode())
-
-
-# TODO: This might need to get moved to a higher module
 def get_dataset_options(redis_conn):
     """
     Get datasets available to user as options for `dcc.Dropdown`.
@@ -211,7 +193,7 @@ def get_dataset_options(redis_conn):
     return available_datasets
 
 
-def get_data_schema(dataset_key, redisConn):
+def get_data_schema(dataset_key, redis_conn):
     """
     Get a dict with the specified data's schema. The schema contains \
     three keys: types (int, float, ...), subtypes (binary, email, ...), \
@@ -220,12 +202,12 @@ def get_data_schema(dataset_key, redisConn):
     Args:
         dataset_key (str): the key used by the Redis server \
                            to store the data.
-        redisConn (`redis.Redis`): Connection to a Redis database.
+        redis_conn (`redis.Redis`): Connection to a Redis database.
     """
 
     schema_key = dataset_key.replace("_data_", "_schema_")
 
-    schema = redisConn.get(schema_key)
+    schema = redis_conn.get(schema_key)
     if schema is not None:
         schema = dill.loads(schema)
 
@@ -251,12 +233,12 @@ def hard_cast_to_float(x):
     return ret
 
 
-def interactive_menu(outputElem):
+def interactive_menu(output_elem_id):
     """
     Create the necessary elements for the sidemenus to become interactive.
 
     Args:
-        outputElem (str): The id for the div with the contents \
+        output_elem_id (str): The id for the div with the contents \
                           of the sidemenu.
 
     Returns:
@@ -272,7 +254,7 @@ def interactive_menu(outputElem):
                    id="closebtn2"),
 
             # Contents of the sidebar
-            html.Div(id=outputElem),
+            html.Div(id=output_elem_id),
         ]),
 
         # Open button for the sidebar
@@ -299,7 +281,7 @@ def interactive_menu(outputElem):
     ]
 
 
-def save_schema(key, types, subtypes, head, redisConn):
+def save_schema(key, types, subtypes, head, redis_conn):
     """
     Save the schema including a preview for the data.
 
@@ -322,7 +304,7 @@ def save_schema(key, types, subtypes, head, redisConn):
     if len(head) > 5:
         head = head[:5]
 
-    ret = redisConn.set(key, dill.dumps({
+    ret = redis_conn.set(key, dill.dumps({
         "types": types,
         "subtypes": subtypes,
         "head": head
@@ -331,9 +313,8 @@ def save_schema(key, types, subtypes, head, redisConn):
     return ret
 
 
-# TODO: this function needs to be reviewed because
-#       it doesn't work correctly on error (i.e. returns a Div).
-def parse_contents(contents, filename, date, user_id, redisConn):
+# TODO: better user feedback on error.
+def parse_contents(contents, filename, date, user_id, redis_conn):
     """
     Decode uploaded files and store them in Redis.
 
@@ -342,7 +323,7 @@ def parse_contents(contents, filename, date, user_id, redisConn):
         filename (str): Name of uploaded file.
         date (str): (modification?) date of the file.
         user_id (str): The user for whom to fetch data.
-        redisConn (`redis.Redis`): The connection to the desired database.
+        redis_conn (`redis.Redis`): The connection to the desired database.
 
     Further details:
         After decoding the uploaded file, handle any remaining \
@@ -357,16 +338,12 @@ def parse_contents(contents, filename, date, user_id, redisConn):
 
     try:
         if extension == ".csv":
-            # Assume that the user uploaded a CSV file
-            df = pd.read_csv(
-                io.StringIO(decoded.decode('utf-8')))
+            df = pd.read_csv(io.StringIO(decoded.decode('utf-8')))
 
         elif ".xls" in extension:
-            # Assume that the user uploaded an excel file
             df = pd.read_excel(io.BytesIO(decoded))
 
         elif extension == ".json":
-            # Assume that the user uploaded a json file
             try:
                 df = pd.DataFrame.from_dict(json.loads(decoded.decode('utf-8')))
             except ValueError:
@@ -392,7 +369,7 @@ def parse_contents(contents, filename, date, user_id, redisConn):
     # Store to redis.
     # IMPORTANT: Follow this key naming schema:
     # {user_id}_{data|apihandle|schema}_{source}_{name}
-    redisConn.set(f"{user_id}_data_userdata_{name}", pickle.dumps(df))
+    redis_conn.set(f"{user_id}_data_userdata_{name}", dill.dumps(df))
 
     # Take a sample and infer the schema from that
     sample = df.sample(n=50, replace=True).dropna()
@@ -402,7 +379,7 @@ def parse_contents(contents, filename, date, user_id, redisConn):
     save_schema(key=f"{user_id}_schema_userdata_{name}",
                 types=types, subtypes=subtypes,
                 head=sample.head(),
-                redisConn=redisConn)
+                redis_conn=redis_conn)
 
     return html.Div([
         "Data uploaded successfully."
@@ -417,22 +394,23 @@ def redis_startup():
         `redis.Redis`: a connection to a Redis server.
 
     Further details:
-        Connects to a Redis server on its default port (6379) and \
-        is also responsible for any other startup operations needed.
+        Connects to a Redis server on its default port (6379) and is \
+        also responsible for any other startup operations needed such \
+        as reading the data from the previous use.
     """
 
     redis_conn = redis.Redis(host="localhost", port=6379, db=0)
-    ################## Private start ##################
+
+    # Read the pickle with the data from the previous usage.
     if os.path.exists("redisData.pkl"):
         with open("redisData.pkl", "rb") as f:
-            redis_data = pickle.load(f)
+            redis_data = dill.load(f)
 
         # The pickle is a dictionary with key-value pairs taken
         # out of Redis, some of those are api handles (connection
         # objects from python libraries)
         for k, v in redis_data.items():
             redis_conn.set(k, v)
-    ################## Private end ##################
 
     # Load some example data for all users
     grandparent_dir = os.path.dirname(os.path.dirname(__file__))
@@ -452,7 +430,7 @@ def redis_startup():
             save_schema(key=f"example_schema_{name}",
                         types=types, subtypes=subtypes,
                         head=sample.head(),
-                        redisConn=redis_conn)
+                        redis_conn=redis_conn)
 
     return redis_conn
 

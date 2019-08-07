@@ -78,7 +78,7 @@ for folder, folders, files in os.walk("../EDA_miner/"):
 
 app.layout = html.Div([
 
-    *interactive_menu(outputElem="sidenav2_contents"),
+    *interactive_menu(output_elem_id="sidenav2_contents"),
 
     # represents the URL bar, doesn't render anything
     dcc.Location(id='url', refresh=False),

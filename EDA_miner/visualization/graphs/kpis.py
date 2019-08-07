@@ -3,8 +3,8 @@ This module collects functions and utilities for KPI visualization \
 but may also be used to add other options and core implementation logic.
 
 Functions:
-    - baseline_graph: Creates a baseline graph: a lineplot for the \
-                        timeseries and its baseline, and a barchart.
+    - baseline_graph: Create a baseline graph: a lineplot for the \
+                      timeseries and its baseline, and a barchart.
     - baseline: Calculate the baseline for a time series.
 
 Notes to others:
@@ -79,6 +79,7 @@ def _als_baseline(values, lam=10, p=0.002, niter=10):
 def baseline(values, min_max="min", deg=7, ema_window=7, roll_window=7,
              max_it=200, tol=1e-4):
     """
+    Calculate the baseline for a time series.
 
     Args:
         values (iterable(int)):
@@ -118,7 +119,7 @@ def baseline(values, min_max="min", deg=7, ema_window=7, roll_window=7,
 
 def baseline_graph(df, xvars, yvars, secondary_yvars):
     """
-    Creates a baseline graph: a lineplot for the timeseries and \
+    Create a baseline graph: a lineplot for the timeseries and \
     its baseline, and a barchart.
 
     Args:

@@ -29,12 +29,11 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .server import app, r
+from .server import app, redis_conn
 import layouts
-from utils import create_dropdown
+from utils import create_dropdown, get_data_schema
 from .graphs import graphs3d
 
-from flask_login import current_user
 import dill
 
 
@@ -67,13 +66,6 @@ def Exploration3D_Options(options):
                          className="vertical_dropdowns")
                 for dim in ["x", "y", "z"]]),
 
-            # Export graph config
-            html.Div([
-                html.Br(),
-                html.Button("Export graph config 1", id="export_graph1"),
-                html.Button("Export graph config 2", id="export_graph2"),
-            ], className="vertical_dropdowns"),
-
         ], className="col-sm-4"),
 
         # The graph itself
@@ -89,25 +81,23 @@ def Exploration3D_Options(options):
               [Input("dataset_choice_3d", "value")])
 def render_variable_choices_3d(dataset_choice):
     """
-    Create a menu of dcc components for the user to choose
-    plotting options.
+    Update menu of dcc components for the user to choose plotting options.
 
     Args:
-        dataset_choice (str): Name of dataset.
-        user_id (str): Session/user id.
+        dataset_choice (str): Name of the dataset.
 
     Notes on implementation:
         Currently only one type of 3D graph is supported, but more
         should be added later on.
     """
 
-    df = dill.loads(r.get(dataset_choice))
+    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
 
     # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df, dataset_choice]):
-        return [[], [], []]
+    if any(x is None for x in [df_schema, dataset_choice]):
+        return [] * 3
 
-    options = [{'label': col[:35], 'value': col} for col in df.columns]
+    options = [{'label': col[:35], 'value': col} for col in df_schema]
 
     return [options, options, options]
 
@@ -135,9 +125,7 @@ def plot_graph_3d(xvars, yvars, zvars, dataset_choice_3d):
     if any(x is None for x in [xvars, yvars, zvars]):
         raise PreventUpdate()
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice_3d, user_id)
+    df = dill.loads(redis_conn.get(dataset_choice_3d))
 
     traces = graphs3d.scatterplot3d(df[xvars], df[yvars], df[zvars])
 

@@ -3,8 +3,9 @@ import dash_core_components as dcc
 import dash_html_components as html
 import dash_table
 
-from .server import app, r
+from .server import app, redis_conn
 from .view import get_dataset_options
+from utils import get_data_schema
 
 import dill
 
@@ -16,7 +17,7 @@ import dill
 
 def Schema_Options():
 
-    options = get_dataset_options(r)
+    options = get_dataset_options(redis_conn)
 
     available_choices = html.Div(dcc.Dropdown(options=options,
                                               id="dataset_choice"),
@@ -134,7 +135,7 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
         subtypes[col_name] = dropdown_value
 
     schema_key = dataset_choice.replace("_data_", "_schema_")
-    r.set(schema_key, dill.dumps({
+    redis_conn.set(schema_key, dill.dumps({
         "types": types,
         "subtypes": subtypes
     }))
@@ -150,17 +151,15 @@ def show_schema(dataset_choice):
         return [html.H4("Nothing selected.")]
 
     else:
-        df = dill.loads(r.get(dataset_choice))
+        df = dill.loads(redis_conn.get(dataset_choice))
 
     if df is None:
         return [html.H4("Nothing to display")]
 
-    schema_key = dataset_choice.replace("_data_", "_schema_")
-    schema = r.get(schema_key)
+    schema = get_data_schema(dataset_choice, redis_conn)
     if schema is None:
         raise Exception("No schama for file")
     else:
-        schema = dill.loads(schema)
         types, subtypes = schema["types"], schema["subtypes"]
 
     return [

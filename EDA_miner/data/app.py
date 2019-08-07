@@ -16,7 +16,7 @@ from flask_login import login_required
 
 app.layout = html.Div(children=[
 
-    *interactive_menu(outputElem="sidenav2_contents"),
+    *interactive_menu(output_elem_id="sidenav2_contents"),
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value='upload_data', children=[
@@ -53,7 +53,7 @@ def tab_subpages(tab):
     Given the low-level tab choice, render the appropriate view.
 
     Args:
-        tab (str): the low-level tab.
+        tab (str): The tab the user is currently on.
 
     Returns:
         A list of HTML-dash components, usually within a div.

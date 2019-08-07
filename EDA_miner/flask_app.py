@@ -7,7 +7,7 @@ from flask_login import login_user, logout_user, current_user, login_required
 from werkzeug.security import check_password_hash
 
 from models import User
-from forms import LoginForm, RegisterForm
+from forms import LoginForm
 
 
 flask_app = Flask(__name__)

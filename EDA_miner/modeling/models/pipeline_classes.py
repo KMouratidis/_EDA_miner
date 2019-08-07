@@ -11,10 +11,9 @@ Notes to others:
     remember to modify `ml_options` in `graph_structures.py`.
 """
 
-from ..server import r
+from ..server import redis_conn
 
 import dill
-import pickle
 import sympy
 import numpy as np
 from textblob import TextBlob
@@ -111,7 +110,7 @@ class TwitterAPI(GenericInput):
         elif dataset == "*":
             raise NotImplementedError()
         else:
-            self.dataset = pickle.loads(r.get(dataset))
+            self.dataset = dill.loads(redis_conn.get(dataset))
 
     def fit(self, X, y=None):
         return self
@@ -124,17 +123,6 @@ class TwitterAPI(GenericInput):
 
 # TODO: Actually implement this.
 class DataCleaner(BaseEstimator, TransformerMixin):
-    modifiable_params = {}
-
-    def fit(self, X, y=None):
-        return self
-
-    def transform(self, X):
-        return X
-
-
-# TODO: Actually implement this, OR delete.
-class DataImputer(BaseEstimator, TransformerMixin):
     modifiable_params = {}
 
     def fit(self, X, y=None):
@@ -177,7 +165,7 @@ class FeatureMaker(BaseEstimator, TransformerMixin):
 
     def __init__(self, func_name="", cols=None, dataset_choice=None,
                  user_id=None):
-        self.query = r.get(func_name)
+        self.query = redis_conn.get(func_name)
         self.cols = cols
         self.func = lambda x: x
         self.dataset_choice = dataset_choice
@@ -207,7 +195,7 @@ class FeatureMaker(BaseEstimator, TransformerMixin):
                 #       the whole dataset from Redis. Can probably be fixed
                 #       if edge params are implemented.
                 # Overwrite X with the original DataFrame
-                X = dill.loads(r.get(self.dataset_choice))
+                X = dill.loads(redis_conn.get(self.dataset_choice))
                 cols = [X[col] for col in self.cols]
 
             except IndexError as e:

@@ -4,19 +4,21 @@ for the 2D dashboard.
 
 Global Variables:
     - Sidebar: To be used for creating side-menus.
-    - Graphs_Export: Two buttons to export graphs (later used for \
-                     PDF report generation).
 
 Functions:
     - Exploration_Options: Generate the layout of the dashboard.
+    - make_trace: Create a plotly trace (plot element).
+    - make_trace_menu: Helper function to create modals and trace menus.
 
 Dash callbacks:
-    - render_variable_choices_2d: Create a menu of dcc components for \
-                                  the user to choose  plotting options.
-    - plot_graph_2d: Plot the graph according to user choices.
+    - plot: Plot the graph according to user choices.
+    - render_variable_choices: Update menu of dcc components for the user \
+                               to choose plotting options.
+    - toggle_modal: Open/close the modal for choosing a graph type, per trace.
+    - update_graph_choice: Update the value (plot choice) of the respective \
+                           button and its label.
+    - dummy_add_trace: Show ("add") or hide ("remove") traces windows.
     - toggle_modal: Notify when a graph is exported.
-    - export_graph_callback: Export a graph (to a hidden div). One for \
-                             every hidden graph.
 
 Notes to others:
     You should only write code here with caution. You can use this \
@@ -26,59 +28,74 @@ Notes to others:
 """
 
 import dash
+from dash.exceptions import PreventUpdate
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
 import dash_bootstrap_components as dbc
 
-from .server import app, r
-import layouts
-from utils import create_dropdown, encode_image, get_data_schema
-from .graphs import graphs2d
+from .server import app, redis_conn
+from utils import create_dropdown, get_data_schema
+from .graphs.graphs2d import graph2d_configs
+from .graphs.utils import create_button
 
 import dill
-import plotly.graph_objs as go
-from flask_login import current_user
 
 
 Sidebar = []
 
-# value, label
-available_graphs = {
-    "line_chart": "Line Graph",
-    "scatterplot": "Scatter Plot",
-    "histogram": "Histogram",
-    "heatmap": "Heatmap",
-    "bubble_chart": "Bubble chart",
-    "pie": "Pie chart",
-    "filledarea": "Filled Area",
-    "errorbar": "Error Bar",
-    "density2d": "2D Density",
-    "pairplot": "Pair-plot (matplotlib)"
-}
+max_traces = 7
 
-buttons = []
-for graph_type in available_graphs.keys():
-    img_name = "static/images/graph_images/" + graph_type + ".png"
 
-    buttons.append(
-        html.Div([
-            html.P(available_graphs[graph_type],
-                   style={"marginBottom": "0",
-                          "textAlign": "center"}),
-            html.Button([
-                html.Img(src=encode_image(img_name),
-                         height=45, width=45)],
-                id=graph_type,
-                style={
-                    "margin": "10px",
-                    "height": "60px",
-                    "width": "70px"
-                })
-        ], style={"display": "inline-block",
-                  "margin": "10px"})
-    )
+def make_trace_menu(n):
+    """
+    Helper function to create modals and trace menus.
+
+    Args:
+        n (int): The number/id of trace menu.
+
+    Notes:
+        Each trace needs a modal with buttons, a menu for choices, \
+        and a callback to update the graph (probably with a "plot" button).
+    """
+
+    buttons = []
+    for graph_type, (label, *_) in graph2d_configs.items():
+        buttons.append(create_button(graph_type, label, n))
+
+    # modal with buttons for graphs
+    modal = html.Div([
+        dbc.Modal([
+            dbc.ModalHeader("Choose a graph type"),
+            dbc.ModalBody([
+                "2D graphs: ",
+
+                html.Div(buttons)
+
+            ]),
+            dbc.ModalFooter(
+                dbc.Button("Close", id=f"close_choose_graph_{n}", className="ml-auto")
+            )
+        ], id=f"modal_choose_graph_{n}")
+    ])
+
+    div = html.Div([
+
+        # Holds the name AND opens a modal for graph selection
+        html.Button("Scatterplot", value="scatterplot",
+                    id=f"graph_choice_{n}", n_clicks=0),
+
+        # Available buttons and choices for plotting
+        html.Div(create_dropdown("X variable", options=[],
+                                 multi=False, id=f"xvars_{n}")),
+
+        html.Div(create_dropdown("Y variable", options=[],
+                                 multi=False, id=f"yvars_{n}")),
+
+        ], style={"display": "none"}, id=f"trace_{n}")
+
+    return modal, div
 
 
 def Exploration_Options(options):
@@ -92,304 +109,271 @@ def Exploration_Options(options):
         A Dash element or list of elements.
     """
 
+    modals, divs = list(zip(*[make_trace_menu(x)
+                              for x in range(max_traces)]))
+
     return html.Div(children=[
 
         html.Div([
+
+            html.Button("Add trace", id="add_trace", n_clicks=0),
+            html.Button("Remove trace", id="remove_trace", n_clicks=0),
+
+            html.Div(modals, id="modals"),
+
             # Choose a dataset
             html.Div(create_dropdown("Available datasets", options,
-                                     multi=False, id="dataset_choice_2d"),
+                                     multi=False, id="dataset_choice"),
                      className="vertical_dropdowns"),
 
-            # Holds the name AND opens a modal for graph selection
-            html.Button("scatterplot", id="graph_choice_exploration", n_clicks=0),
 
-            # modal with buttons for graphs
+            # The variable choices
             html.Div([
-                dbc.Modal([
-                    dbc.ModalHeader("Choose a graph type"),
-                    dbc.ModalBody([
-                        "2D graphs: ",
+                *divs
+            ], id="traces", style={
+                "backgroundColor": "gray",
+                "display": "inline-block",
+                "verticalAlign": "top",
+                "margin": "5px"
+            }),
 
-                        html.Div(buttons)
+            html.Div(id="traces_maker"),
+            # This is here to count the children
+            html.Div(0, id="hidden_div", style={"display": "none"}),
 
-                    ]),
-                    dbc.ModalFooter(
-                        dbc.Button("Close", id="close_choose_graph", className="ml-auto")
-                    )
-                ], id="modal_choose_graph")
-            ]),
-
-            # Available buttons and choices for plotting
-            html.Div(id="variable_choices_2d", children=[
-                html.Div(create_dropdown("X variable", options=[],
-                                         multi=False, id="xvars_2d"),
-                         className="vertical_dropdowns"),
-
-                html.Div(create_dropdown("Y variable", options=[],
-                                         multi=False,
-                                         id="yvars_2d"),
-                         className="vertical_dropdowns"),
-            ]),
         ], className="col-sm-3"),
 
 
         html.Div([
             # The graph itself
-            dcc.Graph(id="graph_2d"),
+            dcc.Graph(id="graph"),
         ], className="col-sm-9"),
     ], className="row")
 
 
-@app.callback(Output("modal_choose_graph", "is_open"),
-              [Input("graph_choice_exploration", "n_clicks"),
-               Input("close_choose_graph", "n_clicks")] + [
-                  Input(graph_type, "n_clicks")
-                  for graph_type in available_graphs.keys()
-              ],
-              [State("modal_choose_graph", "is_open")])
-def toggle_modal(n1, n2, *rest):
-    *rest, is_open = rest
+# For as many traces as are allowed, create their respective callbacks
+for n in range(max_traces):
 
-    if n1 or n2:
-        return not is_open
+    # When the button (or graph buttons) is clicked, open/close the modal
+    @app.callback(Output(f"modal_choose_graph_{n}", "is_open"),
+                  [Input(f"graph_choice_{n}", "n_clicks"),
+                   Input(f"close_choose_graph_{n}", "n_clicks")] + [
+                      Input(graph_type + f"_{n}", "n_clicks")
+                      for graph_type in graph2d_configs.keys()
+                  ],
+                  [State(f"modal_choose_graph_{n}", "is_open")])
+    def toggle_modal(n1, n2, *rest):
+        """
+        Open/close the modal for choosing a graph type, per trace.
 
-    return is_open
+        Args:
+            n1 (int): Number of button clicks, graph selection button.
+            n2 (int): Number of button clicks, close menu button.
+            *rest (list(int)): Number of button clicks, for all graph types \
+                               for all traces.
+
+        Returns:
+            bool: Whether to open or close the modal.
+        """
+
+        *rest, is_open = rest
+
+        if n1 or n2:
+            return not is_open
+
+        return is_open
 
 
-# Every time a diagram button is clicked, update the
-# button children (text)
-@app.callback(Output("graph_choice_exploration", "children"),
-              [Input(graph_type, "n_clicks")
-               for graph_type in available_graphs.keys()])
-def render_plot(*inputs):
+    @app.callback([Output(f"graph_choice_{n}", "children"),
+                   Output(f"graph_choice_{n}", "value")],
+                  [Input(graph_type + f"_{n}", "n_clicks")
+                   for graph_type in graph2d_configs.keys()])
+    def update_graph_choice(*inputs):
+        """
+        Update the value (plot choice) of the respective button and its label.
+
+        Args:
+            *inputs: The different plots (icons) for all shown/hidden traces \
+                     for every graph type (total: max_traces * graph_types).
+
+        Returns:
+            list(str): The label and value of the various buttons, per \
+                       trace menu.
+        """
+
+        if all(x is None for x in inputs):
+            raise PreventUpdate()
+
+        triggered = dash.callback_context.triggered[0]["prop_id"]
+        triggered_id = triggered.split(".")[0]
+
+        # [:-2] to discard n
+        return graph2d_configs[triggered_id[:-2]][0], triggered_id[:-2]
+
+
+    @app.callback([Output(f"xvars_{n}", "options"),
+                   Output(f"yvars_{n}", "options")],
+                  [Input("dataset_choice", "value")])
+    def render_variable_choices(dataset_choice):
+        """
+        Update menu of dcc components for the user to choose plotting options.
+
+        Args:
+            dataset_choice (str): Name of the dataset.
+
+        Returns:
+            list(list(dict)): Variable options passed to `dcc.Dropdown`.
+        """
+
+        if dataset_choice is None:
+            raise PreventUpdate()
+
+        df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
+        options = [
+            {'label': col[:35], 'value': col}
+            for col in df_schema.keys()
+        ]
+
+        return [options, options]
+
+
+@app.callback([Output(f"trace_{n}", "style")
+               for n in range(max_traces)] + [
+                Output("hidden_div", "children")],
+              [Input("add_trace", "n_clicks"),
+               Input("remove_trace", "n_clicks")],
+              [State("hidden_div", "children")])
+def dummy_add_trace(add_trace, remove_trace, n_children):
+    """
+    Show ("add") or hide ("remove") traces windows.
+
+    Args:
+        add_trace (int): Number of button clicks.
+        remove_trace (int): Number of button clicks.
+        n_children (int): Number of traces currently showing.
+
+    Returns:
+        list(dict): The styles (i.e. shown/hidden) of the trace menus.
+    """
+
     triggered = dash.callback_context.triggered[0]["prop_id"]
     triggered_id = triggered.split(".")[0]
 
-    return triggered_id
+    if triggered_id == "remove_trace":
+        # "Close" the last one
+        n_children -= 2
+
+    if add_trace > 0:
+        styles = []
+        for _ in range(n_children + 1):
+            styles.append({
+                "display": "inline-block",
+                "backgroundColor": "lightgray",
+                "padding": "10px",
+                "verticalAlign": "top",
+                "margin": "20px"
+            })
+
+        for _ in range(n_children + 1, max_traces):
+            styles.append({"display": "none"})
+
+        if len(styles) > max_traces:
+            print("Reached the limit!")
+            raise PreventUpdate()
+
+        return [*styles, n_children + 1]
+
+    else:
+        raise PreventUpdate()
 
 
-
-# Export graph config
-Graphs_Export = [
-    # Fancy bootstrap card containing buttons
-    dbc.Card([
-        dbc.CardHeader("Export graphs"),
-        dbc.CardBody([
-            dbc.Button("Export graph config 1", id="export_graph1",
-                       color="dark", n_clicks_timestamp=0),
-            dbc.Button("Export graph config 2", id="export_graph2",
-                       color="dark", n_clicks_timestamp=0),
-        ]),
-    ], className="export_graphs_card"),
-
-    # When a graph is exported, notify the user
-    dbc.Modal([
-        dbc.ModalHeader("Graph exports:"),
-        dbc.ModalBody("Nothing exported yet", id="modal_export_text"),
-        dbc.ModalFooter(
-            dbc.Button("Close", id="close_export_graph", className="ml-auto")
-        )
-    ], id="modal_export_graph"),
-]
-
-
-
-@app.callback([Output("xvars_2d", "options"),
-               Output("yvars_2d", "options"),
-               Output("yvars_2d", "multi"),
-               Output("yvars_2d", "disabled")],
-              [Input("dataset_choice_2d", "value"),
-               Input("graph_choice_exploration", "children")])
-def render_variable_choices_2d(dataset_choice, graph_choice_exploration):
-    """
-    Create a menu of dcc components for the user to choose \
-    plotting options.
-
-    Args:
-        dataset_choice (str): Name of dataset.
-        graph_choice_exploration (str): The choice of graph type.
-
-    Returns:
-        [list(dict), list(dict), bool]: Key-value pairs to be input \
-                                        as `dcc.Dropdown` options and \
-                                        a boolean to indicate whether \
-                                        the graph needs a y-variable.
-
-    Notes on implementation:
-        These options should also take into account the datasets.
-    """
-
-    # Make sure all variables have a value before returning choices
-    if any(x is None for x in [dataset_choice, graph_choice_exploration]):
-        return [[], [], False, True]
-
-    df_schema = get_data_schema(dataset_choice, r)["types"]
-    options = [
-        {'label': col[:35], 'value': col}
-        for col in df_schema.keys()
-    ]
-
-    needs_yvar, allows_multi = graphs2d.graph_configs[graph_choice_exploration]
-
-    return [options, options if needs_yvar else [], allows_multi, not needs_yvar]
-
-
-@app.callback(
-    Output("graph_2d", "figure"),
-    [Input("xvars_2d", "value"),
-     Input("yvars_2d", "value"),
-     Input("graph_choice_exploration", "children")],
-    [State("dataset_choice_2d", "value")])
-def plot_graph_2d(xvars, yvars, graph_choice_exploration,
-                  dataset_choice):
+@app.callback(Output("graph", "figure"),
+              [Input("hidden_div", "children")]+[
+               Input(f"graph_choice_{n}", "value")
+               for n in range(max_traces)]+[
+                  Input(f"xvars_{n}", "value")
+                  for n in range(max_traces)]+[
+                  Input(f"yvars_{n}", "value")
+                  for n in range(max_traces)],
+              [State("dataset_choice", "value")])
+def plot(*params):
     """
     Plot the graph according to user choices.
 
     Args:
-        xvars (str): `x-axis` of the graph.
-        yvars (str or list(str)): `y-axis`, can be multiple depending \
-                                  on graph type.
-        graph_choice_exploration (str): The choice of graph type.
-        dataset_choice (str): Name of dataset.
+        *params (list): Number of traces, the choices of graph types, the \
+                        choices of x variables, the choices of y variables, \
+                        and the dataset choice.
 
     Returns:
-        [dict, bool]: A dictionary holding a plotly figure including \
-                      layout and a boolean to indicate whether a Y \
-                      variable is needed.
+        dict: The figure to be plotted.
     """
 
-    # Make sure all variables have a value before moving further
-    test_conditions = [xvars, dataset_choice, graph_choice_exploration]
-    if any(x is None for x in test_conditions):
-        return {}
+    *params, dataset_choice = params
 
-    df = dill.loads(r.get(dataset_choice))
-    needs_yvar, allows_multi = graphs2d.graph_configs[graph_choice_exploration]
+    n_children, graph_choices, xvars, yvars = (
+        params[0],
+        params[1:max_traces+1],
+        params[max_traces+1:2*max_traces+1],
+        params[2*max_traces+1:]
+    )
 
-    # Also, if we needs_yvar and they are empty, return.
-    if needs_yvar and yvars is None:
-        return {}
+    if dataset_choice is None:
+        raise PreventUpdate()
 
-    # Fix bugs occurring due to Dash not ordering callbacks
-    if not allows_multi and isinstance(yvars, list):
-        yvars = yvars[0]
-    elif allows_multi and isinstance(yvars, str):
-        yvars = [yvars]
+    # Get the dataset here and pass it to the make_trace
+    df = dill.loads(redis_conn.get(dataset_choice))
 
-    # Graph choices
-    if graph_choice_exploration == 'line_chart':
-        traces = [graphs2d.line_chart(df[xvars], df[yvar], name=yvar)
-                  for yvar in yvars]
+    traces = []
+    # This will iterate only for as many n_children
+    for i, graph_choice, x_var, y_var in zip(list(range(n_children)),
+                                             graph_choices,
+                                             xvars, yvars):
 
-    elif graph_choice_exploration == 'scatterplot':
-        traces = [graphs2d.scatterplot(df[xvars], df[yvar], name=yvar)
-                  for yvar in yvars]
+        if any(x is None for x in [i, graph_choice, x_var, y_var]):
+            raise PreventUpdate()
 
-    elif graph_choice_exploration == 'histogram':
-        traces = [graphs2d.histogram(df[xvars])]
-
-    elif graph_choice_exploration == 'heatmap':
-        traces = [graphs2d.heatmap(df[xvars], df[yvars])]
-
-    elif graph_choice_exploration == 'bubble_chart':
-        size = [20, 40, 60, 80, 100, 80, 60, 40, 20, 40]
-        traces = [graphs2d.bubble_chart(df[xvars], df[yvar], size, name=yvar)
-                  for yvar in yvars]
-
-    elif graph_choice_exploration == 'pie':
-        vals = df.groupby(xvars).count().iloc[:, 0]
-        labels = df[xvars].unique()
-
-        traces = [go.Pie(labels=labels, values=vals)]
-
-    elif graph_choice_exploration == 'filledarea':
-        traces = [graphs2d.filledarea(df[xvars], df[yvar], name=yvar)
-                  for yvar in yvars]
-
-    elif graph_choice_exploration == 'errorbar':
-        traces = [graphs2d.errorbar(df[xvars], df[yvar], name=yvar)
-                  for yvar in yvars]
-
-    elif graph_choice_exploration == 'density2d':
-        traces = graphs2d.density2d(df[xvars], df[yvars], name=yvars)
-
-    elif graph_choice_exploration == 'pairplot':
-        # We need more than 1 variable for a pairplot
-        if len(yvars) >= 1:
-            print(yvars)
-            # This returns a whole figure, not a trace
-            return graphs2d.pairplot(df[[xvars]+yvars])
-        else:
-            traces = []
-    else:
-        traces = []
+        new_traces = make_trace(graph_choice, x_var, y_var, df)
+        traces.extend(new_traces)
 
     return {
-        'data': traces,
-        'layout': layouts.default_2d(xvars, ""),
+        "data": traces,
+        "layout": {}
     }
 
 
-@app.callback([Output("modal_export_graph", "is_open"),
-               Output("modal_export_text", "children")],
-              [Input("close_export_graph", "n_clicks")]+[
-               Input(f"export_graph{exported_figure}", "n_clicks_timestamp")
-               for exported_figure in range(1, 3)],
-              [State("modal_export_graph", "is_open"),
-               State("graph_2d", "figure")])
-def toggle_modal(close, *args):
+def make_trace(graph_choice, xvar, yvar, df):
     """
-    Notify when a graph is exported.
+    Create a plotly trace (plot element).
 
     Args:
-        close (int): Number of times the close button was clicked.
-        *args (multiple): Timestamps for export button clicks, whether \
-                          the modal is open, and the figure instance.
-
-    Notes on implementation:
-        Since the export buttons may increase in number we cannot avoid \
-        the *args parameter. Sadly, this *args has to contain other parts \
-        too, since dash `State`s must always be at the end.
+        graph_choice (str): The type of graph to create.
+        xvar (str): `x-axis` of the graph.
+        yvar (str): `y-axis`.
+        df (`pd.DataFrame`): The data to plot.
 
     Returns:
-        [bool, str or html element]: Whether to open/close the modal \
-                                     and the text (or html) displayed.
+        list(`plotly.go.*`): Plotly traces.
     """
 
-    graph1, graph2, is_open, figure = args
+    func = graph2d_configs[graph_choice][-1]
 
-    # TODO: Maybe return a better message?
-    if close or graph1 or graph2:
-        if graph1 > graph2 and figure:
-            text = "Exported configurations as graph 1"
-        elif graph2 > graph1 and figure:
-            text = "Exported configurations as graph 2"
-        else:
-            text = "Nothing exported yet"
+    traces = []
+    # Graph choices
+    if graph_choice in ['line_chart', 'heatmap', 'filledarea', 'errorbar',
+                        'density2d', 'barchart', 'scatterplot']:
+        traces.append(func(df[xvar], df[yvar], name=yvar))
 
-        return [not is_open, text]
+    elif graph_choice == 'histogram':
+        traces.append(func(df[xvar]))
 
-    return [is_open, "Nothing exported yet."]
+    elif graph_choice == 'bubble_chart':
+        size = [20, 40, 60, 80, 100, 80, 60, 40, 20, 40]
+        traces.append(func(df[xvar], df[yvar], size=size, name=yvar))
 
+    elif graph_choice == 'pie':
+        vals = df.groupby(xvar).count().iloc[:, 0]
+        labels = df[xvar].unique()
+        traces.append(func(x=labels, y=vals))
 
-# Create callbacks for every figure we need saved
-for exported_figure in range(1, 3):
-    @app.callback(Output(f"saved_graph_configs{exported_figure}", "figure"),
-                  [Input(f"export_graph{exported_figure}", "n_clicks")],
-                  [State("graph_2d", "figure")])
-    def export_graph_callback(n_clicks, figure):
-        """
-        Export a graph (to a hidden div). One for every hidden graph.
-
-        Args:
-            n_clicks (int): Number of clicks for each respective button.
-            figure (dict): The figure parameters to be exported.
-
-        Returns:
-            dict: the figure is exported to the hidden div.
-        """
-
-        if (n_clicks is not None) and (n_clicks >= 1) and (figure is not None):
-            return figure
-        else:
-            return {}
+    return traces

@@ -2,7 +2,7 @@
 This module is responsible for creating the database storing the users, \
 and defining actions for user management. **DO NOT USE THIS USER CLASS**, \
 unless you know what you're doing (probably working with the SQL model). \
-Usually, though, you would want to use the sub-classed User from flask-login.
+Usually, though, you would want to use the sub-classed User from `models.py`.
 """
 
 from sqlalchemy import Table

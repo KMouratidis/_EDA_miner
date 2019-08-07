@@ -4,6 +4,15 @@ RapidMiner, Weka, Orange, etc, ain't got sh!t on us :)
 
 You should probably not write code here, UNLESS you know \
 what you're doing.
+
+Dash callbacks:
+    - update_radio_buttons_modify_params: List the available options for \
+                                          the selected node and parameter.
+    - modify_graph: Handle everything about the model builder.
+    - render_deletion_menu: Update the dropdown that lists the nodes \
+                            available for deletion.
+    - add_node_menu_toggle: Show/hide the menu for adding new nodes.
+
 """
 
 from dash.dependencies import Input, Output, State
@@ -14,7 +23,7 @@ from dash.exceptions import PreventUpdate
 import dash_cytoscape as cyto
 import dash_bootstrap_components as dbc
 
-from .server import app, r
+from .server import app, redis_conn
 from utils import create_dropdown, get_data_schema, get_dataset_options
 from .styles import cyto_stylesheet
 from .models import pipeline_creator, pipeline_classes
@@ -208,8 +217,18 @@ def button_adder(selected, options):
 
 # When the sidebar button is clicked, collapse the div
 @app.callback(Output('sidebar_collapsible_button_add_node', 'style'),
-              [Input('button_collapse_add_node', 'n_clicks')],)
-def button_toggle(n_clicks):
+              [Input('button_collapse_add_node', 'n_clicks')])
+def add_node_menu_toggle(n_clicks):
+    """
+    Show/hide the menu for adding new nodes.
+
+    Args:
+        n_clicks (int): Number of button clicks.
+
+    Returns:
+        dict: CSS style.
+    """
+
     if n_clicks is not None and n_clicks % 2 == 1:
         # Start with the menu open
         return {'display': 'none'}
@@ -248,6 +267,21 @@ def toggle_modal(n1, n2, n3, is_open):
                State("pipeline_options", "value")])
 def modify_graph(remove_clicked_time, connect_selected_time,
                  modify_node_time, load_prebuilt_time, *add_nodes):
+    """
+    Handle everything about the model builder. One callback to rule them all.
+
+    Args:
+        remove_clicked_time (float): Time that the "remove node" button \
+                                     was clicked.
+        connect_selected_time (float): Same, but for "connect nodes".
+        modify_node_time (float): Same, but for "modify node".
+        load_prebuilt_time (float): Same, but for "load prebuild model".
+        *add_nodes (various): Times a "add_*" node was clicked, and all \
+                              the states variables shown above.
+
+    Returns:
+        list(dict): The elements for the Cytoscape graph.
+    """
 
     # This is necessary since Python cannot accept *args in the middle
     # of the function parameter list. The tapped node is used only for
@@ -339,7 +373,7 @@ def modify_graph(remove_clicked_time, connect_selected_time,
                         # Store the func to Redis, and save only the
                         # key. This is due to python functions not
                         # being JSON serializable.
-                        r.set(func_name, dill.dumps(exec_commands))
+                        redis_conn.set(func_name, dill.dumps(exec_commands))
 
                         # TODO: This needs improvement, e.g. with adding
                         #       variables in the edges and passing data
@@ -436,8 +470,17 @@ def inspect_node(selected, elems):
               [Input("modify_option_dropdown", "value")],
               [State("cytoscape-graph", "tapNodeData")])
 def update_radio_buttons_modify_params(value, selected):
+    """
+    List the available options for the selected node and parameter.
 
-    user_id = current_user.username
+    Args:
+        value (str): The parameter to be modified.
+        selected (dict): The node selected by the user.
+
+    Returns:
+        A `dcc.RadioItems` element with the available choices for the \
+        selected parameter.
+    """
 
     if selected is None or value is None:
         return [html.H4("Nothing selected.")]
@@ -454,7 +497,7 @@ def update_radio_buttons_modify_params(value, selected):
             #     choices = [{"label": k.decode(), "value": k.decode()}
             #                for k in twitter_data]
             # else:
-            choices = get_dataset_options(r)
+            choices = get_dataset_options(redis_conn)
 
         elif isinstance(func(), pipeline_classes.FeatureMaker):
             return [
@@ -479,7 +522,16 @@ def update_radio_buttons_modify_params(value, selected):
 
 @app.callback(Output("delete_options", "options"),
               [Input("cytoscape-graph", "elements")])
-def inspect_node(elements):
+def render_deletion_menu(elements):
+    """
+    Update the dropdown that lists the nodes available for deletion.
+
+    Args:
+        elements (list(dict)): The cytoscape elements.
+
+    Returns:
+        list(dict): Options for the `delete_options` dropdown.
+    """
 
     return [{
         "value": elem["data"]["id"],
@@ -513,9 +565,7 @@ def convert_model(n_clicks, close, elements, layout, is_open):
 
         # Save pipelines to Redis (to be used in other modules)
         for pipe, clf in zip(pipelines, classifiers):
-            r.set(f"{user_id}_pipeline_{clf}", dill.dumps(pipe))
+            redis_conn.set(f"{user_id}_pipeline_{clf}", dill.dumps(pipe))
 
-        # TODO: Make this a modal
-        #       https://dash-bootstrap-components.opensource.faculty.ai/l/components/modal
         return [not is_open, [html.P(f"{i+1}) {str(pipeline)}")
                 for (i, pipeline) in enumerate(pipelines)]]

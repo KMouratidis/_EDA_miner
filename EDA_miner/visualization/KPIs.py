@@ -27,24 +27,15 @@ from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
 
-from .server import app, r
+from .server import app, redis_conn
 import layouts
-from utils import create_dropdown
+from utils import create_dropdown, get_data_schema
 from .graphs import kpis
 
-from flask_login import current_user
+import dill
 
 
-Sidebar = [
-        ################## Private start ##################
-        html.H4('Key Performance Indicators', id='kpis'),
-        html.Ul([
-            html.Button('Built Your KPIs'),
-            html.Button('Baseline Modeling'),
-        ], style={"display": "inline"}),
-        html.Div(id="SideBar-kpis"),
-        ################## Private end ##################
-    ]
+Sidebar = []
 
 
 def KPI_Options(options):
@@ -60,30 +51,36 @@ def KPI_Options(options):
 
     return html.Div(children=[
 
-        html.Div(create_dropdown("Available datasets", options,
-                                 multi=False, id="dataset_choice_kpi"),
-                 className="horizontal_dropdowns"),
+        html.Div([
+            html.Div(create_dropdown("Available datasets", options,
+                                     multi=False, id="dataset_choice_kpi"),
+                     className="vertical_dropdowns"),
 
-        # TODO: use this for kpi/graph selection ?
-        html.Div(create_dropdown("Choose graph type", options,
-                                 multi=False, id="graph_choice_kpi",
-                                 disabled=True),
-                 className="horizontal_dropdowns"),
+            # TODO: use this for kpi/graph selection ?
+            html.Div(create_dropdown("Choose graph type", options,
+                                     multi=False, id="graph_choice_kpi",
+                                     disabled=True),
+                     className="vertical_dropdowns"),
 
-        html.Div(id="variable_choices_kpi", children=[
-            html.Div(create_dropdown("X variables", options=[],
-                                     multi=False, id="xvars_kpi"),
-                     className="horizontal_dropdowns"),
-            html.Div(create_dropdown("Y variable", options=[],
-                                     multi=True, id="yvars_kpi"),
-                     className="horizontal_dropdowns"),
-            html.Div(create_dropdown("Bar Chart variable", options=[],
-                                     multi=False, id="secondary_yvars_kpi"),
-                     className="horizontal_dropdowns"),
-        ]),
+            html.Div(id="variable_choices_kpi", children=[
+                html.Div(create_dropdown("X variables", options=[],
+                                         multi=False, id="xvars_kpi"),
+                         className="vertical_dropdowns"),
+                html.Div(create_dropdown("Y variable", options=[],
+                                         multi=True, id="yvars_kpi"),
+                         className="vertical_dropdowns"),
+                html.Div(create_dropdown("Bar Chart variable", options=[],
+                                         multi=False, id="secondary_yvars_kpi"),
+                         className="vertical_dropdowns"),
+            ])
+        ], className="col-sm-3"),
 
-        dcc.Graph(id="graph_kpi"),
-    ])
+        # The graph itself
+        html.Div([
+            dcc.Graph(id="graph_kpi", style={"minHeight": "650px"})
+        ], className="col-sm-9"),
+
+    ], className="row")
 
 
 @app.callback([Output("xvars_kpi", "options"),
@@ -96,8 +93,7 @@ def render_variable_choices_kpi(dataset_choice):
     plotting options.
 
     Args:
-        dataset_choice (str): Name of dataset.
-        user_id (str): Session/user id.
+        dataset_choice (str): Name of the dataset.
 
     Returns:
         list(list(dict)): Key-value pairs to be input as \
@@ -109,17 +105,15 @@ def render_variable_choices_kpi(dataset_choice):
         on building custom KPIs and maybe graphs.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
+    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
 
     # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df, dataset_choice]):
-        return [[], [], []]
+    if any(x is None for x in [df_schema, dataset_choice]):
+        return [] * 3
 
-    options = [{'label': col[:35], 'value': col} for col in df.columns]
+    options = [{'label': col[:35], 'value': col} for col in df_schema]
 
-    return [options, options, options]
+    return [options] * 3
 
 
 @app.callback(
@@ -143,9 +137,7 @@ def plot_graph_kpi(xvars, yvars, secondary_yvars,
         dict: A dictionary holding a plotly figure including layout.
     """
 
-    user_id = current_user.username
-
-    df = get_data(dataset_choice, user_id)
+    df = dill.loads(redis_conn.get(dataset_choice))
 
     if any(x is None for x in [xvars, yvars, secondary_yvars,
                                df, dataset_choice]):

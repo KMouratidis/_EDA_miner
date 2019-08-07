@@ -27,7 +27,6 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from .server import app
-from utils import encode_image
 from .graphs import textviz
 
 from flask_login import current_user
@@ -36,7 +35,7 @@ from flask_login import current_user
 Sidebar = []
 
 
-def TextViz_Options(options=None):
+def TextViz_Options():
     """
     Generate the layout of the dashboard.
 
@@ -53,13 +52,13 @@ def TextViz_Options(options=None):
             html.Div([
                 dcc.Textarea(id="text_area"),
                 html.Button("Create wordcloud", id="make_wordcloud"),
-            ], className="three columns"),
+            ], className="col-sm-3"),
 
             html.Div([
                 # The graph itself
                 html.Img(id='wordcloud_img',
-                         src=encode_image("default_wordcloud.png")),
-            ], className="seven columns")
+                         src="/static/images/default_wordcloud.png"),
+            ], className="col-sm-7")
         ], className="row"),
     ])
 
@@ -76,7 +75,6 @@ def plot_graph_text(n_clicks, text):
     Args:
         n_clicks (int): Number of button clicks.
         text (str): User-provided text used to create a word cloud.
-        user_id (str): Session/user id.
 
     Returns:
         str: the image encoded appropriately to be set as the 'src' \
@@ -87,8 +85,8 @@ def plot_graph_text(n_clicks, text):
 
     if text is not None and len(text.split()) > 1:
         textviz.create_wordcloud(text, user_id)
-        return encode_image(f"static/images/{user_id}_wordcloud.png")
+        return f"static/images/{user_id}_wordcloud.png"
 
     else:
         # invalid arguments or Dash's first pass
-        return encode_image("default_wordcloud.png")
+        return "/static/images/default_wordcloud.png"

@@ -7,17 +7,21 @@ Functions:
     - scatterplot: Create a 2D scatterplot.
     - line_chart: Create a lineplot.
     - bubble_chart: Create a bubble chart.
+    - bar: Create a bar chart.
     - filledarea: Create a lineplot with filled areas.
     - errorbar: Create a lineplot with error bars (currently fixed).
     - histogram: Create a histogram.
     - heatmap: Create a heatmap of column correlations.
     - density2d: Create a heatmap.
+    - pairplot: Create a grid of plots with matplotlib.
 
 Notes to others:
     Feel free to write code here either to improve current or to add \
     new functionality. Also feel free to add or tamper with styles \
     and/or helper functions.
 """
+
+from utils import hard_cast_to_float
 
 import numpy as np
 import matplotlib
@@ -46,23 +50,6 @@ def _simple_scatter(x, y, **kwargs):
     default_options.update(kwargs)
 
     return go.Scatter(x=x, y=y, **default_options)
-
-
-## Graph_type: [needs_yvar, allows_multi]
-# specify one line per chart, if the first is False,
-# set the second to False too
-graph_configs = {
-    'line_chart': (True, True),
-    'scatterplot': (True, True),
-    'histogram': (False, False),
-    'heatmap': (True, False),
-    'bubble_chart': (True, True),
-    'pie': (False, False),
-    'filledarea': (True, True),
-    'errorbar': (True, True),
-    'density2d': (True, False),
-    'pairplot': (True, True)
- }
 
 
 ########## Graph functions ##########
@@ -123,6 +110,22 @@ def bubble_chart(x, y, size, **kwargs):
     return _simple_scatter(x, y, mode="markers", marker=marker, **kwargs)
 
 
+def bar(x, y, **kwargs):
+    """
+    Create a bar chart.
+
+    Args:
+        x (iterable): Values for x-axis.
+        y (iterable): Values for y-axis.
+        **kwargs: Any other keyword argument passed to `go.Bar`.
+
+    Returns:
+
+    """
+
+    return go.Bar(x=x, y=y.apply(hard_cast_to_float), name="Bars")
+
+
 def filledarea(x, y, **kwargs):
     """
     Create a lineplot with filled areas.
@@ -164,7 +167,7 @@ def errorbar(x, y, **kwargs):
     return _simple_scatter(x, y, mode=None, error_y=error_y, **kwargs)
 
 
-def histogram(x, **kwargs):
+def histogram(x, y=None, **kwargs):
     """
     Create a histogram.
 
@@ -235,7 +238,11 @@ def density2d(x, y, **kwargs):
     ]
 
 
-def pairplot(x):
+def pie(x, y=None, **kwargs):
+    return go.Pie(labels=x, values=y)
+
+
+def pairplot(x, y=None, **kwargs):
     """
     Create a grid of plots with matplotlib. Each row/col represents one \
     column from the dataframe. For the main diagonal histograms are \
@@ -284,3 +291,21 @@ def pairplot(x):
     plt.clf()
 
     return plotly_fig
+
+
+# Graph_type: [graph_name, needs_yvar, allows_multi, needs_zvar, func]
+# specify one line per chart, if the first is False,
+# set the second to False too
+graph2d_configs = {
+    'line_chart': ("Line Graph", True, True, False, line_chart),
+    'scatterplot': ("Scatter Plot", True, True, False, scatterplot),
+    'barchart': ("Bar chart", True, False, False, bar),
+    'histogram': ("Histogram", False, False, False, histogram),
+    'heatmap': ("Heatmap", True, False, False, heatmap),
+    'bubble_chart': ("Bubble chart", True, True, False, bubble_chart),
+    'pie': ("Pie chart", False, False, False, pie),
+    'filledarea': ("Filled Area", True, True, False, filledarea),
+    'errorbar': ("Error Bar", True, True, False, errorbar),
+    'density2d': ("2D Density", True, False, False, density2d),
+    'pairplot': ("Pair-plot (matplotlib)", True, True, False, pairplot)
+ }
