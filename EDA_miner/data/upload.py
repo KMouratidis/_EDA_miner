@@ -60,7 +60,7 @@ def parse_uploads(list_of_contents, list_of_names,
 
     if list_of_contents is not None:
         response = [parse_contents(contents=c, filename=n, date=d,
-                                   user_id=user_id, redisConn=redis_conn)
+                                   user_id=user_id, redis_conn=redis_conn)
                     for c, n, d in zip(list_of_contents, list_of_names,
                                        list_of_dates)]
 

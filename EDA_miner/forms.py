@@ -38,3 +38,32 @@ class RegisterForm(FlaskForm):
                                      validators=[validators.DataRequired()])
 
     submit = SubmitField('Sign In')
+
+
+class ResetPassword(FlaskForm):
+    new_password = PasswordField("New Password",
+                                 validators=[validators.DataRequired()])
+    confirm_password = PasswordField("Confirm password",
+                                     validators=[validators.DataRequired()])
+
+    submit = SubmitField('Change!')
+
+
+class ChangePassword(ResetPassword):
+    """
+    Change password form for the main flask app.
+    """
+
+    old_password = PasswordField("Old password",
+                                 validators=[validators.DataRequired()])
+
+    # Inherited: new_password, confirm_password, submit
+
+
+class ForgotPassword(FlaskForm):
+    """
+    Reset password form for the main flask app.
+    """
+
+    username = StringField("Username", validators=[validators.DataRequired()])
+    submit = SubmitField('Sign In')

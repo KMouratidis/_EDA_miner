@@ -368,7 +368,7 @@ def parse_contents(contents, filename, date, user_id, redis_conn):
 
     # Store to redis.
     # IMPORTANT: Follow this key naming schema:
-    # {user_id}_{data|apihandle|schema}_{source}_{name}
+    # {user_id}_{data|apihandle|schema|has_connected}_{source}_{name}
     redis_conn.set(f"{user_id}_data_userdata_{name}", dill.dumps(df))
 
     # Take a sample and infer the schema from that

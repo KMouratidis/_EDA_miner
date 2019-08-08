@@ -15,6 +15,6 @@ from redis import Redis
 redis_conn = Redis()
 
 app = Dash(__name__, requests_pathname_prefix="/data/",
-           assets_external_path="http://127.0.0.1:8000/static/")
+           assets_external_path="/static/")
 
 app.config["suppress_callback_exceptions"] = True

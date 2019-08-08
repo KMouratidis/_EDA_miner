@@ -20,7 +20,7 @@ import praw
 import gspread
 from oauth2client.service_account import ServiceAccountCredentials
 from spotipy import util, Spotify
-# import quandl
+import quandl
 import requests
 import dill
 from flask_login import current_user
@@ -100,7 +100,6 @@ def quandl_connect(api_key):
     """
     Connect to Quandl API.
     """
-    import quandl
 
     quandl.ApiConfig.api_key = api_key
 
@@ -120,7 +119,7 @@ def ganalytics_connect(client_email, private_key, *, user_id=None):
     })
 
     if response.status_code != 201:
-        raise Exception("Connection to Google Analytics failed with "
+        raise UnexpectedResponse("Connection to Google Analytics failed with "
                                  f"status code {response.status_code}")
 
     # Returns a function with saved user_id which only needs
@@ -176,11 +175,12 @@ def api_connect(api_choice, *args, **kwargs):
     try:
         api_handle = func(*args, **kwargs)
 
-        # TODO: Maybe add a timeout here as well?
         # Store in Redis that the API connected, and its handle(s)
-        redis_conn.set(f"{user_id}_hasconnected_{api_choice}", "true")
+        redis_conn.set(f"{user_id}_hasconnected_{api_choice}", "true",
+                       ex=24*60*60)
         redis_conn.set(f"{user_id}_apihandle_{api_choice}",
-                       dill.dumps(api_handle))
+                       dill.dumps(api_handle),
+                       ex=24*60*60)
 
         return True
 

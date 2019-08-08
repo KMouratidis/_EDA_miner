@@ -15,6 +15,7 @@ data/*.json
 *.hypothesis*
 *coverage_report*
 .vscode*
+*.env
 
 db.*
 *.db

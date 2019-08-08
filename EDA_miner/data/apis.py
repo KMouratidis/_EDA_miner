@@ -68,7 +68,7 @@ def render_api_login_form(api_choice):
 
     user_id = current_user.username
 
-    if redis_conn.keys(f"{user_id}_hasconnected_{api_choice}") is not None:
+    if len(redis_conn.keys(f"{user_id}_hasconnected_{api_choice}")) > 0:
         # Previously connected
         return logins_ui_mapping[api_choice][1]
     else:
@@ -87,9 +87,7 @@ for api, func in api_connectors.connectors_mapping.items():
                   ])
     def parse_credentials(n_clicks, api_choice, *func_params):
 
-        user_id = current_user.username
-
-        success = api_connectors.api_connect(api_choice, user_id, *func_params)
+        success = api_connectors.api_connect(api_choice, *func_params)
         if success:
             # Success logging in
             return logins_ui_mapping[api_choice][1], {"display": "none"}
@@ -108,7 +106,7 @@ def get_users_tweets(n_clicks, acc_name):
 
     if n_clicks > 0:
         # Get the API handle. Redis key schema reminder:
-        # {user_id}_{data|apihandle|schema}_{source}_{name}
+        # {user_id}_{data|apihandle|schema|has_connected}_{source}_{name}
         api_handle = dill.loads(redis_conn.get(f"{user_id}_apihandle_twitter"))
 
         # TODO: This is a cache so consider a better implementation.
@@ -146,7 +144,7 @@ def get_users_tweets(n_clicks, acc_name):
         else:
             df = dill.loads(df)
 
-        return [html.P(tweet) for tweet in df]
+        return [html.P(tweet) for (i, tweet) in df.iterrows()]
 
     else:
         raise PreventUpdate()

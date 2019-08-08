@@ -17,7 +17,7 @@ class TestUserAuth(SeleniumTest):
         # Wait for potential redirects.
         time.sleep(SLEEP_DELAY)
         # Login redirection successful
-        assert self.chrome.current_url.endswith("/user/admin")
+        assert self.chrome.current_url.endswith("/user/admin/")
 
         # Try to access the apps that need login
         for app in ["data", "viz", "modeling"]:
@@ -55,7 +55,7 @@ class TestUserAuth(SeleniumTest):
             assert not self.chrome.current_url.endswith(f"/{app}/")
 
         # Try to access a profile page
-        self.chrome.get("http://127.0.0.1:8000/user/admin")
+        self.chrome.get("http://127.0.0.1:8000/user/admin/")
 
         # Wait for potential redirects.
         time.sleep(SLEEP_DELAY)

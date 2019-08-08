@@ -21,7 +21,25 @@ html.Br(), html.Div([
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/models"] = html.Div([
 html.H2("""models.py"""), 
 html.Br(), html.Div([
-	html.P("""SQL models for the whole app should be defined here. If your model needs a lot of custom logic, feel free to define most of it in its own file and either bring the last part here or subclass it or somehow include it here."""),
+	html.P("""This module is responsible for creating the database storing the users, and defining actions for user management. Take the database and login manager extensions from `app_extensions` and use them here. Finally, import the user"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""User(db.Model, UserMixin): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""ORM class for the user."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""load_user(user_id): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Callback to reload the user object (from the docs)"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""unauthorized(): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.H3("""The user tries to access a view they are not authorized for. NUKE EM!!"""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""html or dash elements, essentially a 401"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -76,15 +94,7 @@ html.Br(), html.Div([
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/users_mgt"] = html.Div([
 html.H2("""users_mgt.py"""), 
 html.Br(), html.Div([
-	html.P("""This module is responsible for creating the database storing the users, and defining actions for user management. **DO NOT USE THIS USER CLASS**, unless you know what you're doing (probably working with the SQL model). Usually, though, you would want to use the sub-classed User from `models.py`."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""User(db.Model): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""ORM class for the user."""),
-	html.P(""""""),
-	html.H3("""TODO:"""),
-	html.P("""Should add more stuff here."""),
+	html.P("""This module is responsible for creating the database storing the users, and defining actions for user management. Take the database and login manager extensions from `app_extensions` and use them here. Finally, import the user"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""add_user(username, password, email): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -119,6 +129,18 @@ html.Div([
 	html.P("""None"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""update_password(user_id, password): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Update the password for the specified user."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""user_id (int): The user id, as in the database."""),
+	html.P("""password (str): The HASHED password."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""None"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 ])
 
 
@@ -127,6 +149,16 @@ layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/docs_server"] = html.Div([
 html.H2("""docs_server.py"""), 
 html.Br(), html.Div([
 	html.P("""Dummy script, supposed to run the standalone docs app."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+])
+
+
+
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/app_extensions"] = html.Div([
+html.H2("""app_extensions.py"""), 
+html.Br(), html.Div([
+	html.P("""Use this module to collect all the extensions used. These can be defined in other modules, but do import them here and from to `wsgi.py`."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -315,6 +347,16 @@ html.Div([
 	html.P("""Register form for the main flask app. Currently not used. May only be     used for creating an admin panel."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""ChangePassword(ResetPassword): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Change password form for the main flask app."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""ForgotPassword(FlaskForm): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Reset password form for the main flask app."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 ])
 
 
@@ -419,21 +461,8 @@ html.Br(), html.Div([
 	html.P("""This is the main application from which to run EDA Miner. Use a command like `gunicorn wsgi:application`. It is also here where you can add new apps."""),
 	html.P(""""""),
 	html.H3("""Notes to others:"""),
-	html.P("""* The login manager is defined here because otherwise it caused a     circular dependency error."""),
-	html.P("""* To add a new app follow the instructions below (steps 0 - 4). If the app doesn't need login then skip steps 1-3. Also skip the 0th step if     it is not a Dash app."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""load_user(user_id): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Callback to reload the user object (from the docs)"""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""unauthorized(): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.H3("""The user tries to access a view they are not authorized for. NUKE EM!!"""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""html or dash elements, essentially a 401"""),
+	html.P("""* The login manager's load_user is defined here because otherwise it caused a     circular dependency error."""),
+	html.P("""* To add a new app follow the instructions below (steps 0 - 4). If the app doesn't need login then skip steps 2.1 - 2.3. Also skip the 0th step     if it is not a Dash app."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])

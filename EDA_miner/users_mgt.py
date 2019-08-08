@@ -1,34 +1,18 @@
 """
 This module is responsible for creating the database storing the users, \
-and defining actions for user management. **DO NOT USE THIS USER CLASS**, \
-unless you know what you're doing (probably working with the SQL model). \
-Usually, though, you would want to use the sub-classed User from `models.py`.
+and defining actions for user management. Take the database and login \
+manager extensions from `app_extensions` and use them here. Finally, import \
+the user
 """
 
-from sqlalchemy import Table
+import os
 from sqlalchemy.sql import select
-from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash
 from config import engine
-
-db = SQLAlchemy()
-
-
-class User(db.Model):
-    """
-    ORM class for the user.
-
-    TODO:
-        Should add more stuff here.
-    """
-
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(15), unique=True)
-    password = db.Column(db.String(80))
-    email = db.Column(db.String(50), unique=True)
+from models import db, User
 
 
-User_tbl = Table('user', User.metadata)
+User_table = db.Table('user', User.metadata)
 
 
 def add_user(username, password, email):
@@ -46,7 +30,7 @@ def add_user(username, password, email):
 
     hashed_password = generate_password_hash(password, method='sha256')
 
-    ins = User_tbl.insert().values(
+    ins = User_table.insert().values(
         username=username, password=hashed_password, email=email)
 
     conn = engine.connect()
@@ -65,7 +49,7 @@ def del_user(username):
         None
     """
 
-    delete = User_tbl.delete().where(User_tbl.c.username == username)
+    delete = User_table.delete().where(User_table.c.username == username)
 
     conn = engine.connect()
     conn.execute(delete)
@@ -80,7 +64,7 @@ def show_users():
         None
     """
 
-    select_st = select([User_tbl.c.username, User_tbl.c.email])
+    select_st = select([User_table.c.username, User_table.c.email])
 
     conn = engine.connect()
     rs = conn.execute(select_st)
@@ -91,13 +75,27 @@ def show_users():
     conn.close()
 
 
+def update_password(user_id, password):
+    """
+    Update the password for the specified user.
+
+    Args:
+        user_id (int): The user id, as in the database.
+        password (str): The HASHED password.
+
+    Returns:
+        None
+    """
+
+    update = (User_table.update().where(User_table.c.id == 1)
+              .values(password=password))
+
+    conn = engine.connect()
+    conn.execute(update)
+    conn.close()
+
+
 if __name__ == "__main__":
-    try:
-        User_tbl.drop()
-
-    except:
-        print("No table to drop")
-
     # Create the user
     User.metadata.create_all(engine)
-    add_user("admin", "admin", "admin@admin.com")
+    add_user("admin", "admin", os.getenv("MAIL_USERNAME"))
