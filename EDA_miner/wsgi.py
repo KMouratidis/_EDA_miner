@@ -3,8 +3,6 @@ This is the main application from which to run EDA Miner. Use a command \
 like `gunicorn wsgi:application`. It is also here where you can add new apps.
 
 Notes to others:
-    * The login manager's load_user is defined here because otherwise it caused a \
-    circular dependency error.
     * To add a new app follow the instructions below (steps 0 - 4). If the \
     app doesn't need login then skip steps 2.1 - 2.3. Also skip the 0th step \
     if it is not a Dash app.
@@ -71,6 +69,13 @@ db.init_app(model_app.server)
 # Initialize the mail extension for the apps that use it
 mail.init_app(flask_app)
 
+# TODO: Add a dash app for monitoring flask_prometheus
+#       https://github.com/pilosus/flask_prometheus_metrics
+# from flask_prometheus_metrics import register_metrics
+# from prometheus_client import make_wsgi_app
+# register_metrics(flask_app, app_version="v0.1.2", app_config="staging")
+# register_metrics(data_app.server, app_version="v0.1.2", app_config="staging")
+
 
 # STEP 3
 # Give them a sub-domain to use
@@ -78,5 +83,6 @@ application = DispatcherMiddleware(flask_app, {
     "/data": data_app.server,
     "/viz": viz_app.server,
     "/modeling": model_app.server,
-    "/docs": docs_app.server
+    "/docs": docs_app.server,
+    # "/metrics": make_wsgi_app()
 })

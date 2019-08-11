@@ -13,6 +13,7 @@ Functions:
     - histogram: Create a histogram.
     - heatmap: Create a heatmap of column correlations.
     - density2d: Create a heatmap.
+    - pie: Create a pie chart.
     - pairplot: Create a grid of plots with matplotlib.
 
 Notes to others:
@@ -120,7 +121,7 @@ def bar(x, y, **kwargs):
         **kwargs: Any other keyword argument passed to `go.Bar`.
 
     Returns:
-
+        `go.Bar`
     """
 
     return go.Bar(x=x, y=y.apply(hard_cast_to_float), name="Bars")
@@ -210,7 +211,8 @@ def density2d(x, y, **kwargs):
     Create a histogram.
 
     Args:
-        x (iterable): Values for the histogram.
+        x (iterable): Values for the density x-axis.
+        y (iterable): Values for the density y-axis.
         **kwargs: Any other keyword argument passed to `go.Histogram2dContour`.
 
     Returns:
@@ -239,6 +241,19 @@ def density2d(x, y, **kwargs):
 
 
 def pie(x, y=None, **kwargs):
+    """
+    Create a pie chart. Named `x` and `y` to look the same as the others \
+    in case of a future rework.
+
+    Args:
+        x (iterable): The labels for the pie-chart regions.
+        y (iterable): The values.
+        **kwargs: Any other keyword argument passed to `go.Histogram2dContour`.
+
+    Returns:
+        `go.Pie`
+    """
+
     return go.Pie(labels=x, values=y)
 
 

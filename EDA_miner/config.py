@@ -7,7 +7,6 @@ from sqlalchemy import create_engine
 from dotenv import load_dotenv
 
 
-# TODO: Provide a template file
 # Load the sensitive configuration from the .env file
 load_dotenv()
 
@@ -34,3 +33,14 @@ config = {
     "MAIL_PASSWORD": os.getenv("MAIL_PASSWORD"),
     "MAIL_DEFAULT_SENDER": os.getenv("MAIL_USERNAME"),
 }
+
+
+MODE = os.getenv("MODE")
+if MODE == "DEBUG":
+
+    # These are good for development so CSS is not saved,
+    # but not for production, I guess.
+    config.update({
+        "TEMPLATES_AUTO_RELOAD": True,
+        "SEND_FILE_MAX_AGE_DEFAULT": 0,
+    })

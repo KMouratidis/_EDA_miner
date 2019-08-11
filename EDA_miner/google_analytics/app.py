@@ -28,7 +28,6 @@ def ganalytics_connect(client_email, private_key):
     accounts = ga.authenticate(client_email=client_email,
                                private_key=private_key.replace("\\n", "\n"))
 
-
     # Queries are handled per profile, and we only need one (for now)
     profile = accounts[0].webproperties[0].profile
 
@@ -85,6 +84,7 @@ def get(user_id, metrics):
 # Verifies credentials and connects
 @app.route("/", methods=["POST"])
 def post():
+
     # Parse given data
     user_id = request.json["user_id"]
     private_key = request.json["private_key"]

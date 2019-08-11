@@ -28,9 +28,15 @@ for folder, folders, files in os.walk(os.path.dirname(os.path.dirname(__file__))
 
     for file in files:
 
+        # Ignore some files and folders. Some (e.g. reportapp) are only
+        # in the private version (aka untested / underdeveloped / paused),
+        # some are sensitive files (user database, environment variables),
+        # some are temporary files, caches, etc. Ignore the flask app
+        # because the views don't really need documentation
         if any(x in file for x in ["reportapp", "printable_layout",
                                    "users.db", "coverage", "cache",
-                                   "base_dash.py", "temp_"]):
+                                   "base_dash.py", "temp_", "flask_app",
+                                   "config", ".env"]):
             continue
 
         if any(x in folder for x in ["templates", "docs"]):

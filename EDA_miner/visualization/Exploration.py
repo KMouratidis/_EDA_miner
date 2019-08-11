@@ -36,7 +36,7 @@ import dash_html_components as html
 import dash_bootstrap_components as dbc
 
 from .server import app, redis_conn
-from utils import create_dropdown, get_data_schema
+from utils import create_dropdown, get_variable_options
 from .graphs.graphs2d import graph2d_configs
 from .graphs.utils import create_button
 
@@ -226,13 +226,9 @@ for n in range(max_traces):
         """
 
         if dataset_choice is None:
-            raise PreventUpdate()
+            return [[]] * 2
 
-        df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
-        options = [
-            {'label': col[:35], 'value': col}
-            for col in df_schema.keys()
-        ]
+        options = get_variable_options(dataset_choice, redis_conn)
 
         return [options, options]
 
@@ -319,7 +315,7 @@ def plot(*params):
     )
 
     if dataset_choice is None:
-        raise PreventUpdate()
+        return {}
 
     # Get the dataset here and pass it to the make_trace
     df = dill.loads(redis_conn.get(dataset_choice))
@@ -330,8 +326,10 @@ def plot(*params):
                                              graph_choices,
                                              xvars, yvars):
 
-        if any(x is None for x in [i, graph_choice, x_var, y_var]):
-            raise PreventUpdate()
+        # Conditions necessary to do any plotting
+        conditions = [graph_choice, x_var, y_var]
+        if any(var is None for var in conditions):
+            return {}
 
         new_traces = make_trace(graph_choice, x_var, y_var, df)
         traces.extend(new_traces)

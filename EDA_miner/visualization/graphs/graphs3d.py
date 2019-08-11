@@ -12,6 +12,8 @@ Notes to others:
 import plotly.graph_objs as go
 
 
+# TODO: Move this (and the whole 3Dthing to the chart maker
+#       and rename the modules in this app
 def scatterplot3d(x, y, z, **kwargs):
     """
     Create a 3D scatterplot.

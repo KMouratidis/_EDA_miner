@@ -31,17 +31,14 @@ def create_button(graph_type, graph_label, n):
     img_name = "/static/images/graph_images/" + graph_type + ".png"
 
     return html.Div([
+
         html.P(graph_label,
                style={"marginBottom": "0",
                       "textAlign": "center"}),
-        html.Button([
-            html.Img(src=img_name,
-                     height=45, width=45)],
-            id=graph_type + f"_{n}",
-            style={
-                "margin": "10px",
-                "height": "60px",
-                "width": "70px"
-            })
-    ], style={"display": "inline-block",
-              "margin": "10px"})
+
+        html.Button([html.Img(src=img_name, height=45, width=45)],
+                    id=graph_type + f"_{n}",
+                    style={"margin": "10px", "height": "60px",
+                           "width": "70px"})
+
+    ], style={"display": "inline-block", "margin": "10px"})

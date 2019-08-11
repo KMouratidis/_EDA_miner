@@ -8,20 +8,10 @@ layouts = {}
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/flask_app"] = html.Div([
-html.H2("""flask_app.py"""), 
-html.Br(), html.Div([
-	html.P("""Flask app handling the home page and redirection."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/models"] = html.Div([
 html.H2("""models.py"""), 
 html.Br(), html.Div([
-	html.P("""This module is responsible for creating the database storing the users, and defining actions for user management. Take the database and login manager extensions from `app_extensions` and use them here. Finally, import the user"""),
+	html.P("""This module collects / defines the various models. It also initializes the login manager since if we were to put it into app_extensions it would cause circular dependencies (or we would have to take our User model code there)."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""User(db.Model, UserMixin): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -61,16 +51,6 @@ html.Div([
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/config"] = html.Div([
-html.H2("""config.py"""), 
-html.Br(), html.Div([
-	html.P("""This module is for loading and creating application-wide configurations."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/model_server"] = html.Div([
 html.H2("""model_server.py"""), 
 html.Br(), html.Div([
@@ -94,7 +74,7 @@ html.Br(), html.Div([
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/users_mgt"] = html.Div([
 html.H2("""users_mgt.py"""), 
 html.Br(), html.Div([
-	html.P("""This module is responsible for creating the database storing the users, and defining actions for user management. Take the database and login manager extensions from `app_extensions` and use them here. Finally, import the user"""),
+	html.P("""This module is responsible for creating the database storing the users, and defining actions for user management."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""add_user(username, password, email): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -158,7 +138,7 @@ html.Br(), html.Div([
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/app_extensions"] = html.Div([
 html.H2("""app_extensions.py"""), 
 html.Br(), html.Div([
-	html.P("""Use this module to collect all the extensions used. These can be defined in other modules, but do import them here and from to `wsgi.py`."""),
+	html.P("""Use this module to collect all the extensions used. These can be defined in other modules, but do import them here and then from here to `wsgi.py`."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -174,11 +154,12 @@ html.Br(), html.Div([
 	html.Li(""" cleanup: Clean up after the Dash app exits."""),
 	html.Li(""" create_dropdown: Create a dropdown with a title."""),
 	html.Li(""" create_table: Creates a `dash_table.DataTable` given a `pd.DataFrame`."""),
-	html.Li(""" encode_image: Read and base64-encode an image for the dash app."""),
-	html.Li(""" get_data: Get a `pandas.DataFrame` with the specified data."""),
+	html.Li(""" get_dataset_options: Get datasets available to user as options for                            `dcc.Dropdown`."""),
+	html.Li(""" get_data_schema: Get a dict with the specified dataset's schema."""),
 	html.Li(""" hard_cast_to_float: Convert to float or return 0."""),
+	html.Li(""" interactive_menu: Create the necessary elements for the sidemenus                         to become interactive."""),
+	html.Li(""" save_schema: Save the schema including a preview for the data."""),
 	html.Li(""" parse_contents: Decode uploaded files and store them in Redis."""),
-	html.Li(""" pretty_print_tweets: Create H5 elements from the user's Twitter                            timeline."""),
 	html.Li(""" redis_startup: Connect to a Redis server & handle startup."""),
 	html.P(""""""),
 	html.H3("""Global variables:"""),
@@ -239,11 +220,26 @@ html.Div([
 
 html.Br(), html.H3("""get_data_schema(dataset_key, redis_conn): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Get a dict with the specified data's schema. The schema contains three keys: types (int, float, ...), subtypes (binary, email, ...),     and head (5 rows from the `pd.DataFrame` sample)."""),
+	html.P("""Get a dict with the specified dataset's schema. The schema contains three keys: types (int, float, ...), subtypes (binary, email, ...),     and head (5 rows from the `pd.DataFrame` sample)."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""dataset_key (str): the key used by the Redis server                            to store the data."""),
 	html.P("""redis_conn (`redis.Redis`): Connection to a Redis database."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""dict: The dataset schema"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""get_variable_options(dataset_key, redis_conn): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Get available variables / columns as options for `dcc.Dropdown`."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""dataset_key (str): the key used by the Redis server                            to store the data."""),
+	html.P("""redis_conn (`redis.Redis`): Connection to a Redis database."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list(dict): A list of options to be used for making                     dropdowns for variables."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""hard_cast_to_float(x): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -347,6 +343,11 @@ html.Div([
 	html.P("""Register form for the main flask app. Currently not used. May only be     used for creating an admin panel."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""ResetPassword(FlaskForm): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Reset password after receiving a randomized URL."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 html.Br(), html.H3("""ChangePassword(ResetPassword): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Change password form for the main flask app."""),
@@ -354,7 +355,7 @@ html.Div([
 
 html.Br(), html.H3("""ForgotPassword(FlaskForm): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Reset password form for the main flask app."""),
+	html.P("""Request the reset of password form for the main flask app."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -461,7 +462,6 @@ html.Br(), html.Div([
 	html.P("""This is the main application from which to run EDA Miner. Use a command like `gunicorn wsgi:application`. It is also here where you can add new apps."""),
 	html.P(""""""),
 	html.H3("""Notes to others:"""),
-	html.P("""* The login manager's load_user is defined here because otherwise it caused a     circular dependency error."""),
 	html.P("""* To add a new app follow the instructions below (steps 0 - 4). If the app doesn't need login then skip steps 2.1 - 2.3. Also skip the 0th step     if it is not a Dash app."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
@@ -957,7 +957,7 @@ html.Div([
 	html.P("""should be added later on."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""plot_graph_3d(xvars, yvars, zvars, dataset_choice_3d): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""plot_graph_3d(xvars, yvars, zvars, dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Plot the graph according to user choices."""),
 	html.P(""""""),
@@ -965,7 +965,7 @@ html.Div([
 	html.P("""xvars (str): `x-axis` of the graph."""),
 	html.P("""yvars (str): `y-axis`."""),
 	html.P("""zvars (str): `z-axis`."""),
-	html.P("""dataset_choice_3d (str): Name of dataset."""),
+	html.P("""dataset_choice (str): Name of dataset."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""dict: A dictionary holding a plotly figure including layout."""),
@@ -1145,7 +1145,7 @@ html.Div([
 	html.P("""Currently only one type of KPI graph is supported, but more should be added later on. Additionally, work should be done         on building custom KPIs and maybe graphs."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""plot_graph_kpi(xvars, yvars, secondary_yvars, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""plot_graph_kpi(xvars, yvars, secondary_yvars, dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Plot the graph according to user choices."""),
 	html.P(""""""),
@@ -1226,7 +1226,6 @@ html.Div([
 	html.P("""in_node (str): Column name containing the values of                       nodes from where links start."""),
 	html.P("""out_node (str): Column name for nodes where links end."""),
 	html.P("""layout_choice (str): One of the layouts available in                              Cytoscape."""),
-	html.P("""user_id (str): Session/user id."""),
 	html.P("""dataset_choice (str): Name of dataset."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
@@ -1561,6 +1560,7 @@ html.Br(), html.Div([
 	html.Li(""" histogram: Create a histogram."""),
 	html.Li(""" heatmap: Create a heatmap of column correlations."""),
 	html.Li(""" density2d: Create a heatmap."""),
+	html.Li(""" pie: Create a pie chart."""),
 	html.Li(""" pairplot: Create a grid of plots with matplotlib."""),
 	html.P(""""""),
 	html.H3("""Notes to others:"""),
@@ -1622,7 +1622,7 @@ html.Div([
 	html.P("""**kwargs: Any other keyword argument passed to `go.Bar`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
-	html.P(""""""),
+	html.P("""`go.Bar`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""filledarea(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -1681,11 +1681,25 @@ html.Div([
 	html.P("""Create a histogram."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
-	html.P("""x (iterable): Values for the histogram."""),
+	html.P("""x (iterable): Values for the density x-axis."""),
+	html.P("""y (iterable): Values for the density y-axis."""),
 	html.P("""**kwargs: Any other keyword argument passed to `go.Histogram2dContour`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""list[`go.Scatter`, `go.Histogram2dContour`]"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pie(x, y=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a pie chart. Named `x` and `y` to look the same as the others     in case of a future rework."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""x (iterable): The labels for the pie-chart regions."""),
+	html.P("""y (iterable): The values."""),
+	html.P("""**kwargs: Any other keyword argument passed to `go.Histogram2dContour`."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`go.Pie`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""pairplot(x, y=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 

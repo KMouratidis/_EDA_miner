@@ -10,7 +10,7 @@ from wtforms import StringField, PasswordField, SubmitField, validators
 from wtforms.fields.html5 import EmailField
 
 
-# TODO: Correct / improve forms
+# TODO: Correct / improve / revise forms
 
 class LoginForm(FlaskForm):
     """
@@ -41,6 +41,10 @@ class RegisterForm(FlaskForm):
 
 
 class ResetPassword(FlaskForm):
+    """
+    Reset password after receiving a randomized URL.
+    """
+
     new_password = PasswordField("New Password",
                                  validators=[validators.DataRequired()])
     confirm_password = PasswordField("Confirm password",
@@ -62,7 +66,7 @@ class ChangePassword(ResetPassword):
 
 class ForgotPassword(FlaskForm):
     """
-    Reset password form for the main flask app.
+    Request the reset of password form for the main flask app.
     """
 
     username = StringField("Username", validators=[validators.DataRequired()])

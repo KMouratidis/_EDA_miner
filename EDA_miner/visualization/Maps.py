@@ -29,7 +29,7 @@ import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
 from .server import app, redis_conn
-from utils import create_dropdown, get_data_schema
+from utils import create_dropdown, get_variable_options
 
 import plotly.graph_objs as go
 import pycountry
@@ -154,13 +154,10 @@ def render_variable_choices_maps(dataset_choice):
                           `dcc.Dropdown` options.
     """
 
-    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
+    if dataset_choice is None:
+        return [[]] * 6
 
-    # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df_schema, dataset_choice]):
-        raise PreventUpdate()
-
-    options = [{'label': col[:35], 'value': col} for col in df_schema]
+    options = get_variable_options(dataset_choice, redis_conn)
 
     return [options] * 6
 
@@ -171,6 +168,7 @@ def country2code(value):
     Country(alpha_2='DE', alpha_3='DEU', name='Germany', numeric='276',
             official_name='Federal Republic of Germany')
     """
+
     for key in ["alpha_2", "alpha_3", "name", "numeric", "official_name"]:
         matched_country = pycountry.countries.get(**{key: value})
 
@@ -246,12 +244,21 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
         dict: The figure to draw.
     """
 
-    if any(x is None for x in [lat_var, lon_var, country, map_type,
-                               dataset_choice_maps, projection_type]):
-        raise PreventUpdate()
+    # Conditions necessary to do any plotting
+    conditions = [lat_var, lon_var, country, map_type,
+                  dataset_choice_maps, projection_type]
 
-    if colorscale is None:
-        colorscale = "Jet"
+    if map_type == "maplines":
+        conditions.extend([dest_long, dest_long])
+    elif "choropleth" in map_type:
+        conditions.append(z_var)
+
+    if any(var is None for var in conditions):
+        return {}
+
+    # Set default values
+    colorscale = colorscale or "Jet"
+    aggregator_type = aggregator_type or "count"
 
     df = dill.loads(redis_conn.get(dataset_choice_maps))
 
@@ -260,9 +267,6 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
     countries = df["codes"].dropna().unique()
 
     if map_type == "maplines":
-
-        if dest_long is None or dest_long is None:
-            raise PreventUpdate()
 
         # make visualizations lighter by using half of the data
         df = df[:len(df)//2]
@@ -273,6 +277,7 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
             lon=[df[lon_var][i], df[dest_long][i]],
             mode='lines',
         ) for i in range(len(df))]
+
     else:
         traces = [go.Scattergeo(
             locationmode='country names',
@@ -282,11 +287,6 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
 
     # If it's a choropleth, draw colors for each country
     if "choropleth" in map_type:
-        if z_var is None:
-            raise PreventUpdate()
-
-        if aggregator_type is None:
-            aggregator_type = "count"
 
         try:
             # .loc is needed to correctly order the countries
@@ -294,8 +294,8 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
                    .loc[countries, z_var].dropna().values)
 
         except KeyError as e:
-            print("Error! Probably bad z_var; usually due to incorrect "
-                  "aggregate operation. Error: ", e)
+            print("Error! Probably bad z_var; usually due to "
+                  "incorrect aggregate operation. Error: ", e)
 
             raise PreventUpdate()
 
@@ -312,7 +312,7 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
             "geo": {
                 "projection": {
                     "type": projection_type
-                }
+                },
             },
         }
     }

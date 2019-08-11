@@ -29,7 +29,7 @@ import dash_html_components as html
 
 from .server import app, redis_conn
 import layouts
-from utils import create_dropdown, get_data_schema
+from utils import create_dropdown, get_variable_options
 from .graphs import kpis
 
 import dill
@@ -105,13 +105,10 @@ def render_variable_choices_kpi(dataset_choice):
         on building custom KPIs and maybe graphs.
     """
 
-    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
+    if dataset_choice is None:
+        return [[]] * 3
 
-    # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df_schema, dataset_choice]):
-        return [] * 3
-
-    options = [{'label': col[:35], 'value': col} for col in df_schema]
+    options = get_variable_options(dataset_choice, redis_conn)
 
     return [options] * 3
 
@@ -122,8 +119,7 @@ def render_variable_choices_kpi(dataset_choice):
      Input("yvars_kpi", "value"),
      Input("secondary_yvars_kpi", "value")],
     [State('dataset_choice_kpi', 'value')])
-def plot_graph_kpi(xvars, yvars, secondary_yvars,
-                   dataset_choice):
+def plot_graph_kpi(xvars, yvars, secondary_yvars, dataset_choice):
     """
     Plot the graph according to user choices.
 
@@ -137,11 +133,12 @@ def plot_graph_kpi(xvars, yvars, secondary_yvars,
         dict: A dictionary holding a plotly figure including layout.
     """
 
-    df = dill.loads(redis_conn.get(dataset_choice))
-
-    if any(x is None for x in [xvars, yvars, secondary_yvars,
-                               df, dataset_choice]):
+    # Conditions necessary to do any plotting
+    conditions = [xvars, yvars, secondary_yvars, dataset_choice]
+    if any(var is None for var in conditions):
         return {}
+
+    df = dill.loads(redis_conn.get(dataset_choice))
 
     # baseline graph
     traces = kpis.baseline_graph(df, xvars, yvars, secondary_yvars)

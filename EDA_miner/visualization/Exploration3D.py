@@ -27,11 +27,10 @@ Notes to others:
 from dash.dependencies import Input, Output, State
 import dash_core_components as dcc
 import dash_html_components as html
-from dash.exceptions import PreventUpdate
 
 from .server import app, redis_conn
 import layouts
-from utils import create_dropdown, get_data_schema
+from utils import create_dropdown, get_variable_options
 from .graphs import graphs3d
 
 import dill
@@ -56,7 +55,7 @@ def Exploration3D_Options(options):
         html.Div([
             # Choose a dataset
             html.Div(create_dropdown("Available datasets", options,
-                                     multi=False, id="dataset_choice_3d"),
+                                     multi=False, id="dataset_choice"),
                      className="vertical_dropdowns"),
 
             # Available buttons and choices for plotting
@@ -78,7 +77,7 @@ def Exploration3D_Options(options):
 @app.callback([Output("xvars_3d", "options"),
                Output("yvars_3d", "options"),
                Output("zvars_3d", "options")],
-              [Input("dataset_choice_3d", "value")])
+              [Input("dataset_choice", "value")])
 def render_variable_choices_3d(dataset_choice):
     """
     Update menu of dcc components for the user to choose plotting options.
@@ -91,15 +90,12 @@ def render_variable_choices_3d(dataset_choice):
         should be added later on.
     """
 
-    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
+    if dataset_choice is None:
+        return [[]] * 3
 
-    # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df_schema, dataset_choice]):
-        return [] * 3
+    options = get_variable_options(dataset_choice, redis_conn)
 
-    options = [{'label': col[:35], 'value': col} for col in df_schema]
-
-    return [options, options, options]
+    return [options] * 3
 
 
 @app.callback(
@@ -107,8 +103,8 @@ def render_variable_choices_3d(dataset_choice):
     [Input("xvars_3d", "value"),
      Input("yvars_3d", "value"),
      Input("zvars_3d", "value")],
-    [State("dataset_choice_3d", "value")])
-def plot_graph_3d(xvars, yvars, zvars, dataset_choice_3d):
+    [State("dataset_choice", "value")])
+def plot_graph_3d(xvars, yvars, zvars, dataset_choice):
     """
     Plot the graph according to user choices.
 
@@ -116,17 +112,18 @@ def plot_graph_3d(xvars, yvars, zvars, dataset_choice_3d):
         xvars (str): `x-axis` of the graph.
         yvars (str): `y-axis`.
         zvars (str): `z-axis`.
-        dataset_choice_3d (str): Name of dataset.
+        dataset_choice (str): Name of dataset.
 
     Returns:
         dict: A dictionary holding a plotly figure including layout.
     """
 
-    if any(x is None for x in [xvars, yvars, zvars]):
-        raise PreventUpdate()
+    # Conditions necessary to do any plotting
+    conditions = [xvars, yvars, zvars, dataset_choice]
+    if any(var is None for var in conditions):
+        return {}
 
-    df = dill.loads(redis_conn.get(dataset_choice_3d))
-
+    df = dill.loads(redis_conn.get(dataset_choice))
     traces = graphs3d.scatterplot3d(df[xvars], df[yvars], df[zvars])
 
     return {

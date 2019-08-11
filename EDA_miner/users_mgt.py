@@ -1,8 +1,6 @@
 """
 This module is responsible for creating the database storing the users, \
-and defining actions for user management. Take the database and login \
-manager extensions from `app_extensions` and use them here. Finally, import \
-the user
+and defining actions for user management.
 """
 
 import os

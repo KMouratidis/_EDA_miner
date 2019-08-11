@@ -30,7 +30,7 @@ from dash.exceptions import PreventUpdate
 import dash_cytoscape as cyto
 
 from .server import app, redis_conn
-from utils import create_dropdown, get_data_schema
+from utils import create_dropdown, get_variable_options
 
 from itertools import chain
 import dill
@@ -115,13 +115,10 @@ def render_variable_choices_network(dataset_choice):
                           `dcc.Dropdown` options.
     """
 
-    df_schema = get_data_schema(dataset_choice, redis_conn)["types"]
+    if dataset_choice is None:
+        return [[]] * 2
 
-    # Make sure all variables have a value before returning choices
-    if any(x is None for x in [df_schema, dataset_choice]):
-        return [[], []]
-
-    options = [{'label': col[:35], 'value': col} for col in df_schema]
+    options = get_variable_options(dataset_choice, redis_conn)
 
     return [options] * 2
 
@@ -142,7 +139,6 @@ def plot_network(in_node, out_node, layout_choice, dataset_choice):
         out_node (str): Column name for nodes where links end.
         layout_choice (str): One of the layouts available in \
                              Cytoscape.
-        user_id (str): Session/user id.
         dataset_choice (str): Name of dataset.
 
     Returns:
@@ -150,9 +146,10 @@ def plot_network(in_node, out_node, layout_choice, dataset_choice):
                             and the layout for the graph.
     """
 
-    if any(x is None for x in [in_node, out_node, layout_choice,
-                               dataset_choice]):
-        raise PreventUpdate()
+    # Conditions necessary to do any plotting
+    conditions = [in_node, out_node, layout_choice, dataset_choice]
+    if any(var is None for var in conditions):
+        return [], []
 
     # This doesn't seem to be able to handle more than 100
     # https://github.com/cytoscape/cytoscape.js/issues/858

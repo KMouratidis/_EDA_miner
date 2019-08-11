@@ -1,14 +1,10 @@
 """
-This module is responsible for creating the database storing the users, \
-and defining actions for user management. Take the database and login \
-manager extensions from `app_extensions` and use them here. Finally, import \
-the user
+This module collects / defines the various models. It also initializes the \
+login manager since if we were to put it into app_extensions it would cause \
+circular dependencies (or we would have to take our User model code there).
 """
 
 import dash_core_components as dcc
-from sqlalchemy.sql import select
-from werkzeug.security import generate_password_hash
-from config import engine
 from flask import current_app, redirect
 from flask_login import UserMixin
 from flask_login import LoginManager

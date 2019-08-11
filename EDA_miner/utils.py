@@ -6,12 +6,14 @@ Functions:
     - cleanup: Clean up after the Dash app exits.
     - create_dropdown: Create a dropdown with a title.
     - create_table: Creates a `dash_table.DataTable` given a `pd.DataFrame`.
-    - encode_image: Read and base64-encode an image for the dash app.
-    - get_data: Get a `pandas.DataFrame` with the specified data.
+    - get_dataset_options: Get datasets available to user as options for \
+                           `dcc.Dropdown`.
+    - get_data_schema: Get a dict with the specified dataset's schema.
     - hard_cast_to_float: Convert to float or return 0.
+    - interactive_menu: Create the necessary elements for the sidemenus \
+                        to become interactive.
+    - save_schema: Save the schema including a preview for the data.
     - parse_contents: Decode uploaded files and store them in Redis.
-    - pretty_print_tweets: Create H5 elements from the user's Twitter \
-                           timeline.
     - redis_startup: Connect to a Redis server & handle startup.
 
 Global variables:
@@ -61,9 +63,11 @@ def cleanup(redis_conn):
         those on disk.
     """
 
-    # Get all keys and their data in a dict and save as json
+    # Get all keys and their data in a dict and save the dict
+    # as a pickle
     redis_data = {k.decode(): redis_conn.get(k)
                   for k in redis_conn.keys('*')}
+
     with open("redisData.pkl", "wb") as f:
         dill.dump(redis_data, f)
 
@@ -169,33 +173,28 @@ def get_dataset_options(redis_conn):
 
     user_id = current_user.username
 
-    # Get all available datasets
+    # Get all available datasets's keys
     dataset_keys = redis_conn.keys(f"{user_id}_data_*")
 
-    # Also get the example datasets
+    # Also get the example datasets' keys
     example_dataset_keys = redis_conn.keys(f"example_data_*")
 
     # Join the two and decode them
     dataset_keys = [key.decode() for key in chain(dataset_keys,
                                                   example_dataset_keys)]
 
+    # Create the "options" for dcc elements
     available_datasets = [
         {'label': k, 'value': k}
         for k in dataset_keys
     ]
-
-    # TODO: Review if this is really needed.
-    # This will never happen since we have the example datasets.
-    if len(available_datasets) < 1:
-        available_datasets = [{'label': "No uploaded data yet",
-                               'value': "no_data"}]
 
     return available_datasets
 
 
 def get_data_schema(dataset_key, redis_conn):
     """
-    Get a dict with the specified data's schema. The schema contains \
+    Get a dict with the specified dataset's schema. The schema contains \
     three keys: types (int, float, ...), subtypes (binary, email, ...), \
     and head (5 rows from the `pd.DataFrame` sample).
 
@@ -203,6 +202,9 @@ def get_data_schema(dataset_key, redis_conn):
         dataset_key (str): the key used by the Redis server \
                            to store the data.
         redis_conn (`redis.Redis`): Connection to a Redis database.
+
+    Returns:
+        dict: The dataset schema
     """
 
     schema_key = dataset_key.replace("_data_", "_schema_")
@@ -212,6 +214,29 @@ def get_data_schema(dataset_key, redis_conn):
         schema = dill.loads(schema)
 
     return schema
+
+
+def get_variable_options(dataset_key, redis_conn):
+    """
+    Get available variables / columns as options for `dcc.Dropdown`.
+
+    Args:
+        dataset_key (str): the key used by the Redis server \
+                           to store the data.
+        redis_conn (`redis.Redis`): Connection to a Redis database.
+
+    Returns:
+        list(dict): A list of options to be used for making \
+                    dropdowns for variables.
+    """
+
+    df_schema = get_data_schema(dataset_key, redis_conn)["types"]
+
+    if df_schema is None:
+        return []
+
+    else:
+        return [{'label': col[:35], 'value': col} for col in df_schema]
 
 
 def hard_cast_to_float(x):

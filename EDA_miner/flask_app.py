@@ -15,13 +15,6 @@ from uuid import uuid4
 
 flask_app = Flask(__name__)
 
-# TODO: These are good for development so CSS is not saved,
-#       but not for production, I guess.
-flask_app.config["TEMPLATES_AUTO_RELOAD"] = True
-flask_app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
-
-
-# The actual Flask app
 
 @flask_app.route("/")
 def index():
