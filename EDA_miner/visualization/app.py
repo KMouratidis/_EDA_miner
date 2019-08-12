@@ -19,13 +19,12 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from .server import app, redis_conn
-from .Exploration import Exploration_Options
-from .Exploration3D import Exploration3D_Options
-from .Networks import Network_Options
-from .Maps import Map_Options
-from .KPIs import KPI_Options
-from .TextVisualizations import TextViz_Options
-from .DashboardMaker import Dashboard_Options
+from .chart_maker import Exploration_Options
+from .networks import Network_Options
+from .maps import Map_Options
+from .kpis import KPI_Options
+from .text_viz import TextViz_Options
+from .dashboard_maker import Dashboard_Options
 from utils import interactive_menu, get_dataset_options
 
 from flask_login import login_required
@@ -37,12 +36,10 @@ app.layout = html.Div(children=[
 
     html.Div(children=[
         dcc.Tabs(id="level2_tabs", value='exploration', children=[
-            dcc.Tab(label='Exploratory analysis', value='exploration',
+            dcc.Tab(label='Chart Maker', value='chart_maker',
                     id="exploration"),
             dcc.Tab(label='Key performance indicators', value='kpi',
                     id="kpi"),
-            dcc.Tab(label='3D graphs', value='graphs3d',
-                    id="graphs3d"),
             dcc.Tab(label='Maps & Geoplotting', value='maps',
                     id="maps"),
             dcc.Tab(label='Network graphs', value='networks',
@@ -95,14 +92,11 @@ def tab_subpages(tab):
 
     # each view should handle on its own how changing
     # the dataset is handled
-    if tab == 'exploration':
+    if tab == 'chart_maker':
         return Exploration_Options(options)
 
     elif tab == 'kpi':
         return KPI_Options(options)
-
-    elif tab == "graphs3d":
-        return Exploration3D_Options(options)
 
     elif tab == "maps":
         return Map_Options(options)

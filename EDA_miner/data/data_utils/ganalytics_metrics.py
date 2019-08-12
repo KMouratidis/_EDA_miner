@@ -1,7 +1,7 @@
 # Got these from googleanalytics with:
 # accounts[0].webproperties[0].profile.core.metrics
 
-metrics = {'metrics': [
+all_metrics = {'metrics': [
     {'id': 'ga:users',
     'name': 'Users'},
     {'id': 'ga:newUsers',

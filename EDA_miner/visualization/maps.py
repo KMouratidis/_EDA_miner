@@ -36,10 +36,9 @@ import pycountry
 import dill
 
 
-colorscale_list = "Greys, YlGnBu, Greens, YlOrRd, Bluered, RdBu, Reds, " \
-                  "Blues, Picnic, Rainbow, Portland, Jet, Hot, Blackbody, " \
-                  "Earth, Electric, Viridis, Cividis".split(", ")
-
+colorscale_list = ("Greys, YlGnBu, Greens, YlOrRd, Bluered, RdBu, Reds, "
+                   "Blues, Picnic, Rainbow, Portland, Jet, Hot, Blackbody, "
+                   "Earth, Electric, Viridis, Cividis").split(", ")
 
 Sidebar = []
 
@@ -250,8 +249,6 @@ def plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type,
 
     if map_type == "maplines":
         conditions.extend([dest_long, dest_long])
-    elif "choropleth" in map_type:
-        conditions.append(z_var)
 
     if any(var is None for var in conditions):
         return {}

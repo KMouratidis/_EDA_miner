@@ -18,8 +18,7 @@ import dash_core_components as dcc
 import dash_html_components as html
 
 from .server import app
-# FIXME: "Error: dash_rnd was not found."
-from .dash_rnd import ResizeDraggable
+from dash_rnd import ResizeDraggable
 
 
 Dashboard_Options = [

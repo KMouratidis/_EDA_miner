@@ -10,7 +10,7 @@ Global Variables:
 
 from dash import Dash
 from redis import Redis
-
+from flask_caching import Cache
 
 redis_conn = Redis()
 
@@ -18,3 +18,6 @@ app = Dash(__name__, requests_pathname_prefix="/data/",
            assets_external_path="/static/")
 
 app.config["suppress_callback_exceptions"] = True
+
+# app-level cache
+cache = Cache(app.server, config={'CACHE_TYPE': 'redis'})

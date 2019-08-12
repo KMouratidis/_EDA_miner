@@ -82,7 +82,7 @@ def render_table(dataset_key):
 
     elif "reddit" in dataset_key:
         # No need to get the api here
-        # TODO: But maybe this change?
+        # TODO: But maybe this should change?
 
         return [
             html.H4("Write the name of a subreddit:"),
@@ -126,52 +126,3 @@ def render_table(dataset_key):
         ]
 
 
-@app.callback(Output("subreddit_posts", "children"),
-              [Input("reddit_submit", "n_clicks")],
-              [State("subreddit_choice", "value")])
-def display_reddit_posts(n_clicks, subreddit_choice):
-    """
-    For the Reddit API, allow the user to specify a subreddit \
-    to get data from.
-
-    Args:
-        n_clicks (int): Number of times button was clicked.
-        subreddit_choice (str): The name of the subreddit.
-
-    Returns:
-        list: A list of dash components.
-    """
-
-    user_id = current_user.username
-
-    if n_clicks is not None and n_clicks >=1:
-        if subreddit_choice is not None:
-
-            api = pickle.loads(redis_conn.get(f"{user_id}_reddit_api_handle"))
-            subreddit = api.subreddit(subreddit_choice)
-
-            posts = [
-                html.Div([
-                    dbc.Card([
-                        dbc.CardHeader([
-                            html.H4(post.title),
-                            html.A("view at reddit", href=post.permalink),
-                        ]),
-                        dbc.CardBody([
-                            html.H5(f"Written by {post.author.name}, "
-                                    f"score: {post.score}",
-                                    className='card-title'),
-                            html.P(dcc.Markdown(post.selftext),
-                                   className="card-text"),
-                        ]),
-                    ]),
-                    html.Br(),
-                ]) for post in subreddit.hot(limit=5)
-            ]
-            return posts
-
-        else:
-            return [html.H4("No subreddit choice")]
-
-    else:
-        return [html.H4("No reddit data to display.")]

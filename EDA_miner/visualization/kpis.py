@@ -52,6 +52,7 @@ def KPI_Options(options):
     return html.Div(children=[
 
         html.Div([
+            # Choose a dataset
             html.Div(create_dropdown("Available datasets", options,
                                      multi=False, id="dataset_choice_kpi"),
                      className="vertical_dropdowns"),
@@ -62,13 +63,16 @@ def KPI_Options(options):
                                      disabled=True),
                      className="vertical_dropdowns"),
 
+            # Available buttons and choices for plotting
             html.Div(id="variable_choices_kpi", children=[
                 html.Div(create_dropdown("X variables", options=[],
                                          multi=False, id="xvars_kpi"),
                          className="vertical_dropdowns"),
+
                 html.Div(create_dropdown("Y variable", options=[],
                                          multi=True, id="yvars_kpi"),
                          className="vertical_dropdowns"),
+
                 html.Div(create_dropdown("Bar Chart variable", options=[],
                                          multi=False, id="secondary_yvars_kpi"),
                          className="vertical_dropdowns"),

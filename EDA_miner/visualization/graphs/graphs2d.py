@@ -57,9 +57,9 @@ def _simple_scatter(x, y, **kwargs):
 # Functions below here implement the various graphs
 # These should return plotly traces (i.e. lists of `go` objects)
 
-def scatterplot(x, y, **kwargs):
+def scatterplot(x, y, z=None, **kwargs):
     """
-    Create a 2D scatterplot.
+    Create a 2D scatterplot. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
@@ -73,9 +73,9 @@ def scatterplot(x, y, **kwargs):
     return _simple_scatter(x, y, mode="markers", **kwargs)
 
 
-def line_chart(x, y, **kwargs):
+def line_chart(x, y, z=None, **kwargs):
     """
-    Create a lineplot.
+    Create a lineplot. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
@@ -89,9 +89,9 @@ def line_chart(x, y, **kwargs):
     return _simple_scatter(x, y, mode="lines", **kwargs)
 
 
-def bubble_chart(x, y, size, **kwargs):
+def bubble_chart(x, y, size, z=None, **kwargs):
     """
-    Create a bubble chart.
+    Create a bubble chart. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
@@ -111,9 +111,9 @@ def bubble_chart(x, y, size, **kwargs):
     return _simple_scatter(x, y, mode="markers", marker=marker, **kwargs)
 
 
-def bar(x, y, **kwargs):
+def bar(x, y, z=None, **kwargs):
     """
-    Create a bar chart.
+    Create a bar chart. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
@@ -127,9 +127,9 @@ def bar(x, y, **kwargs):
     return go.Bar(x=x, y=y.apply(hard_cast_to_float), name="Bars")
 
 
-def filledarea(x, y, **kwargs):
+def filledarea(x, y, z=None, **kwargs):
     """
-    Create a lineplot with filled areas.
+    Create a lineplot with filled areas. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
@@ -143,9 +143,10 @@ def filledarea(x, y, **kwargs):
     return _simple_scatter(x, y, mode=None, fill='tonexty', **kwargs)
 
 
-def errorbar(x, y, **kwargs):
+def errorbar(x, y, z=None, **kwargs):
     """
-    Create a lineplot with error bars (currently fixed).
+    Create a lineplot with error bars (currently fixed). Parameter `z` is \
+    for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
@@ -168,12 +169,14 @@ def errorbar(x, y, **kwargs):
     return _simple_scatter(x, y, mode=None, error_y=error_y, **kwargs)
 
 
-def histogram(x, y=None, **kwargs):
+def histogram(x, y=None, z=None, **kwargs):
     """
-    Create a histogram.
+    Create a histogram. Parameters `y` and `z` are for a unified API.
 
     Args:
         x (iterable): Values for the histogram.
+        y: Not applicable.
+        z: Not applicable.
         **kwargs: Any other keyword argument passed to `go.Histogram`.
 
     Returns:
@@ -183,13 +186,14 @@ def histogram(x, y=None, **kwargs):
     return go.Histogram(x=x, **kwargs)
 
 
-def heatmap(x, y, **kwargs):
+def heatmap(x, y, z=None, **kwargs):
     """
-    Create a histogram.
+    Create a histogram. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for x-axis.
         y (iterable): Values for y-axis.
+        z: Not applicable.
         **kwargs: Any other keyword argument passed to `go.Histogram`.
 
     Returns:
@@ -206,13 +210,14 @@ def heatmap(x, y, **kwargs):
     return go.Heatmap(z=np.corrcoef(data.T), **kwargs)
 
 
-def density2d(x, y, **kwargs):
+def density2d(x, y, z=None, **kwargs):
     """
-    Create a histogram.
+    Create a histogram. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): Values for the density x-axis.
         y (iterable): Values for the density y-axis.
+        z: Not applicable.
         **kwargs: Any other keyword argument passed to `go.Histogram2dContour`.
 
     Returns:
@@ -240,14 +245,14 @@ def density2d(x, y, **kwargs):
     ]
 
 
-def pie(x, y=None, **kwargs):
+def pie(x, y, z=None, **kwargs):
     """
-    Create a pie chart. Named `x` and `y` to look the same as the others \
-    in case of a future rework.
+    Create a pie chart. Parameter `z` is for a unified API.
 
     Args:
         x (iterable): The labels for the pie-chart regions.
         y (iterable): The values.
+        z: Not applicable.
         **kwargs: Any other keyword argument passed to `go.Histogram2dContour`.
 
     Returns:
@@ -257,7 +262,7 @@ def pie(x, y=None, **kwargs):
     return go.Pie(labels=x, values=y)
 
 
-def pairplot(x, y=None, **kwargs):
+def pairplot(x, y=None, z=None, **kwargs):
     """
     Create a grid of plots with matplotlib. Each row/col represents one \
     column from the dataframe. For the main diagonal histograms are \
@@ -265,6 +270,8 @@ def pairplot(x, y=None, **kwargs):
 
     Args:
         x (`pd.DataFrame`): The dataset.
+        y: Not applicable.
+        z: Not applicable.
 
     Returns:
         A plotly figure.
@@ -308,6 +315,36 @@ def pairplot(x, y=None, **kwargs):
     return plotly_fig
 
 
+def scatterplot3d(x, y, z, **kwargs):
+    """
+    Create a 3D scatterplot.
+
+    Args:
+        x  (iterable): `x-axis` data.
+        y  (iterable): `y-axis` data.
+        z  (iterable): `z-axis` data.
+        **kwargs: Anything accepted by `plotly.graph_objs.Scatter3d`.
+
+    Returns:
+        list: Plotly traces.
+    """
+
+    default_options = {
+        "mode": 'markers',
+        "marker": {
+            "size": 12,
+            "color": z,
+            "colorscale": "Viridis",
+            "opacity": 0.8
+        }
+    }
+
+    default_options.update(kwargs)
+
+    return go.Scatter3d(x=x, y=y, z=z, **default_options)
+
+
+
 # Graph_type: [graph_name, needs_yvar, allows_multi, needs_zvar, func]
 # specify one line per chart, if the first is False,
 # set the second to False too
@@ -322,5 +359,8 @@ graph2d_configs = {
     'filledarea': ("Filled Area", True, True, False, filledarea),
     'errorbar': ("Error Bar", True, True, False, errorbar),
     'density2d': ("2D Density", True, False, False, density2d),
-    'pairplot': ("Pair-plot (matplotlib)", True, True, False, pairplot)
+    'pairplot': ("Pair-plot (matplotlib)", True, True, False, pairplot),
+
+    # 3D plots
+    'scatterplot3d': ("Scatter 3D", True, False, True, scatterplot3d)
  }

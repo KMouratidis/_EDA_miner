@@ -154,6 +154,7 @@ html.Br(), html.Div([
 	html.Li(""" cleanup: Clean up after the Dash app exits."""),
 	html.Li(""" create_dropdown: Create a dropdown with a title."""),
 	html.Li(""" create_table: Creates a `dash_table.DataTable` given a `pd.DataFrame`."""),
+	html.Li(""" create_trace_dropdown: Create a menu item for traces."""),
 	html.Li(""" get_dataset_options: Get datasets available to user as options for                            `dcc.Dropdown`."""),
 	html.Li(""" get_data_schema: Get a dict with the specified dataset's schema."""),
 	html.Li(""" hard_cast_to_float: Convert to float or return 0."""),
@@ -184,6 +185,19 @@ html.Div([
 html.Br(), html.H3("""create_dropdown(name, options, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Create a dropdown with a title."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""name (str): the title above the dropdown."""),
+	html.P("""options (list(dict)): dictionaries should contain keys at least                              the keys (label, value)."""),
+	html.P("""**kwargs: keyword-value pairs. Accepts any keyword-arguments                   that can be passed to `dcc.Dropdown`."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list: an H5 and the Dropdown."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""create_trace_dropdown(name, options, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a menu item for traces. Same as above, but different style."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""name (str): the title above the dropdown."""),
@@ -494,6 +508,40 @@ html.Div([
 
 
 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/dash_rnd/_imports_"] = html.Div([
+])
+
+
+
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/dash_rnd/ResizeDraggable"] = html.Div([
+html.Br(), html.H3("""ResizeDraggable(Component): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""ExampleComponent is an example component."""),
+	html.P("""It takes a property, `label`, and"""),
+	html.P("""displays it."""),
+	html.P("""It renders an input with the property `value`"""),
+	html.P("""which is editable by the user."""),
+	html.P(""""""),
+	html.H3("""Keyword arguments:"""),
+	html.Li(""" children (dash component; optional)"""),
+	html.Li(""" id (string; optional): The ID used to identify this component in Dash callbacks"""),
+	html.Li(""" label (string; required): A label that will be printed when this component is rendered."""),
+	html.Li(""" value (string; optional): The value displayed in the input"""),
+	html.Li(""" minWidth (number; optional)"""),
+	html.Li(""" minHeight (number; optional)"""),
+	html.Li(""" x (number; optional)"""),
+	html.Li(""" y (number; optional)"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+])
+
+
+
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/dash_rnd/__init__"] = html.Div([
+])
+
+
+
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/data/view"] = html.Div([
 html.H2("""view.py"""), 
 html.Br(), html.Div([
@@ -528,18 +576,6 @@ html.Div([
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""dataset_key (str): Value from the dropdown. It is the Redis                            key for the dataset."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""list: A list of dash components."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""display_reddit_posts(n_clicks, subreddit_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""For the Reddit API, allow the user to specify a subreddit     to get data from."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""n_clicks (int): Number of times button was clicked."""),
-	html.P("""subreddit_choice (str): The name of the subreddit."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""list: A list of dash components."""),
@@ -596,6 +632,17 @@ html.Div([
 
 
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/data/app"] = html.Div([
+html.Br(), html.H3("""render_sidemenu(tab): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Render the menu in the side-navbar."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""tab (str): The tab the user is currently on."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 html.Br(), html.H3("""tab_subpages(tab): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Given the low-level tab choice, render the appropriate view."""),
@@ -621,9 +668,75 @@ html.Br(), html.Div([
 	html.P(""""""),
 	html.H3("""Dash callbacks:"""),
 	html.Li(""" api_connect: Render the appropriate view for the chosen API."""),
+	html.Li(""" render_api_login_form: Render the appropriate login form."""),
+	html.Li(""" parse_credentials (multiple): Create callbacks for every API login form, based on their                                     connectors' function arguments."""),
+	html.H3("""- get_users_tweets:"""),
+	html.H3("""- get_reddit_posts:"""),
+	html.H3("""- get_users_ganalytics:"""),
 	html.P(""""""),
 	html.H3("""Notes to others:"""),
 	html.P("""You should probably not write code here, UNLESS you first defined a new connection to an API (also update View module). Remember to include the elements necessary for the app to function correctly (see `debugger_layout`), or feel free to     rework the whole thing if you can."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""render_api_login_form(api_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Render the appropriate login form. It takes the choice of API and searches the mappings for the layout. A different layout is returned     accoring to login status."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""api_choice (str): One of the supported APIs."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""parse_credentials(n_clicks, api_choice, *func_params): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create callbacks for every API login form, based on their connectors' function arguments. This reads the various connect functions and gets their arguments. **Note that the first argument         is `self` so we need the rest of the arguments."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""n_clicks (int): Number of button clicks."""),
+	html.P("""api_choice (str): One of the supported APIs."""),
+	html.P("""*func_params (list): Depending on the selected api and its connector function, the list of arguments                                  it needs to receive, in order."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""get_users_tweets(n_clicks, accname): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create the interface to use Twitter API and fetch tweets."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""n_clicks (int): Number of button clicks"""),
+	html.P("""accname (str): The twitter account handle to fetch tweets from."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A list of Dash elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""get_reddit_posts(n_clicks, subreddit, ntopics): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""For the Reddit API, allow the user to specify a subreddit     to get data from."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""n_clicks (int): Number of times button was clicked."""),
+	html.P("""subreddit (str): The name of the subreddit."""),
+	html.P("""ntopics (int): Max number of topics to fetch."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list: A list of dash components."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""get_users_ganalytics(n_clicks, metrics): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create the interface to use Google Analytics API and fetch metrics."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""n_clicks (int): Number of button clicks"""),
+	html.P("""metrics (str/list): The metrics to fetch."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A list of Dash elements."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -646,6 +759,27 @@ html.Br(), html.Div([
 
 
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/data/schemata"] = html.Div([
+html.Br(), html.H3("""Schema_Options(): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Generate the layout of the dashboard."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A list of Dash elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""schema_table(df, types, subtypes): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Helper to create the table. Dash's DataTable doesn't allow for dropdowns to only some rows so we create our own where the first row is the head, the second rows are like head but have dropdowns     for picking types"""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""df (`pd.DataFrame`): The dataset."""),
+	html.P("""types (dict): The types from the data schema."""),
+	html.P("""subtypes (dict): The subtypes from the data schema."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element containing the table."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 html.Br(), html.H3("""update_schema(n_clicks, table_colnames, row_types, row_subtypes, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Update the dataset schema. This function takes the html elements from the table head (containing column names) and its first two rows (containing dropdowns with the data types/subtypes), parses     them and stores them in redis."""),
@@ -659,6 +793,17 @@ html.Div([
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""list(str, bool): A message and a boolean for a browser alert."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""show_schema(dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Show the schema for the dataset and allow the user to modify it."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""dataset_choice (str): Name of dataset."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list: A list of dash components. The custom table."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -697,6 +842,61 @@ html.Div([
 	html.P("""list: A list of Dash elements."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""connect(self, *args, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect, save the API object, and change state"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""fetch_data(self, *args, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Get data and return a preview"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Dash layout to login"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Dash layout after successful login, and menu to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(data): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Dash layout for preview"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self, consumer_key, consumer_secret, access_token_key, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to Twitter API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self, credentials_file): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to Google Sheets API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self, client_id, client_secret): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to Reddit API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self, client_email, private_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to a Google Analytics account."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self, client_id, client_secret): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to Spotify API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self, api_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to Quandl API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 ])
 
 
@@ -733,7 +933,7 @@ html.Div([
 
 html.Br(), html.H3("""can_into_categorical(col, threshold=None): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Convert to categorical IF the unique values are fewer than some threshold."""),
+	html.P("""Convert to categorical IF the unique values are smaller than     some threshold."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""can_into_int(col): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -803,36 +1003,6 @@ html.Br(), html.Div([
 	html.P("""You should probably not write code here, unless adding     a new API connection (or improving existing ones)."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""twitter_connect(consumer_key, consumer_secret, access_token_key, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Connect to Twitter API."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""google_sheets_connect(credentials_file, gspread_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Connect to Google Sheets API."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""reddit_connect(client_id, client_secret): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Connect to Reddit API."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""spotify_connect(client_id, client_secret): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Connect to Spotify API."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""quandl_connect(api_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Connect to Quandl API."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""ganalytics_connect(client_email, private_key, *, user_id=None): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Connect to a Google Analytics account."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
 html.Br(), html.H3("""api_connect(api_choice, *args, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Connect to the selected API. A function that serves as the front end to all others, abstracting them away. ALso stores the API     handle in Redis for later usage."""),
@@ -869,240 +1039,8 @@ html.Br(), html.Div([
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/TextVisualizations"] = html.Div([
-html.H2("""TextVisualizations.py"""), 
-html.Br(), html.Div([
-	html.P("""This module is about visualizing text data."""),
-	html.P(""""""),
-	html.H3("""Global Variables:"""),
-	html.Li(""" Sidebar: To be used for creating side-menus."""),
-	html.P(""""""),
-	html.H3("""Functions:"""),
-	html.Li(""" TextViz_Options: Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Dash callbacks:"""),
-	html.Li(""" plot_graph_text: Currently only word cloud visualizations are                        supported, from given text."""),
-	html.P(""""""),
-	html.H3("""Notes to others:"""),
-	html.P("""Contributions are encouraged here. Main functionality is still lacking in this part. You can use this module to add new buttons, input, or other interface-related, element, or maybe a new type of text visualizations (in which case implement it in a new file `graphs.textviz.py`). Like with other modules, working on exporting network graphs is encouraged. Finally, adding new visualization types is very welcome as well, but avoid loading huge word vectors files     at this stage of development."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""TextViz_Options(): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Optional Args:"""),
-	html.P("""options (list(dict)): Not relevant; here only for API compatibility."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A Dash element or list of elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""plot_graph_text(n_clicks, text): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Currently only word cloud visualizations are supported,"""),
-	html.P("""from given text."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""n_clicks (int): Number of button clicks."""),
-	html.P("""text (str): User-provided text used to create a word cloud."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""str: the image encoded appropriately to be set as the 'src'              value of the `img` element"""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/Exploration3D"] = html.Div([
-html.H2("""Exploration3D.py"""), 
-html.Br(), html.Div([
-	html.P("""This module defines the available graphs and creates the interface for the 3D dashboard."""),
-	html.P(""""""),
-	html.H3("""Global Variables:"""),
-	html.Li(""" Sidebar: To be used for creating side-menus."""),
-	html.P(""""""),
-	html.H3("""Functions:"""),
-	html.Li(""" Exploration3D_Options: Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Dash callbacks:"""),
-	html.Li(""" render_variable_choices_3d: Create a menu of dcc components for                                   the user to choose  plotting options."""),
-	html.Li(""" plot_graph_3d: Plot the graph according to user choices."""),
-	html.P(""""""),
-	html.H3("""Notes to others:"""),
-	html.P("""You should only write code here with caution, although contribution in this part are very encouraged. You can use this module to add new buttons, input, or other interface-related, element, or maybe a new type of graph (in which case implement it in `graphs.graphs3d.py`). Keep in mind that it may be moved later on to lower-level modules. Also, there is a chance that this will be moved entirely into another tab. Finally, exporting 3D graphs is currently not implemented, so     work on that is encouraged as well."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""Exploration3D_Options(options): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""options (list(dict)): Available datasets as options for `dcc.Dropdown`."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A Dash element or list of elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""render_variable_choices_3d(dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Update menu of dcc components for the user to choose plotting options."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""dataset_choice (str): Name of the dataset."""),
-	html.P(""""""),
-	html.H3("""Notes on implementation:"""),
-	html.P("""Currently only one type of 3D graph is supported, but more"""),
-	html.P("""should be added later on."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""plot_graph_3d(xvars, yvars, zvars, dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Plot the graph according to user choices."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""xvars (str): `x-axis` of the graph."""),
-	html.P("""yvars (str): `y-axis`."""),
-	html.P("""zvars (str): `z-axis`."""),
-	html.P("""dataset_choice (str): Name of dataset."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""dict: A dictionary holding a plotly figure including layout."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/Maps"] = html.Div([
-html.H2("""Maps.py"""), 
-html.Br(), html.Div([
-	html.P("""This module handles map plotting. Currently only 3 types of map types are supported (aggregated choropleth, geo-scatterplot, and lines on map)."""),
-	html.P(""""""),
-	html.H3("""Global Variables:"""),
-	html.Li(""" Sidebar: To be used for creating side-menus."""),
-	html.P(""""""),
-	html.H3("""Functions:"""),
-	html.Li(""" Map_Options: Generate the layout of the dashboard."""),
-	html.Li(""" country2code: It takes a string and tries to convert it to a country                     code by trying out various encodings."""),
-	html.P(""""""),
-	html.H3("""Dash callbacks:"""),
-	html.Li(""" render_variable_choices_maps: Create a menu of dcc components for                                     the user to choose plotting options."""),
-	html.Li(""" show_hide_aggregator_dropdown: Disable some dropdowns. Some maps do                                      not handle all the fields."""),
-	html.Li(""" plot_map: Plot the map according to user choices."""),
-	html.P(""""""),
-	html.H3("""TODO:"""),
-	html.P("""Implement https://plot.ly/python/choropleth-maps/#choropleth-inset-map"""),
-	html.H3("""TODO:"""),
-	html.P("""Add text/annotations to the various maps."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""Map_Options(options): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""options (list(dict)): Available datasets as options for `dcc.Dropdown`."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A Dash element or list of elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""render_variable_choices_maps(dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Create a menu of dcc components for the user to choose     plotting options."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""dataset_choice (str): Name of the dataset."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""list(list(dict)): Key-value pairs to be input as                           `dcc.Dropdown` options."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""country2code(value): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Country(alpha_2='DE', alpha_3='DEU', name='Germany', numeric='276',"""),
-	html.P("""official_name='Federal Republic of Germany')"""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""show_hide_aggregator_dropdown(map_type): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Disable some dropdowns. Some maps do not handle all the fields."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""map_type (str): The type of map."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""list(bool): What fields are to be disabled."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Plot the map according to user choices."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""lat_var (str): Column name for latitude."""),
-	html.P("""lon_var (str): Column name for latitude."""),
-	html.P("""country (str): Column name for the country. Accepted values include 3-letter country codes and full names                        or anything else pycountry can decode."""),
-	html.P("""z_var (str): Column name for choropleth colors."""),
-	html.P("""map_type (str): Type of math, one of three choices: Simple or                         Aggregated Choropleth, or Lines on map."""),
-	html.P("""aggregator_type (str): Type of aggregation to perform on the                                data (e.g. mean, max)."""),
-	html.P("""dest_lat (str): Column name for destination latitude, if drawing                         lines on map chart."""),
-	html.P("""dest_long (str): Column name for destination longitude, if drawing                         lines on map chart."""),
-	html.P("""colorscale (str): Colorscale for the choropleth, one of several                           as defined in plotly."""),
-	html.P("""projection_type (str): Projection type, one of several as                                defined by plotly."""),
-	html.P("""dataset_choice_maps (str): Name of dataset."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""dict: The figure to draw."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/app"] = html.Div([
-html.H2("""app.py"""), 
-html.Br(), html.Div([
-	html.P("""This module takes care of the menu and choices provided when the "Explore & Visualize" high-level tab is selected."""),
-	html.P(""""""),
-	html.H3("""Dash callbacks:"""),
-	html.Li(""" tab_subpages: Given the low-level tab choice, render the                     appropriate view."""),
-	html.Li(""" render_sidemenu: Render the menu in the side-navbar."""),
-	html.P(""""""),
-	html.H3("""Notes to others:"""),
-	html.P("""You should probably not write code here, unless you are defining a new level-2 tab. Here you can find all visuals-generating functionality. Implementations go to their own modules down the     package hierarchy, in `apps.exploration`"""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""render_sidemenu(tab): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Render the menu in the side-navbar."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""tab (str): The tab the user is currently on."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A Dash element or list of elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""tab_subpages(tab): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Given the low-level tab choice, render the appropriate view."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""tab (str): The tab the user is currently on."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A Dash element or list of elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/KPIs"] = html.Div([
-html.H2("""KPIs.py"""), 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/kpis"] = html.Div([
+html.H2("""kpis.py"""), 
 html.Br(), html.Div([
 	html.P("""This module is about building and viewing KPIs. The user should be able to view more advanced graphs and also create their own indicators."""),
 	html.P(""""""),
@@ -1163,6 +1101,76 @@ html.Div([
 
 
 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/app"] = html.Div([
+html.H2("""app.py"""), 
+html.Br(), html.Div([
+	html.P("""This module takes care of the menu and choices provided when the "Explore & Visualize" high-level tab is selected."""),
+	html.P(""""""),
+	html.H3("""Dash callbacks:"""),
+	html.Li(""" tab_subpages: Given the low-level tab choice, render the                     appropriate view."""),
+	html.Li(""" render_sidemenu: Render the menu in the side-navbar."""),
+	html.P(""""""),
+	html.H3("""Notes to others:"""),
+	html.P("""You should probably not write code here, unless you are defining a new level-2 tab. Here you can find all visuals-generating functionality. Implementations go to their own modules down the     package hierarchy, in `apps.exploration`"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""render_sidemenu(tab): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Render the menu in the side-navbar."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""tab (str): The tab the user is currently on."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""tab_subpages(tab): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Given the low-level tab choice, render the appropriate view."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""tab (str): The tab the user is currently on."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+])
+
+
+
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/dashboard_maker"] = html.Div([
+html.H2("""dashboard_maker.py"""), 
+html.Br(), html.Div([
+	html.P("""This module *will* contain the DashboardMaker, a tool that helps you make your own dashboards, or at least get graphs and text in, move them around and resize them."""),
+	html.P(""""""),
+	html.H3("""Global Variables:"""),
+	html.Li(""" Dashboard_Options: Generate the layout of the dashboard."""),
+	html.P(""""""),
+	html.H3("""Dash callbacks:"""),
+	html.Li(""" display_output: Currently dummy function to create the dashboard."""),
+	html.P(""""""),
+	html.H3("""Notes to others:"""),
+	html.P("""Feel free to work both here and in the `dash_rnd`, we really need it."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""display_output(n_clicks, children): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Currently dummy function to create the dashboard."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""n_clicks (int): Number of button clicks."""),
+	html.P("""children (list): Current items on the dashboard."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+])
+
+
+
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/__init__"] = html.Div([
 html.H2("""__init__.py"""), 
 html.Br(), html.Div([
@@ -1177,67 +1185,8 @@ html.Br(), html.Div([
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/Networks"] = html.Div([
-html.H2("""Networks.py"""), 
-html.Br(), html.Div([
-	html.P("""This module is about viewing network data."""),
-	html.P(""""""),
-	html.H3("""Global Variables:"""),
-	html.Li(""" Sidebar: To be used for creating side-menus."""),
-	html.P(""""""),
-	html.H3("""Functions:"""),
-	html.Li(""" Network_Options: Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Dash callbacks:"""),
-	html.Li(""" render_variable_choices_network: Create a menu of dcc components for the user to choose plotting                                        options."""),
-	html.Li(""" plot_network: Plot the network graph according to user choices."""),
-	html.P(""""""),
-	html.H3("""Notes to others:"""),
-	html.P("""Contributions are encouraged here, although you should consider starting with another part if you're new to dash or this project. Main functionality is still lacking in this part. You can use this module to add new buttons, input, or other interface-related, element, or maybe a new type of graph (in which case implement it in a new file `graphs.networks.py`). Like with other modules,     working on exporting network graphs is encouraged."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""Network_Options(options): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Generate the layout of the dashboard."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""options (list(dict)): Available datasets as options for `dcc.Dropdown`."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A Dash element or list of elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""render_variable_choices_network(dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Create a menu of dcc components for the user to choose         plotting options."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""dataset_choice (str): Name of the dataset."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""list(list(dict)): Key-value pairs to be input as                           `dcc.Dropdown` options."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""plot_network(in_node, out_node, layout_choice, dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Plot the network graph according to user choices."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""in_node (str): Column name containing the values of                       nodes from where links start."""),
-	html.P("""out_node (str): Column name for nodes where links end."""),
-	html.P("""layout_choice (str): One of the layouts available in                              Cytoscape."""),
-	html.P("""dataset_choice (str): Name of dataset."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""[list(dict), dict]: A list of elements (dicts for Cytoscape)                             and the layout for the graph."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/Exploration"] = html.Div([
-html.H2("""Exploration.py"""), 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/chart_maker"] = html.Div([
+html.H2("""chart_maker.py"""), 
 html.Br(), html.Div([
 	html.P("""This module defines the available graphs and creates the interface for the 2D dashboard."""),
 	html.P(""""""),
@@ -1342,7 +1291,7 @@ html.Div([
 	html.P("""dict: The figure to be plotted."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""make_trace(graph_choice, xvar, yvar, df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""make_trace(graph_choice, xvar, yvar, zvar=None, df=None): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Create a plotly trace (plot element)."""),
 	html.P(""""""),
@@ -1350,6 +1299,7 @@ html.Div([
 	html.P("""graph_choice (str): The type of graph to create."""),
 	html.P("""xvar (str): `x-axis` of the graph."""),
 	html.P("""yvar (str): `y-axis`."""),
+	html.P("""zvar (str): `z-axis`, if applicable."""),
 	html.P("""df (`pd.DataFrame`): The data to plot."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
@@ -1360,67 +1310,194 @@ html.Div([
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/DashboardMaker"] = html.Div([
-html.H2("""DashboardMaker.py"""), 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/text_viz"] = html.Div([
+html.H2("""text_viz.py"""), 
 html.Br(), html.Div([
-	html.P("""This module *will* contain the DashboardMaker, a tool that helps you make your own dashboards, or at least get graphs and text in, move them around and resize them."""),
+	html.P("""This module is about visualizing text data."""),
 	html.P(""""""),
 	html.H3("""Global Variables:"""),
-	html.Li(""" Dashboard_Options: Generate the layout of the dashboard."""),
+	html.Li(""" Sidebar: To be used for creating side-menus."""),
+	html.P(""""""),
+	html.H3("""Functions:"""),
+	html.Li(""" TextViz_Options: Generate the layout of the dashboard."""),
 	html.P(""""""),
 	html.H3("""Dash callbacks:"""),
-	html.Li(""" display_output: Currently dummy function to create the dashboard."""),
+	html.Li(""" plot_graph_text: Currently only word cloud visualizations are                        supported, from given text."""),
 	html.P(""""""),
 	html.H3("""Notes to others:"""),
-	html.P("""Feel free to work both here and in the `dash_rnd`, we really need it."""),
+	html.P("""Contributions are encouraged here. Main functionality is still lacking in this part. You can use this module to add new buttons, input, or other interface-related, element, or maybe a new type of text visualizations (in which case implement it in a new file `graphs.textviz.py`). Like with other modules, working on exporting network graphs is encouraged. Finally, adding new visualization types is very welcome as well, but avoid loading huge word vectors files     at this stage of development."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""display_output(n_clicks, children): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""TextViz_Options(): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Currently dummy function to create the dashboard."""),
+	html.P("""Generate the layout of the dashboard."""),
 	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""n_clicks (int): Number of button clicks."""),
-	html.P("""children (list): Current items on the dashboard."""),
+	html.H3("""Optional Args:"""),
+	html.P("""options (list(dict)): Not relevant; here only for API compatibility."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""A Dash element or list of elements."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/dash_rnd/_imports_"] = html.Div([
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/dash_rnd/ResizeDraggable"] = html.Div([
-html.Br(), html.H3("""ResizeDraggable(Component): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""plot_graph_text(n_clicks, text): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""ExampleComponent is an example component."""),
-	html.P("""It takes a property, `label`, and"""),
-	html.P("""displays it."""),
-	html.P("""It renders an input with the property `value`"""),
-	html.P("""which is editable by the user."""),
+	html.P("""Currently only word cloud visualizations are supported,"""),
+	html.P("""from given text."""),
 	html.P(""""""),
-	html.H3("""Keyword arguments:"""),
-	html.Li(""" children (dash component; optional)"""),
-	html.Li(""" id (string; optional): The ID used to identify this component in Dash callbacks"""),
-	html.Li(""" label (string; required): A label that will be printed when this component is rendered."""),
-	html.Li(""" value (string; optional): The value displayed in the input"""),
-	html.Li(""" minWidth (number; optional)"""),
-	html.Li(""" minHeight (number; optional)"""),
-	html.Li(""" x (number; optional)"""),
-	html.Li(""" y (number; optional)"""),
+	html.H3("""Args:"""),
+	html.P("""n_clicks (int): Number of button clicks."""),
+	html.P("""text (str): User-provided text used to create a word cloud."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""str: the image encoded appropriately to be set as the 'src'              value of the `img` element"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/dash_rnd/__init__"] = html.Div([
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/networks"] = html.Div([
+html.H2("""networks.py"""), 
+html.Br(), html.Div([
+	html.P("""This module is about viewing network data."""),
+	html.P(""""""),
+	html.H3("""Global Variables:"""),
+	html.Li(""" Sidebar: To be used for creating side-menus."""),
+	html.P(""""""),
+	html.H3("""Functions:"""),
+	html.Li(""" Network_Options: Generate the layout of the dashboard."""),
+	html.P(""""""),
+	html.H3("""Dash callbacks:"""),
+	html.Li(""" render_variable_choices_network: Create a menu of dcc components for the user to choose plotting                                        options."""),
+	html.Li(""" plot_network: Plot the network graph according to user choices."""),
+	html.P(""""""),
+	html.H3("""Notes to others:"""),
+	html.P("""Contributions are encouraged here, although you should consider starting with another part if you're new to dash or this project. Main functionality is still lacking in this part. You can use this module to add new buttons, input, or other interface-related, element, or maybe a new type of graph (in which case implement it in a new file `graphs.networks.py`). Like with other modules,     working on exporting network graphs is encouraged."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""Network_Options(options): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Generate the layout of the dashboard."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""options (list(dict)): Available datasets as options for `dcc.Dropdown`."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""render_variable_choices_network(dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a menu of dcc components for the user to choose         plotting options."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""dataset_choice (str): Name of the dataset."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list(list(dict)): Key-value pairs to be input as                           `dcc.Dropdown` options."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""plot_network(in_node, out_node, layout_choice, dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Plot the network graph according to user choices."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""in_node (str): Column name containing the values of                       nodes from where links start."""),
+	html.P("""out_node (str): Column name for nodes where links end."""),
+	html.P("""layout_choice (str): One of the layouts available in                              Cytoscape."""),
+	html.P("""dataset_choice (str): Name of dataset."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""[list(dict), dict]: A list of elements (dicts for Cytoscape)                             and the layout for the graph."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+])
+
+
+
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/maps"] = html.Div([
+html.H2("""maps.py"""), 
+html.Br(), html.Div([
+	html.P("""This module handles map plotting. Currently only 3 types of map types are supported (aggregated choropleth, geo-scatterplot, and lines on map)."""),
+	html.P(""""""),
+	html.H3("""Global Variables:"""),
+	html.Li(""" Sidebar: To be used for creating side-menus."""),
+	html.P(""""""),
+	html.H3("""Functions:"""),
+	html.Li(""" Map_Options: Generate the layout of the dashboard."""),
+	html.Li(""" country2code: It takes a string and tries to convert it to a country                     code by trying out various encodings."""),
+	html.P(""""""),
+	html.H3("""Dash callbacks:"""),
+	html.Li(""" render_variable_choices_maps: Create a menu of dcc components for                                     the user to choose plotting options."""),
+	html.Li(""" show_hide_aggregator_dropdown: Disable some dropdowns. Some maps do                                      not handle all the fields."""),
+	html.Li(""" plot_map: Plot the map according to user choices."""),
+	html.P(""""""),
+	html.H3("""TODO:"""),
+	html.P("""Implement https://plot.ly/python/choropleth-maps/#choropleth-inset-map"""),
+	html.H3("""TODO:"""),
+	html.P("""Add text/annotations to the various maps."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""Map_Options(options): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Generate the layout of the dashboard."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""options (list(dict)): Available datasets as options for `dcc.Dropdown`."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""A Dash element or list of elements."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""render_variable_choices_maps(dataset_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a menu of dcc components for the user to choose     plotting options."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""dataset_choice (str): Name of the dataset."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list(list(dict)): Key-value pairs to be input as                           `dcc.Dropdown` options."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""country2code(value): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Country(alpha_2='DE', alpha_3='DEU', name='Germany', numeric='276',"""),
+	html.P("""official_name='Federal Republic of Germany')"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""show_hide_aggregator_dropdown(map_type): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Disable some dropdowns. Some maps do not handle all the fields."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""map_type (str): The type of map."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list(bool): What fields are to be disabled."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""plot_map(lat_var, lon_var, country, z_var, map_type, aggregator_type, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Plot the map according to user choices."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""lat_var (str): Column name for latitude."""),
+	html.P("""lon_var (str): Column name for latitude."""),
+	html.P("""country (str): Column name for the country. Accepted values include 3-letter country codes and full names                        or anything else pycountry can decode."""),
+	html.P("""z_var (str): Column name for choropleth colors."""),
+	html.P("""map_type (str): Type of math, one of three choices: Simple or                         Aggregated Choropleth, or Lines on map."""),
+	html.P("""aggregator_type (str): Type of aggregation to perform on the                                data (e.g. mean, max)."""),
+	html.P("""dest_lat (str): Column name for destination latitude, if drawing                         lines on map chart."""),
+	html.P("""dest_long (str): Column name for destination longitude, if drawing                         lines on map chart."""),
+	html.P("""colorscale (str): Colorscale for the choropleth, one of several                           as defined in plotly."""),
+	html.P("""projection_type (str): Projection type, one of several as                                defined by plotly."""),
+	html.P("""dataset_choice_maps (str): Name of dataset."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""dict: The figure to draw."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 ])
 
 
@@ -1464,36 +1541,6 @@ html.Div([
 	html.P("""xvars (str): Column of `df`; `x-axis`."""),
 	html.P("""yvars (str or list(str)): Column(s) of `df`; lineplot(s)."""),
 	html.P("""secondary_yvars (str):  Column of `df`; bar-chart."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""list: Plotly traces."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-])
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/visualization/graphs/graphs3d"] = html.Div([
-html.H2("""graphs3d.py"""), 
-html.Br(), html.Div([
-	html.P("""This module collects functions and utilities for 3D visualization."""),
-	html.P(""""""),
-	html.H3("""Functions:"""),
-	html.Li(""" scatterplot3d: Create a 3D scatterplot."""),
-	html.P(""""""),
-	html.H3("""Notes to others:"""),
-	html.P("""Feel free to write code here either to improve current or to add     new functionality. What is particularly needed is new graph types."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""scatterplot3d(x, y, z, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Create a 3D scatterplot."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""x  (iterable): `x-axis` data."""),
-	html.P("""y  (iterable): `y-axis` data."""),
-	html.P("""z  (iterable): `z-axis` data."""),
-	html.P("""**kwargs: Anything accepted by `plotly.graph_objs.Scatter3d`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""list: Plotly traces."""),
@@ -1572,9 +1619,9 @@ html.Div([
 	html.P("""Internal function used to create a lot of other plots."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""scatterplot(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""scatterplot(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a 2D scatterplot."""),
+	html.P("""Create a 2D scatterplot. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
@@ -1585,9 +1632,9 @@ html.Div([
 	html.P("""`go.Scatter`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""line_chart(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""line_chart(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a lineplot."""),
+	html.P("""Create a lineplot. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
@@ -1598,9 +1645,9 @@ html.Div([
 	html.P("""`go.Scatter`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""bubble_chart(x, y, size, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""bubble_chart(x, y, size, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a bubble chart."""),
+	html.P("""Create a bubble chart. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
@@ -1612,9 +1659,9 @@ html.Div([
 	html.P("""`go.Scatter`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""bar(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""bar(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a bar chart."""),
+	html.P("""Create a bar chart. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
@@ -1625,9 +1672,9 @@ html.Div([
 	html.P("""`go.Bar`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""filledarea(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""filledarea(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a lineplot with filled areas."""),
+	html.P("""Create a lineplot with filled areas. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
@@ -1638,9 +1685,9 @@ html.Div([
 	html.P("""`go.Scatter`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""errorbar(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""errorbar(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a lineplot with error bars (currently fixed)."""),
+	html.P("""Create a lineplot with error bars (currently fixed). Parameter `z` is     for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
@@ -1651,63 +1698,70 @@ html.Div([
 	html.P("""`go.Scatter`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""histogram(x, y=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""histogram(x, y=None, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a histogram."""),
+	html.P("""Create a histogram. Parameters `y` and `z` are for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for the histogram."""),
+	html.P("""y: Not applicable."""),
+	html.P("""z: Not applicable."""),
 	html.P("""**kwargs: Any other keyword argument passed to `go.Histogram`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""`go.Histogram`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""heatmap(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""heatmap(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a histogram."""),
+	html.P("""Create a histogram. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for x-axis."""),
 	html.P("""y (iterable): Values for y-axis."""),
+	html.P("""z: Not applicable."""),
 	html.P("""**kwargs: Any other keyword argument passed to `go.Histogram`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""`go.Heatmap`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""density2d(x, y, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""density2d(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a histogram."""),
+	html.P("""Create a histogram. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): Values for the density x-axis."""),
 	html.P("""y (iterable): Values for the density y-axis."""),
+	html.P("""z: Not applicable."""),
 	html.P("""**kwargs: Any other keyword argument passed to `go.Histogram2dContour`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""list[`go.Scatter`, `go.Histogram2dContour`]"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""pie(x, y=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""pie(x, y, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create a pie chart. Named `x` and `y` to look the same as the others     in case of a future rework."""),
+	html.P("""Create a pie chart. Parameter `z` is for a unified API."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (iterable): The labels for the pie-chart regions."""),
 	html.P("""y (iterable): The values."""),
+	html.P("""z: Not applicable."""),
 	html.P("""**kwargs: Any other keyword argument passed to `go.Histogram2dContour`."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""`go.Pie`"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""pairplot(x, y=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""pairplot(x, y=None, z=None, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Create a grid of plots with matplotlib. Each row/col represents one column from the dataframe. For the main diagonal histograms are     plotted, and for everywhere else scatterplots."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
 	html.P("""x (`pd.DataFrame`): The dataset."""),
+	html.P("""y: Not applicable."""),
+	html.P("""z: Not applicable."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
 	html.P("""A plotly figure."""),
@@ -1719,6 +1773,20 @@ html.Div([
 	html.P("""`Rectangle(xy=(4.3, 0), width=0.36, height=9, angle=0)`"""),
 	html.P(""""""),
 	html.P("""I don't know why but it seems it ONLY accepts the first patch to be changed. When I tried looping over all of them it threw         the same error."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""scatterplot3d(x, y, z, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a 3D scatterplot."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""x  (iterable): `x-axis` data."""),
+	html.P("""y  (iterable): `y-axis` data."""),
+	html.P("""z  (iterable): `z-axis` data."""),
+	html.P("""**kwargs: Anything accepted by `plotly.graph_objs.Scatter3d`."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""list: Plotly traces."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])

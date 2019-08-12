@@ -36,7 +36,7 @@ import dash_html_components as html
 import dash_bootstrap_components as dbc
 
 from .server import app, redis_conn
-from utils import create_dropdown, get_variable_options
+from utils import create_dropdown, get_variable_options, create_trace_dropdown
 from .graphs.graphs2d import graph2d_configs
 from .graphs.utils import create_button
 
@@ -80,20 +80,41 @@ def make_trace_menu(n):
         ], id=f"modal_choose_graph_{n}")
     ])
 
+    # Traces menus
     div = html.Div([
 
-        # Holds the name AND opens a modal for graph selection
-        html.Button("Scatterplot", value="scatterplot",
-                    id=f"graph_choice_{n}", n_clicks=0),
+        # Menu header
+        html.Div([
+            html.P(f"trace {n}", style={"fontSize": "16px", "color": "white"}),
+        ], style={"border": "1px solid black", "verticalAlign": "middle",
+                  "backgroundColor": "blue"}),
 
         # Available buttons and choices for plotting
-        html.Div(create_dropdown("X variable", options=[],
+        # Holds the name AND opens a modal for graph selection
+        html.Div([
+            html.Div(html.P("Type"),
+                     style={"display": "inline-block",
+                            "width": "25%"}),
+            html.Div([
+                html.Button("Scatterplot", value="scatterplot",
+                            id=f"graph_choice_{n}", n_clicks=0,
+                            style={"display": "inline-block", "width": "100%"}),
+            ], style={"display": "inline-block", "width": "70%"}),
+        ], style={"border": "1px solid black", "verticalAlign": "middle"}),
+
+        # Available variable choices
+        html.Div(create_trace_dropdown("X", options=[],
                                  multi=False, id=f"xvars_{n}")),
 
-        html.Div(create_dropdown("Y variable", options=[],
+        html.Div(create_trace_dropdown("Y", options=[],
                                  multi=False, id=f"yvars_{n}")),
 
-        ], style={"display": "none"}, id=f"trace_{n}")
+        # Z-vars are not always needed, so keep them disabled and hidden
+        html.Div(create_trace_dropdown("Z", options=[], disabled=True,
+                                 multi=False, id=f"zvars_{n}"),
+                 style={"display": "none"}, id=f"z_vars_div_{n}"),
+
+    ], style={"display": "none"}, id=f"trace_{n}")
 
     return modal, div
 
@@ -132,8 +153,8 @@ def Exploration_Options(options):
                 *divs
             ], id="traces", style={
                 "backgroundColor": "gray",
-                "display": "inline-block",
-                "verticalAlign": "top",
+                "display": "block",
+                "verticalAlign": "middle",
                 "margin": "5px"
             }),
 
@@ -185,7 +206,9 @@ for n in range(max_traces):
 
 
     @app.callback([Output(f"graph_choice_{n}", "children"),
-                   Output(f"graph_choice_{n}", "value")],
+                   Output(f"graph_choice_{n}", "value"),
+                   Output(f"z_vars_div_{n}", "style"),
+                   Output(f"zvars_{n}", "disabled")],
                   [Input(graph_type + f"_{n}", "n_clicks")
                    for graph_type in graph2d_configs.keys()])
     def update_graph_choice(*inputs):
@@ -206,13 +229,23 @@ for n in range(max_traces):
 
         triggered = dash.callback_context.triggered[0]["prop_id"]
         triggered_id = triggered.split(".")[0]
-
         # [:-2] to discard n
-        return graph2d_configs[triggered_id[:-2]][0], triggered_id[:-2]
+        graph_type = triggered_id[:-2]
+
+        # Get configuration for the graph choice
+        (graph_name, needs_yvar, allows_multi,
+         needs_zvar, func) = graph2d_configs[graph_type]
+
+        disabled_z = not needs_zvar
+        display_z = "none" if disabled_z else "block"
+
+        return [graph2d_configs[graph_type][0], graph_type,
+                {"display": display_z}, disabled_z]
 
 
     @app.callback([Output(f"xvars_{n}", "options"),
-                   Output(f"yvars_{n}", "options")],
+                   Output(f"yvars_{n}", "options"),
+                   Output(f"zvars_{n}", "options")],
                   [Input("dataset_choice", "value")])
     def render_variable_choices(dataset_choice):
         """
@@ -226,11 +259,11 @@ for n in range(max_traces):
         """
 
         if dataset_choice is None:
-            return [[]] * 2
+            return [[]] * 3
 
         options = get_variable_options(dataset_choice, redis_conn)
 
-        return [options, options]
+        return [options] * 3
 
 
 @app.callback([Output(f"trace_{n}", "style")
@@ -263,10 +296,10 @@ def dummy_add_trace(add_trace, remove_trace, n_children):
         styles = []
         for _ in range(n_children + 1):
             styles.append({
-                "display": "inline-block",
+                "display": "block",
                 "backgroundColor": "lightgray",
                 "padding": "10px",
-                "verticalAlign": "top",
+                "verticalAlign": "middle",
                 "margin": "20px"
             })
 
@@ -290,8 +323,10 @@ def dummy_add_trace(add_trace, remove_trace, n_children):
                   Input(f"xvars_{n}", "value")
                   for n in range(max_traces)]+[
                   Input(f"yvars_{n}", "value")
-                  for n in range(max_traces)],
-              [State("dataset_choice", "value")])
+                  for n in range(max_traces)]+[
+                  Input(f"zvars_{n}", "value")
+                  for n in range(max_traces)]+[
+                  Input("dataset_choice", "value")])
 def plot(*params):
     """
     Plot the graph according to user choices.
@@ -307,11 +342,12 @@ def plot(*params):
 
     *params, dataset_choice = params
 
-    n_children, graph_choices, xvars, yvars = (
+    n_children, graph_types, xvars, yvars, zvars = (
         params[0],
         params[1:max_traces+1],
         params[max_traces+1:2*max_traces+1],
-        params[2*max_traces+1:]
+        params[2*max_traces+1:3*max_traces+1],
+        params[3*max_traces+1:]
     )
 
     if dataset_choice is None:
@@ -322,16 +358,26 @@ def plot(*params):
 
     traces = []
     # This will iterate only for as many n_children
-    for i, graph_choice, x_var, y_var in zip(list(range(n_children)),
-                                             graph_choices,
-                                             xvars, yvars):
+    for i, graph_type, x_var, y_var, z_var in zip(list(range(n_children)),
+                                                  graph_types,
+                                                  xvars, yvars, zvars):
+
+        # Get configuration for the graph choice
+        (graph_name, needs_yvar, allows_multi,
+         needs_zvar, func) = graph2d_configs[graph_type]
 
         # Conditions necessary to do any plotting
-        conditions = [graph_choice, x_var, y_var]
+        conditions = [graph_type, x_var]
+        if needs_yvar:
+            conditions.append(y_var)
+        if needs_zvar:
+            conditions.append(z_var)
         if any(var is None for var in conditions):
-            return {}
+            # When adding new traces, don't send an empty graph
+            # Instead, prevent the update
+            raise PreventUpdate()
 
-        new_traces = make_trace(graph_choice, x_var, y_var, df)
+        new_traces = make_trace(graph_type, x_var, y_var, zvar=z_var, df=df)
         traces.extend(new_traces)
 
     return {
@@ -340,7 +386,7 @@ def plot(*params):
     }
 
 
-def make_trace(graph_choice, xvar, yvar, df):
+def make_trace(graph_choice, xvar, yvar, zvar=None, df=None):
     """
     Create a plotly trace (plot element).
 
@@ -348,30 +394,34 @@ def make_trace(graph_choice, xvar, yvar, df):
         graph_choice (str): The type of graph to create.
         xvar (str): `x-axis` of the graph.
         yvar (str): `y-axis`.
+        zvar (str): `z-axis`, if applicable.
         df (`pd.DataFrame`): The data to plot.
 
     Returns:
         list(`plotly.go.*`): Plotly traces.
     """
 
-    func = graph2d_configs[graph_choice][-1]
+    plot_func = graph2d_configs[graph_choice][-1]
 
     traces = []
     # Graph choices
     if graph_choice in ['line_chart', 'heatmap', 'filledarea', 'errorbar',
                         'density2d', 'barchart', 'scatterplot']:
-        traces.append(func(df[xvar], df[yvar], name=yvar))
+        traces.append(plot_func(df[xvar], df[yvar], name=yvar))
 
     elif graph_choice == 'histogram':
-        traces.append(func(df[xvar]))
+        traces.append(plot_func(df[xvar]))
 
     elif graph_choice == 'bubble_chart':
-        size = [20, 40, 60, 80, 100, 80, 60, 40, 20, 40]
-        traces.append(func(df[xvar], df[yvar], size=size, name=yvar))
+        size = [20, 40, 60, 80, 100, 80, 60, 40, 20, 40]  # ????
+        traces.append(plot_func(df[xvar], df[yvar], size=size, name=yvar))
 
     elif graph_choice == 'pie':
-        vals = df.groupby(xvar).count().iloc[:, 0]
         labels = df[xvar].unique()
-        traces.append(func(x=labels, y=vals))
+        vals = df.groupby(xvar).count().iloc[:, 0]
+        traces.append(plot_func(x=labels, y=vals))
+
+    elif graph_choice == 'scatterplot3d':
+        traces.append(plot_func(df[xvar], df[yvar], z=df[zvar]))
 
     return traces

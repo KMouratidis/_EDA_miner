@@ -25,7 +25,6 @@ Notes to others:
 
 from dash.dependencies import Input, Output, State
 import dash_html_components as html
-from dash.exceptions import PreventUpdate
 
 import dash_cytoscape as cyto
 
@@ -62,10 +61,12 @@ def Network_Options(options):
             html.Div(create_dropdown("In-node", options=[],
                                      multi=False, id="in_node"),
                      className="vertical_dropdowns"),
+
             html.Div(create_dropdown("Out-node", options=[],
                                      multi=False,
                                      id="out_node"),
                      className="vertical_dropdowns"),
+
             html.Div(create_dropdown("Layout", id='dropdown-callbacks-1',
                                      value='grid', multi=False,
                                      clearable=False,

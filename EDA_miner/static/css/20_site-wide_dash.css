@@ -127,10 +127,10 @@ body {
 }
 
 /* This is for graphs to follow the Resize element */
-.main-svg, .svg-container, .plot-container, .js-plotly-plot {
-    height: inherit !important;
-    width: inherit !important;
-}
+/*.main-svg, .svg-container, .plot-container, .js-plotly-plot {*/
+/*    height: inherit !important;*/
+/*    width: inherit !important;*/
+/*}*/
 
 /*                 */
 /* Dash apps' tabs */

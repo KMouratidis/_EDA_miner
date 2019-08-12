@@ -42,6 +42,16 @@ app.layout = html.Div(children=[
 @app.callback(Output("sidenav2_contents", "children"),
               [Input('level2_tabs', 'value')])
 def render_sidemenu(tab):
+    """
+    Render the menu in the side-navbar.
+
+    Args:
+        tab (str): The tab the user is currently on.
+
+    Returns:
+        A Dash element or list of elements.
+    """
+
     return html.H4(tab)
 
 

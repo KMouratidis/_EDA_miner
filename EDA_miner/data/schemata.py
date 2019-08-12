@@ -16,6 +16,12 @@ import dill
 
 
 def Schema_Options():
+    """
+    Generate the layout of the dashboard.
+
+    Returns:
+        A list of Dash elements.
+    """
 
     options = get_dataset_options(redis_conn)
 
@@ -40,6 +46,20 @@ all_datatypes_options = [
 
 # TODO: Pagination
 def schema_table(df, types, subtypes):
+    """
+    Helper to create the table. Dash's DataTable doesn't allow for \
+    dropdowns to only some rows so we create our own where the first \
+    row is the head, the second rows are like head but have dropdowns \
+    for picking types
+
+    Args:
+        df (`pd.DataFrame`): The dataset.
+        types (dict): The types from the data schema.
+        subtypes (dict): The subtypes from the data schema.
+
+    Returns:
+        A Dash element containing the table.
+    """
 
     subtype_options = {
         "categorical": [
@@ -146,6 +166,15 @@ def update_schema(n_clicks, table_colnames, row_types, row_subtypes,
 @app.callback(Output("table_schema", "children"),
               [Input("dataset_choice", "value")])
 def show_schema(dataset_choice):
+    """
+    Show the schema for the dataset and allow the user to modify it.
+
+    Args:
+        dataset_choice (str): Name of dataset.
+
+    Returns:
+        list: A list of dash components. The custom table.
+    """
 
     if dataset_choice is None:
         return [html.H4("Nothing selected.")]
@@ -167,6 +196,5 @@ def show_schema(dataset_choice):
         dcc.ConfirmDialog(id="schema_confirmation"),
         html.Button("Update schema", id="update_schema"),
 
-        # TODO: implement paging
         schema_table(df[:200], types, subtypes)
     ]

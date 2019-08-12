@@ -38,13 +38,14 @@ def can_into_date(col):
     try:
         pd.to_datetime(col)
         return True
-    except ValueError:
+    except (ValueError, TypeError):
         return False
 
 
 def can_into_categorical(col, threshold=None):
     """
-    Convert to categorical IF the unique values are fewer than some threshold.
+    Convert to categorical IF the unique values are smaller than \
+    some threshold.
     """
 
     n_rows = col.shape[0]
@@ -63,8 +64,12 @@ def can_into_categorical(col, threshold=None):
         return (n_unique < np.log(n_rows))
 
     else:
-        # We choose a max of 100 since larger values cannot be visualized very well
-        return (n_unique < max(min(np.log(n_rows), np.sqrt(n_rows), n_unique), 100))
+        # We choose a max of 5 since for a sample it represents
+        # 10% of the dataset
+        return (n_unique < max(min(np.log(n_rows),
+                                   np.sqrt(n_rows),
+                                   n_unique),
+                               5))
 
 
 def can_into_int(col):
@@ -117,7 +122,7 @@ def infer_types(df, is_sample=False):
     # Don't include "month", "day" etc because they cannot be parsed as time on their own
     time_words = ["year", "time", "date", "datetime", "date time", "date_time"]
     int_words = ["code", "age"]
-    float_words = ["weight", "lat", "latitude", "lon", "long", "longitute", "distance",
+    float_words = ["weight", "lat", "latitude", "lon", "long", "longitude", "distance",
                    "length", "width"]  # LGTM [py/unused-local-variable]
     categorical_words = ["sex", "gender", "state", "country"]
 
@@ -128,7 +133,7 @@ def infer_types(df, is_sample=False):
     mac_addr = re.compile("([0-9a-f]{2}:){5}[0-9a-f]{2}")
 
     # 0. Attempt to fillna()
-    df = df.fillna(np.nan)
+    df = df.fillna(0)
     # Get a sample (or copy if it already is a sample)
     if is_sample:
         sample = df.copy()
@@ -200,7 +205,7 @@ def infer_types(df, is_sample=False):
             if col_name in ["lat", "latitude"]:
                 sub_categories[col_name] = "latitude"
 
-            elif col_name in ["lon", "long", "longitute"]:
+            elif col_name in ["lon", "long", "longitude"]:
                 sub_categories[col_name] = "longitude"
 
         elif dtype == "string":
@@ -209,7 +214,7 @@ def infer_types(df, is_sample=False):
                                         ["email", "ipv4", "ipv6", "mac_addr"]):
 
                 # If all the rows in the sample match, assume the subtype
-                if all(pattern.match(x) for x in sample[col_name]):
+                if all(pattern.match(x) for x in sample[col_name].astype(str)):
                     sub_categories[col_name] = subtype
 
     return [high_level_types, sub_categories]

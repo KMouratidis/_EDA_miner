@@ -3,6 +3,9 @@ from redis import Redis
 import warnings
 import sys
 import os
+import subprocess
+import time
+
 
 sys.path.insert(0, os.path.abspath("../EDA_miner"))
 warnings.filterwarnings("ignore")
@@ -17,6 +20,13 @@ class SeleniumTest:
 
     @classmethod
     def setup_class(cls):
+
+        # Start the server and wait till is loads
+        cmd = "cd ../EDA_miner && gunicorn wsgi:application"
+        cls.server = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                                      shell=True, preexec_fn=os.setsid)
+        time.sleep(7)
+
         # Make sure the window is maximized and start a webdriver
         chrome_options = options.Options()
         chrome_options.add_argument('--headless')
@@ -28,6 +38,8 @@ class SeleniumTest:
     @classmethod
     def teardown_class(cls):
         cls.chrome.close()
+        cls.server.terminate()
+        time.sleep(2)
 
     def login(self):
         self.chrome.get("http://127.0.0.1:8000/login")

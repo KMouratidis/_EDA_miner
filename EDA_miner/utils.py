@@ -6,6 +6,7 @@ Functions:
     - cleanup: Clean up after the Dash app exits.
     - create_dropdown: Create a dropdown with a title.
     - create_table: Creates a `dash_table.DataTable` given a `pd.DataFrame`.
+    - create_trace_dropdown: Create a menu item for traces.
     - get_dataset_options: Get datasets available to user as options for \
                            `dcc.Dropdown`.
     - get_data_schema: Get a dict with the specified dataset's schema.
@@ -96,6 +97,31 @@ def create_dropdown(name, options, **kwargs):
             options=options,
             **kwargs
         )]
+
+
+# TODO: Refactor this and the one above to accept a `className`
+#       parameter and be styled accordingly in the CSS
+def create_trace_dropdown(name, options, **kwargs):
+    """
+    Create a menu item for traces. Same as above, but different style.
+
+    Args:
+        name (str): the title above the dropdown.
+        options (list(dict)): dictionaries should contain keys at least \
+                             the keys (label, value).
+        **kwargs: keyword-value pairs. Accepts any keyword-arguments \
+                  that can be passed to `dcc.Dropdown`.
+
+    Returns:
+        list: an H5 and the Dropdown.
+    """
+    return html.Div([
+        html.Div(html.P(name), style={"display": "inline-block",
+                                      "width": "25%"}),
+        html.Div([
+            dcc.Dropdown(options=options, **kwargs)
+        ], style={"display": "inline-block", "width": "70%"}),
+    ], style={"border": "1px solid black", "verticalAlign": "middle"})
 
 
 def create_table(df, table_id="table", columns=None):
@@ -393,7 +419,7 @@ def parse_contents(contents, filename, date, user_id, redis_conn):
 
     # Store to redis.
     # IMPORTANT: Follow this key naming schema:
-    # {user_id}_{data|apihandle|schema|has_connected}_{source}_{name}
+    # {user_id}_{data|connection|schema|has_connected}_{source}_{name}
     redis_conn.set(f"{user_id}_data_userdata_{name}", dill.dumps(df))
 
     # Take a sample and infer the schema from that

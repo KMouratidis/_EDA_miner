@@ -52,3 +52,7 @@
 .col_header {
     background-color: red;
 }
+
+#graph {
+    min-height: 750px;
+}
