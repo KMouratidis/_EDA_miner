@@ -18,19 +18,15 @@ Note to others:
     new connection to an API, or are doing refactoring.
 """
 
-from dash.dependencies import Input, Output, State
+from dash.dependencies import Input, Output
 import dash_core_components as dcc
 import dash_html_components as html
-
 import dash_table
-import dash_bootstrap_components as dbc
 
 from .server import app, redis_conn
 from utils import create_table, get_dataset_options
 
-import pickle
 import dill
-from flask_login import current_user
 
 
 def View_Options():
@@ -77,52 +73,7 @@ def render_table(dataset_key):
 
     df = dill.loads(redis_conn.get(dataset_key))
 
-    if "twitter" in dataset_key:
-        return [html.H5(tweet) for tweet in df]
-
-    elif "reddit" in dataset_key:
-        # No need to get the api here
-        # TODO: But maybe this should change?
-
-        return [
-            html.H4("Write the name of a subreddit:"),
-            dcc.Input(id="subreddit_choice", type="text", value="",),
-            html.Button("Gimme dem reddits", id="reddit_submit"),
-
-            html.Br(),
-            html.Br(),
-            html.Div(id="subreddit_posts"),
-        ]
-
-    elif "spotify" in dataset_key:
-        raise NotImplementedError("This needs to go to apis.py")
-        # TODO: MOVE THIS AWAY FROM HERE!!!!!!
-        # spotify = pickle.loads(r.get(f"{user_id}_{api_choice}_handle"))
-        # top_playlists = spotify.category_playlists("toplists")["playlists"]["items"]
-        #
-        # posts = [
-        #     html.Div([
-        #         dbc.Card([
-        #             dbc.CardHeader([
-        #                 html.H4(playlist["name"]),
-        #                 html.A("listen on Spotify",
-        #                        href=playlist["external_urls"]["spotify"]),
-        #             ]),
-        #             dbc.CardBody([
-        #                 dbc.CardTitle(f"Owner: {playlist['owner']['display_name']}"),
-        #                 dbc.CardText(f"{playlist['tracks']['total']} total tracks"),
-        #             ]),
-        #         ]),
-        #         html.Br(),
-        #     ]) for playlist in top_playlists
-        # ]
-        # return posts
-
-    else:
-        # Quandl, user, example, or other datasets...
-        return [
-            html.Br(),
-            create_table(df),
-        ]
-
-
+    return [
+        html.Br(),
+        create_table(df),
+    ]

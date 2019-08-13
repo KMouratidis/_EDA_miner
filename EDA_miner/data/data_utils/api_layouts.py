@@ -30,16 +30,16 @@ import dash_bootstrap_components as dbc
 from ..server import redis_conn, cache
 from .schema_heuristics import infer_types
 from .ganalytics_metrics import all_metrics
-from utils import save_schema
+from utils import create_table, save_schema
 from exceptions import UnexpectedResponse
 
 import twitter
 import praw
-import gspread
-from oauth2client.service_account import ServiceAccountCredentials
 from spotipy import util, Spotify
 import quandl
-import json
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+from collections import defaultdict
 import requests
 import dill
 import pandas as pd
@@ -64,10 +64,50 @@ def success_message(api):
 
 # Abstract base class
 class APIConnection:
+
+    # Name for Redis keys (e.g. to store data with the key schema:
+    # f"{self.user_id}_data_{self.api_name}_{key}"
+    api_name = "generic_API"
+    # Label for tabs / dropdowns
+    label = "API"
+
     def __init__(self, user_id=None):
         self.state = "login"
         self.user_id = user_id
         self.api = None
+
+    def save_data_and_schema(self, df, key, take_sample=True, ex=None):
+        """
+        Helper to infer schema and save the it along with the data.
+
+        Args:
+            df (`pd.DataFrame`): The data to save.
+            key (str): The name of the dataset (subreddit, twitter account \
+                       quandl tag, etc).
+            take_sample (bool): Whether to sample the data or not.
+            ex (int): In how many seconds to expire the data (given to Redis).
+
+        Returns:
+            None
+        """
+
+        redis_kwargs = {}
+        if ex is not None:
+            redis_kwargs["ex"] = ex
+
+        # Take a sample, infer and save the schema
+        sample = df.sample(n=50, replace=True) if take_sample else df
+
+        # Infer types.
+        types, subtypes = infer_types(sample, is_sample=True)
+
+        # Save the data and schema
+        redis_conn.set(f"{self.user_id}_data_{self.api_name}_{key}",
+                       dill.dumps(df))
+        save_schema(f"{self.user_id}_schema_{self.api_name}_{key}",
+                    types=types, subtypes=subtypes,
+                    head=df.head(), redis_conn=redis_conn,
+                    redis_kwargs=redis_kwargs)
 
     def render_layout(self):
         if self.state == "login":
@@ -81,7 +121,7 @@ class APIConnection:
 
     def connect(self, *args, **kwargs):
         """
-        Connect, save the API object, and change state
+        Connect, save the API object, and change state.
         """
         raise NotImplementedError
 
@@ -94,26 +134,35 @@ class APIConnection:
     @property
     def login_layout(self):
         """
-        Dash layout to login
+        Create a Dash layout for accepting credentials for login.
         """
+
         raise NotImplementedError
 
     @property
     def success_layout(self):
         """
-        Dash layout after successful login, and menu to fetch data.
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
         """
+
         raise NotImplementedError
 
     @staticmethod
-    def pretty_print(data):
+    def pretty_print(df):
         """
-        Dash layout for preview
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
         """
+
         raise NotImplementedError
 
 
 class TwitterAPI(APIConnection):
+
+    api_name = "twitter"
+    label = "Twitter"
 
     def connect(self, consumer_key, consumer_secret, access_token_key,
                 access_token_secret, *, sleep_on_rate_limit=True):
@@ -133,34 +182,38 @@ class TwitterAPI(APIConnection):
 
     @cache.memoize(10*60)
     def fetch_data(self, acc_name):
+        """
+        Get tweets by the specified user.
+
+        Args:
+            acc_name (str): The account name / handle from Twitter.
+
+        Returns:
+            `pd.DataFrame`: A sample of the fetched data.
+        """
+
         query = self.api.GetUserTimeline(screen_name=acc_name)
         tweets = [str(status.text) for status in query]
 
         # Create a DataFrame, take a sample
         df = pd.DataFrame(tweets, columns=["tweets"])
-        sample = df.sample(n=50, replace=True)
-
-        # Infer and save the schema
-        types, subtypes = infer_types(sample, is_sample=True)
-        save_schema(f"{self.user_id}_schema_twitter_{acc_name}",
-                    types=types, subtypes=subtypes,
-                    head=sample.head(),
-                    redis_conn=redis_conn)
 
         # TODO: These are data that can easily be stored in
         #       an SQL database with columns:
         #       (user_id, acc_name, tweet, ...)
         #       We can use Redis to only keep the most recent.
         #       Expiring them is only temporary.
-        # Save the data, but expire the retrieved tweets
-        # cache in one hour.
-        redis_conn.set(f"{self.user_id}_data_twitter_{acc_name}",
-                       dill.dumps(df), ex=3600)
+        # Infer and save the schema & data
+        self.save_data_and_schema(df, key=acc_name, ex=24*60*60)
 
         return df.head()
 
     @property
     def login_layout(self):
+        """
+        Create a Dash layout for accepting credentials for login.
+        """
+
         return [
             html.Div(id="twitter_login_form", children=[
                 html.H5("Consumer key"),
@@ -184,72 +237,115 @@ class TwitterAPI(APIConnection):
 
     @property
     def success_layout(self):
+        """
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
+        """
+
         return [
             html.Br(),
-            dcc.Input(id="twitter_accname", placeholder="Enter a twitter handle name"),
+            dcc.Input(id="twitter_acc_name", placeholder="Enter a twitter handle name"),
             html.Button("Fetch tweets!", id="get_twitter", n_clicks=0),
             html.Div(id="twitter_results"),
         ]
 
     @staticmethod
     def pretty_print(df):
+        """
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
+        """
+
         return [html.P(tweet) for (i, tweet) in df.iterrows()]
 
 
 class GSheetsAPI(APIConnection):
 
-    # TODO: FIX! This currently cannot be pickled.
-    def connect(self, credentials_file):
+    api_name = "gsheets"
+    label = "Google Sheets"
+
+    SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
+    flow = InstalledAppFlow.from_client_secrets_file(
+        "/home/kmourat/Downloads/credentials.json", SCOPES)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Each key/list will hold one file and all its sheets.
+        # The user might import many files, with many sheets each.
+        self.sheets = defaultdict(list)
+
+    def connect(self):
         """
         Connect to Google Sheets API.
         """
 
-        scope = ['https://spreadsheets.google.com/feeds',
-                 'https://www.googleapis.com/auth/drive']
+        # Opens a new tab that goes to Google, the user agrees to grant
+        # permissions, and Google returns credentials
+        self.credentials = GSheetsAPI.flow.run_local_server(port=0)
+        # Build a service / API instance
+        self.api = build("sheets", "v4", credentials=self.credentials)
 
-        # load credentials from file
-        credentials = (ServiceAccountCredentials
-                       .from_json_keyfile_name(credentials_file, scope))
-        # create an interface to google
-        gc = gspread.authorize(credentials)
-
-        self.api = gc
         self.state = "authenticated"
 
-    @cache.memoize(15 * 60)
+    @cache.memoize(30 * 60)
     def fetch_data(self, gspread_key):
+        """
+        Connect to a certain spreadsheet, and get all its sheets using \
+        it's key e.g. full address: \
+        https://docs.google.com/spreadsheets/d/1802UymlFPQE2uvk_T8XI3kX1kWniYOngS6sQSnXoe2U/ \
+        You might need to change file permissions.
 
-        # Connect to a certain spreadsheet, using it's key
-        # e.g. full address: https://docs.google.com/spreadsheets/d/1802UymlFPQE2uvk_T8XI3kX1kWniYOngS6sQSnXoe2U/
-        # remember to either allow the service account's email (see the
-        # authorization .json file) to access the spreadsheet or to allow
-        # access to everyone who has a link (or both)
-        spreadsheet = self.api.open_by_key(gspread_key)
-        ws = spreadsheet.get_worksheet(0)
-        data = ws.get_all_values()
+        Args:
+            gspread_key (str): The ID of the spreadhseet to fetch.
 
-        # Create a DataFrame, and save it
-        df = pd.DataFrame(data[1:], columns=data[0])
-        redis_conn.set(f"{self.user_id}_data_gsheets_{gspread_key}",
-                       dill.dumps(df))
+        Returns:
+            `pd.DataFrame`: A sample of the fetched data.
+        """
 
-        # Take a sample, infer and save the schema
-        sample = df.sample(n=50, replace=True)
-        types, subtypes = infer_types(sample, is_sample=True)
-        save_schema(f"{self.user_id}_schema_gsheets_{gspread_key}",
-                    types=types, subtypes=subtypes,
-                    head=sample.head(),
-                    redis_conn=redis_conn)
+        # First get the spreadsheet and its metadata (e.g. the name & sheets)
+        response = self.api.spreadsheets().get(spreadsheetId=gspread_key).execute()
+        title = response["properties"]["title"]
+        sheets = [sheet["properties"]["title"] for sheet in response["sheets"]]
+        # Save the individual sheets with the document's name as the key
+        self.sheets[title] = sheets
 
+        # Iterate in reverse so we can return the first sheet as a sample
+        for sheet in self.sheets[title][::-1]:
+            response = self.api.spreadsheets().values().get(
+                spreadsheetId=gspread_key,
+                range=sheet,
+                valueRenderOption="UNFORMATTED_VALUE",
+                dateTimeRenderOption="FORMATTED_STRING"
+            ).execute()
+
+            # TODO: This try/except should be handled by data validation
+            #       e.g. see github: frictionlessdata/goodtables-py
+            try:
+                # Create a DataFrame, and save it
+                data = response["values"]
+                df = pd.DataFrame(data[1:], columns=data[0])
+
+                # Infer and save the schema & data
+                self.save_data_and_schema(df, key=sheet)
+
+            except ValueError as e:
+                # E.g. badly formatted data cause
+                print(f"Couldn't parse {sheet}'s data. ERROR:", e)
+
+        # Return only the first spreadsheet's head
         return df.head()
 
     @property
     def login_layout(self):
+        """
+        Create a Dash layout for accepting credentials for login.
+        """
+
         return [
             html.Div(id="gsheets_login_form", children=[
-                html.H5("Credentials file path"),
-                dcc.Input(id="gsheets_credentials_file", type="text"),
-
+                html.H5("Authorize via Google"),
                 html.Button("Connect!", id="gsheets_connect_button",
                             style={"display": "inline"}, n_clicks=0),
             ]),
@@ -259,6 +355,11 @@ class GSheetsAPI(APIConnection):
 
     @property
     def success_layout(self):
+        """
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
+        """
+
         return [
             html.H5("Spreadsheet key:"),
             dcc.Input(id="gsheets_gspread_key", type="text"),
@@ -269,10 +370,19 @@ class GSheetsAPI(APIConnection):
 
     @staticmethod
     def pretty_print(df):
-        return [html.P(row) for (i, row) in df.iterrows()]
+        """
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
+        """
+
+        return create_table(df)
 
 
 class RedditAPI(APIConnection):
+
+    api_name = "reddit"
+    label = "Reddit"
 
     def connect(self, client_id, client_secret):
         """
@@ -286,6 +396,17 @@ class RedditAPI(APIConnection):
 
     @cache.memoize(15*60)
     def fetch_data(self, subreddit_choice, limit):
+        """
+        Fetch the `limit` latest posts from the specified subreddit.
+
+        Args:
+            subreddit_choice (str): The name of the subreddit to fetch.
+            limit (int): How many topics to fetch.
+
+        Returns:
+            `pd.DataFrame`: A sample of the fetched data.
+        """
+
         subreddit = self.api.subreddit(subreddit_choice)
         topics = subreddit.hot(limit=limit)
 
@@ -295,25 +416,18 @@ class RedditAPI(APIConnection):
         columns = ["title", "permalink", "score", "author", "text"]
         df = pd.DataFrame(data, columns=columns)
 
-        # Infer types. Consider as sample as it will probably
-        # be a small dataset
-        types, subtypes = infer_types(df, is_sample=True)
-
-        # Save the schema
-        save_schema(f"{self.user_id}_schema_reddit_{subreddit_choice}",
-                    types=types, subtypes=subtypes,
-                    head=df.head(),
-                    redis_conn=redis_conn)
-
-        # Save the data
-        redis_conn.set(f"{self.user_id}_data_reddit_{subreddit_choice}",
-                       dill.dumps(df))
+        # Infer and save the schema & data
+        self.save_data_and_schema(df, key=subreddit_choice)
 
         # Return a preview
         return df.head()
 
     @property
     def login_layout(self):
+        """
+        Create a Dash layout for accepting credentials for login.
+        """
+
         return [
             html.Div(id="reddit_login_form", children=[
                 html.H5("Client id"),
@@ -331,6 +445,11 @@ class RedditAPI(APIConnection):
 
     @property
     def success_layout(self):
+        """
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
+        """
+
         return [
             html.H4("Write the name of a subreddit:"),
             dcc.Input(id="reddit_subreddit", type="text", value="",),
@@ -346,6 +465,12 @@ class RedditAPI(APIConnection):
 
     @staticmethod
     def pretty_print(df):
+        """
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
+        """
+
         return [
             html.Div([
                 dbc.Card([
@@ -369,6 +494,9 @@ class RedditAPI(APIConnection):
 
 class GAnalyticsAPI(APIConnection):
 
+    api_name = "ganalytics"
+    label = "Google Analytics"
+
     def connect(self, client_email, private_key):
         """
         Connect to a Google Analytics account.
@@ -389,6 +517,16 @@ class GAnalyticsAPI(APIConnection):
 
     @cache.memoize(5 * 60)
     def fetch_data(self, metrics):
+        """
+        Fetch Google Analytics (realtime) data for the selected metrics.
+
+        Args:
+            metrics (list(str)): The metrics to fetch, e.g.: pageviews.
+
+        Returns:
+            `pd.DataFrame`: A sample of the fetched data.
+        """
+
         if not isinstance(metrics, list):
             metrics = [metrics]
 
@@ -404,21 +542,10 @@ class GAnalyticsAPI(APIConnection):
         samples = []
         results = response.json()
         for metric in metrics:
-            # TODO: Instead of storing each metric as its own key,
-            #       they should be stored in an SQL database and
-            #       being appended. Now each call not only overwrites
-            #       them but older results are not kept.
             df = pd.DataFrame(results["data"][metric], columns=[metric])
-            redis_conn.set(f"{self.user_id}_data_ganalytics_{metric}",
-                           dill.dumps(df))
 
-            # Take a sample, infer and save the schema
-            sample = df.sample(n=50, replace=True)
-            types, subtypes = infer_types(sample, is_sample=True)
-            save_schema(f"{self.user_id}_schema_ganalytics_{metrics}",
-                        types=types, subtypes=subtypes,
-                        head=sample.head(),
-                        redis_conn=redis_conn)
+            # Infer and save the schema & data
+            self.save_data_and_schema(df, key=metric)
 
             samples.append(results["data"][metric][:5])
 
@@ -427,6 +554,10 @@ class GAnalyticsAPI(APIConnection):
 
     @property
     def login_layout(self):
+        """
+        Create a Dash layout for accepting credentials for login.
+        """
+
         return [
             html.Div(id="ganalytics_login_form", children=[
                 html.H5("Client email"),
@@ -444,6 +575,11 @@ class GAnalyticsAPI(APIConnection):
 
     @property
     def success_layout(self):
+        """
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
+        """
+
         return [
             html.Br(),
             dcc.Dropdown(id="ganalytics_metrics", placeholder="Select metrics to fetch",
@@ -457,10 +593,19 @@ class GAnalyticsAPI(APIConnection):
 
     @staticmethod
     def pretty_print(df):
-        return [html.P(" -- ".join(str(x) for x in row)) for (i, row) in df.iterrows()]
+        """
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
+        """
+
+        return create_table(df)
 
 
 class SpotifyAPI(APIConnection):
+
+    api_name = "spotify"
+    label = "Spotify"
 
     def connect(self, client_id, client_secret):
         """
@@ -473,9 +618,42 @@ class SpotifyAPI(APIConnection):
         self.api = Spotify(auth=token)
         self.state = "authenticated"
 
+    @cache.memoize(24 * 60 * 60)
+    def fetch_data(self, category="toplists"):
+        """
+        Fetch information about Spotify playlists in a given category.
+
+        Args:
+            category (str): The category in Spotify for playlists, e.g.: \
+                            "toplists".
+
+        Returns:
+            `pd.DataFrame`: A sample of the fetched data.
+        """
+
+        top_playlists = self.api.category_playlists(category)["playlists"]
+        playlist_items = top_playlists["items"]
+
+        data = [[
+            playlist['name'],
+            playlist['owner']['display_name'],
+            playlist['tracks']['total'],
+            playlist["external_urls"]["spotify"]
+        ] for playlist in playlist_items]
+
+        df = pd.DataFrame(data, columns=["name", "owner", "total_tracks", "link"])
+
+        # Infer and save the schema & data
+        self.save_data_and_schema(df, category)
+
+        return df.head()
 
     @property
     def login_layout(self):
+        """
+        Create a Dash layout for accepting credentials for login.
+        """
+
         return [
             html.Div(id="spotify_login_form", children=[
                 html.H5("Client id"),
@@ -493,26 +671,90 @@ class SpotifyAPI(APIConnection):
 
     @property
     def success_layout(self):
-        return success_message("Spotify")
+        """
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
+        """
+
+        return [
+            dcc.Input(id="spotify_category", placeholder="Enter a category..."),
+            html.Button("Fetch playlists!", id="get_spotify",
+                        n_clicks=0),
+            html.Div(id="spotify_results"),
+        ]
+
+    @staticmethod
+    def pretty_print(df):
+        """
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
+        """
+
+        return [
+            html.Div([
+                dbc.Card([
+                    dbc.CardHeader([
+                        html.H4(playlist["name"]),
+                        html.A("listen on Spotify",
+                               href=playlist["external_urls"]["spotify"]),
+                    ]),
+                    dbc.CardBody([
+                        html.H5(f"Owner: {playlist['owner']['display_name']}",
+                                className='card-title'),
+                        html.P(f"{playlist['tracks']['total']} total tracks",
+                               className='card-text'),
+                    ]),
+                ]),
+                html.Br(),
+            ]) for (i, playlist) in df.iterrows()
+        ]
 
 
 class QuandlAPI(APIConnection):
 
-    # TODO: Verify if this works correctly and serves each user according
-    #       to their own API key.
+    api_name = "quandl"
+    label = "Quandl"
+
     def connect(self, api_key):
         """
         Connect to Quandl API.
         """
 
-        quandl.ApiConfig.api_key = api_key
+        # Make a dummy call to the Quandl API since there is no
+        # other mechanism to check the validity of requests.
+        # If it fails, is is handled by the caller.
+        quandl.get("NSE/OIL", api_key=api_key, rows=5)
 
-        # Not actually a handle, but can be used to get data.
-        self.api = quandl.get
+        # If the assertion was successful,
+        self.api_key = api_key
         self.state = "authenticated"
+
+    @cache.memoize(24 * 60 * 60)
+    def fetch_data(self, dataset_tag):
+        """
+        Fetch a dataset from Quandl.
+
+        Args:
+            dataset_tag (str): The dataset tag in Quandl, e.g. "NSE/OIL".
+
+        Returns:
+            `pd.DataFrame`: A sample of the fetched data.
+        """
+
+        df = quandl.get(dataset_tag, api_key=self.api_key)
+
+        # Infer and save the schema & data
+        self.save_data_and_schema(df, key=dataset_tag)
+
+        return df.head()
 
     @property
     def login_layout(self):
+        """
+        Create a Dash layout for accepting credentials for login.
+        """
+
         return [
             html.Div(id="quandl_login_form", children=[
                 html.H5("Quandl API key"),
@@ -527,4 +769,24 @@ class QuandlAPI(APIConnection):
 
     @property
     def success_layout(self):
-        return success_message("Quandl")
+        """
+        Create a Dash layout after a successful login, and a menu \
+        to fetch data.
+        """
+
+        return [
+            dcc.Input(id="quandl_dataset_tag", placeholder="Input a dataset tag..."),
+            html.Button("Fetch dataset!", id="get_quandl",
+                        n_clicks=0),
+            html.Div(id="quandl_results"),
+        ]
+
+    @staticmethod
+    def pretty_print(df):
+        """
+        Display the sample in a appealing manner, given a DataFrame. \
+        This is only displayed prettily here, the `view` module only \
+        shows tables.
+        """
+
+        return create_table(df)

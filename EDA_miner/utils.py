@@ -332,7 +332,7 @@ def interactive_menu(output_elem_id):
     ]
 
 
-def save_schema(key, types, subtypes, head, redis_conn):
+def save_schema(key, types, subtypes, head, redis_conn, redis_kwargs={}):
     """
     Save the schema including a preview for the data.
 
@@ -359,7 +359,7 @@ def save_schema(key, types, subtypes, head, redis_conn):
         "types": types,
         "subtypes": subtypes,
         "head": head
-    }))
+    }), **redis_kwargs)
 
     return ret
 

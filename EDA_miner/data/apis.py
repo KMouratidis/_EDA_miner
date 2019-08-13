@@ -3,24 +3,23 @@ This module defines the interface for connecting to APIs. \
 It renders the appropriate layout according to the tab chosen.
 
 Global Variables:
-    - API_Options: Generate the layout for connecting to APIs.
+    - API_Options: Generate the layout for connecting to APIs. \
+                   This is automatically generated for the APIs \
+                   defined in `api_connectors.connectors_mapping`.
 
 Dash callbacks:
-    - api_connect: Render the appropriate view for the chosen API.
     - render_api_login_form: Render the appropriate login form.
     - parse_credentials (multiple): Create callbacks for every API \
                                     login form, based on their \
                                     connectors' function arguments.
-    - get_users_tweets:
-    - get_reddit_posts:
-    - get_users_ganalytics:
+    - get_data_from_api (multiple): Create callbacks for every API \
+                                    fetch_data function.
 
 Notes to others:
-    You should probably not write code here, UNLESS you first \
-    defined a new connection to an API (also update View module). \
-    Remember to include the elements necessary for the app to \
-    function correctly (see `debugger_layout`), or feel free to \
-    rework the whole thing if you can.
+    You probably do not want to write ANY code here. If you want to \
+    define a new API connection do it in `api_layouts` conforming to \
+    the abstract base class interface and it will be automatically \
+    added here.
 """
 
 from dash.dependencies import Input, Output, State
@@ -32,7 +31,7 @@ from .server import app, redis_conn
 from .data_utils.api_connectors import api_connect, connectors_mapping
 
 import dill
-from inspect import getfullargspec
+from inspect import getfullargspec, signature
 from flask_login import current_user
 
 
@@ -41,18 +40,10 @@ API_Options = html.Div(children=[
 
     html.Div(children=[
         dcc.Tabs(id="api_choice", value='twitter', children=[
-            dcc.Tab(label='Twitter', value='twitter',
-                    id="twitter_api"),
-            dcc.Tab(label='Google Sheets', value='gsheets',
-                    id="gsheets_api"),
-            dcc.Tab(label='Reddit', value='reddit',
-                    id="reddit_api"),
-            dcc.Tab(label='Quandl', value='quandl',
-                    id="quandl_api"),
-            dcc.Tab(label='Spotify', value='spotify',
-                    id="spotify_api"),
-            dcc.Tab(label='Google Analytics', value='ganalytics',
-                    id="ganalytics_api"),
+            dcc.Tab(label=selected_api_cls.label,
+                    value=selected_api_cls.api_name,
+                    id=f"{selected_api_cls.api_name}_api")
+            for api, selected_api_cls in connectors_mapping.items()
         ]),
     ]),
 
@@ -89,13 +80,16 @@ def render_api_login_form(api_choice):
     return connection.render_layout()
 
 
-for api, selected_api in connectors_mapping.items():
+# NOTE: To make these work, they need to get the API choice from the state,
+#       not the loop, since the f-strings are interpreted when the functions
+#       run, not when they are defined.
+for api, selected_api_cls in connectors_mapping.items():
     @app.callback([Output(f'{api}_UI', 'children'),
                    Output(f'{api}_login_form', 'style')],
                   [Input(f'{api}_connect_button', 'n_clicks')],
                   [State("api_choice", "value")] + [
                       State(f"{api}_{var}", "value")
-                      for var in getfullargspec(selected_api.connect).args[1:]
+                      for var in getfullargspec(selected_api_cls.connect).args[1:]
                   ])
     def parse_credentials(n_clicks, api_choice, *func_params):
         """
@@ -127,130 +121,48 @@ for api, selected_api in connectors_mapping.items():
             raise PreventUpdate()
 
 
-# Callback that handles what happens with the Twitter UI
-@app.callback(Output("twitter_results", "children"),
-              [Input("get_twitter", "n_clicks")],
-              [State("twitter_accname", "value")])
-def get_users_tweets(n_clicks, accname):
-    """
-    Create the interface to use Twitter API and fetch tweets.
+    # Get the arguments for the fetch_data functions. getfullargspec
+    # doesn't work because those functions have a cache.memoize decorator
+    fetch_data_args = list(signature(selected_api_cls.fetch_data).parameters.keys())
 
-    Args:
-        n_clicks (int): Number of button clicks
-        accname (str): The twitter account handle to fetch tweets from.
+    @app.callback(Output(f'{api}_results', 'children'),
+                  [Input(f'get_{api}', 'n_clicks')],
+                  [State("api_choice", "value")] + [
+                      State(f"{api}_{var}", "value")
+                      for var in fetch_data_args[1:]
+                  ])
+    def get_data_from_api(n_clicks, api_choice, *func_params):
+        """
+        Create callbacks for every API success form, based on their \
+        connectors' function arguments. This reads the various fetch_data \
+        functions and gets their arguments. **Note that the first argument \
+        is `self` so we need the rest of the arguments.
 
-    Returns:
-        A list of Dash elements.
-    """
+        Args:
+            n_clicks (int): Number of button clicks.
+            api_choice (str): One of the supported APIs.
+            *func_params (list): Depending on the selected api and its \
+                                 fetch_data function, the list of \
+                                 arguments it needs to receive, in order.
 
-    user_id = current_user.username
+        Returns:
+            A Dash element or list of elements.
+        """
 
-    if accname is None:
-        return [html.H4("Missing input choices.")]
+        user_id = current_user.username
 
-    if n_clicks > 0:
-        # Get the connection. Redis key schema reminder:
-        # {user_id}_{data|connection|schema|has_connected}_{source}_{name}
-        connection = dill.loads(redis_conn.get(f"{user_id}_connection_twitter"))
-        # Fetch topics from the subreddit
-        sample = connection.fetch_data(accname)
-        # Display the first few rows
-        return connection.pretty_print(sample)
+        if any(x is None for x in func_params):
+            return [html.H4("Missing input choices.")]
 
-    else:
-        raise PreventUpdate()
+        if n_clicks > 0:
+            # Get the connection. Redis key schema reminder:
+            # {user_id}_{data|connection|schema|has_connected}_{source}_{name}
+            connection = dill.loads(redis_conn.get(f"{user_id}_connection"
+                                                   f"_{api_choice}"))
+            # Fetch topics from the subreddit
+            sample = connection.fetch_data(*func_params)
+            # Display the first few rows
+            return connection.pretty_print(sample)
 
-
-@app.callback(Output("reddit_results", "children"),
-              [Input("get_reddit", "n_clicks")],
-              [State("reddit_subreddit", "value"),
-               State("reddit_ntopics", "value")])
-def get_reddit_posts(n_clicks, subreddit, ntopics):
-    """
-    For the Reddit API, allow the user to specify a subreddit \
-    to get data from.
-
-    Args:
-        n_clicks (int): Number of times button was clicked.
-        subreddit (str): The name of the subreddit.
-        ntopics (int): Max number of topics to fetch.
-
-    Returns:
-        list: A list of dash components.
-    """
-
-    user_id = current_user.username
-
-    if (subreddit is None) or (ntopics is None):
-        return [html.H4("Missing input choices.")]
-
-    if n_clicks > 0:
-        # Get the connection
-        connection = dill.loads(redis_conn.get(f"{user_id}_connection_reddit"))
-        # Fetch topics from the subreddit
-        sample = connection.fetch_data(subreddit, ntopics)
-        # Display the first few topics
-        return connection.pretty_print(sample)
-
-    else:
-        return [html.H4("No data to display.")]
-
-
-# Callback that handles what happens with the Google Spreadsheets UI
-@app.callback(Output("gsheets_results", "children"),
-              [Input("get_gsheets", "n_clicks")],
-              [State("gsheets_gspread_key", "value")])
-def get_users_gspread(n_clicks, gspread_key):
-
-    user_id = current_user.username
-
-    if gspread_key is None:
-        return [html.H4("Missing input choices.")]
-
-    if n_clicks > 0:
-        # Get the connection
-        connection = dill.loads(redis_conn.get(f"{user_id}_connection_gsheets"))
-        # Fetch topics from the subreddit
-        sample = connection.fetch_data(gspread_key)
-        # Display the first few rows
-        return connection.pretty_print(sample)
-
-    else:
-        return [html.H4("No data to display.")]
-
-
-# Callback that handles what happens with the Google Analytics UI
-@app.callback(Output("ganalytics_results", "children"),
-              [Input("get_ganalytics", "n_clicks")],
-              [State("ganalytics_metrics", "value")])
-def get_users_ganalytics(n_clicks, metrics):
-    """
-    Create the interface to use Google Analytics API and fetch metrics.
-
-    Args:
-        n_clicks (int): Number of button clicks
-        metrics (str/list): The metrics to fetch.
-
-    Returns:
-        A list of Dash elements.
-    """
-
-    user_id = current_user.username
-
-    if metrics is None:
-        raise PreventUpdate()
-
-    if n_clicks > 0:
-        # TODO: Why have this requester here if below you do your
-        #       own request?!
-        # Get the API handle
-        connection = dill.loads(redis_conn.get(f"{user_id}_connection"
-                                               f"_ganalytics"))
-
-        # Fetch topics from the ganalytics service
-        sample = connection.fetch_data(metrics)
-        # Display the first few rows
-        return connection.pretty_print(sample)
-    else:
-        return [html.H4("No data to display.")]
-
+        else:
+            raise PreventUpdate()

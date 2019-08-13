@@ -89,7 +89,7 @@ def column_name_match(col_name, list_of_words, match_threshold=55):
     Helper for matching column names to a list of words.
     """
 
-    return any((fuzz.QRatio(word, col_name) > match_threshold)
+    return any((fuzz.QRatio(word, col_name.lower()) > match_threshold)
                for word in list_of_words)
 
 

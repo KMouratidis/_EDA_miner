@@ -294,7 +294,7 @@ html.Div([
 	html.P("""elem2.onclick = function(){closeNav2()};"""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""save_schema(key, types, subtypes, head, redis_conn): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""save_schema(key, types, subtypes, head, redis_conn, redis_kwargs={}): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Save the schema including a preview for the data."""),
 	html.P(""""""),
@@ -664,18 +664,15 @@ html.Br(), html.Div([
 	html.P("""This module defines the interface for connecting to APIs. It renders the appropriate layout according to the tab chosen."""),
 	html.P(""""""),
 	html.H3("""Global Variables:"""),
-	html.Li(""" API_Options: Generate the layout for connecting to APIs."""),
+	html.Li(""" API_Options: Generate the layout for connecting to APIs. This is automatically generated for the APIs                    defined in `api_connectors.connectors_mapping`."""),
 	html.P(""""""),
 	html.H3("""Dash callbacks:"""),
-	html.Li(""" api_connect: Render the appropriate view for the chosen API."""),
 	html.Li(""" render_api_login_form: Render the appropriate login form."""),
 	html.Li(""" parse_credentials (multiple): Create callbacks for every API login form, based on their                                     connectors' function arguments."""),
-	html.H3("""- get_users_tweets:"""),
-	html.H3("""- get_reddit_posts:"""),
-	html.H3("""- get_users_ganalytics:"""),
+	html.Li(""" get_data_from_api (multiple): Create callbacks for every API                                     fetch_data function."""),
 	html.P(""""""),
 	html.H3("""Notes to others:"""),
-	html.P("""You should probably not write code here, UNLESS you first defined a new connection to an API (also update View module). Remember to include the elements necessary for the app to function correctly (see `debugger_layout`), or feel free to     rework the whole thing if you can."""),
+	html.P("""You probably do not want to write ANY code here. If you want to define a new API connection do it in `api_layouts` conforming to the abstract base class interface and it will be automatically     added here."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""render_api_login_form(api_choice): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -702,41 +699,17 @@ html.Div([
 	html.P("""A Dash element or list of elements."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""get_users_tweets(n_clicks, accname): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""get_data_from_api(n_clicks, api_choice, *func_params): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Create the interface to use Twitter API and fetch tweets."""),
+	html.P("""Create callbacks for every API success form, based on their connectors' function arguments. This reads the various fetch_data functions and gets their arguments. **Note that the first argument         is `self` so we need the rest of the arguments."""),
 	html.P(""""""),
 	html.H3("""Args:"""),
-	html.P("""n_clicks (int): Number of button clicks"""),
-	html.P("""accname (str): The twitter account handle to fetch tweets from."""),
+	html.P("""n_clicks (int): Number of button clicks."""),
+	html.P("""api_choice (str): One of the supported APIs."""),
+	html.P("""*func_params (list): Depending on the selected api and its fetch_data function, the list of                                  arguments it needs to receive, in order."""),
 	html.P(""""""),
 	html.H3("""Returns:"""),
-	html.P("""A list of Dash elements."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""get_reddit_posts(n_clicks, subreddit, ntopics): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""For the Reddit API, allow the user to specify a subreddit     to get data from."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""n_clicks (int): Number of times button was clicked."""),
-	html.P("""subreddit (str): The name of the subreddit."""),
-	html.P("""ntopics (int): Max number of topics to fetch."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""list: A list of dash components."""),
-], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
-
-html.Br(), html.H3("""get_users_ganalytics(n_clicks, metrics): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
-html.Div([
-	html.P("""Create the interface to use Google Analytics API and fetch metrics."""),
-	html.P(""""""),
-	html.H3("""Args:"""),
-	html.P("""n_clicks (int): Number of button clicks"""),
-	html.P("""metrics (str/list): The metrics to fetch."""),
-	html.P(""""""),
-	html.H3("""Returns:"""),
-	html.P("""A list of Dash elements."""),
+	html.P("""A Dash element or list of elements."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
@@ -842,9 +815,23 @@ html.Div([
 	html.P("""list: A list of Dash elements."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""save_data_and_schema(self, df, key, take_sample=True, ex=None): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Helper to infer schema and save the it along with the data."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""df (`pd.DataFrame`): The data to save."""),
+	html.P("""key (str): The name of the dataset (subreddit, twitter account                        quandl tag, etc)."""),
+	html.P("""take_sample (bool): Whether to sample the data or not."""),
+	html.P("""ex (int): In how many seconds to expire the data (given to Redis)."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""None"""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 html.Br(), html.H3("""connect(self, *args, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Connect, save the API object, and change state"""),
+	html.P("""Connect, save the API object, and change state."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""fetch_data(self, *args, **kwargs): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -854,17 +841,17 @@ html.Div([
 
 html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Dash layout to login"""),
+	html.P("""Create a Dash layout for accepting credentials for login."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Dash layout after successful login, and menu to fetch data."""),
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""pretty_print(data): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
-	html.P("""Dash layout for preview"""),
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""connect(self, consumer_key, consumer_secret, access_token_key, """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -872,9 +859,61 @@ html.Div([
 	html.P("""Connect to Twitter API."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
-html.Br(), html.H3("""connect(self, credentials_file): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Br(), html.H3("""fetch_data(self, acc_name): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Get tweets by the specified user."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""acc_name (str): The account name / handle from Twitter."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`pd.DataFrame`: A sample of the fetched data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout for accepting credentials for login."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""connect(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Connect to Google Sheets API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""fetch_data(self, gspread_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Connect to a certain spreadsheet, and get all its sheets using it's key e.g. full address: https://docs.google.com/spreadsheets/d/1802UymlFPQE2uvk_T8XI3kX1kWniYOngS6sQSnXoe2U/         You might need to change file permissions."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""gspread_key (str): The ID of the spreadhseet to fetch."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`pd.DataFrame`: A sample of the fetched data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout for accepting credentials for login."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""connect(self, client_id, client_secret): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -882,9 +921,62 @@ html.Div([
 	html.P("""Connect to Reddit API."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""fetch_data(self, subreddit_choice, limit): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Fetch the `limit` latest posts from the specified subreddit."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""subreddit_choice (str): The name of the subreddit to fetch."""),
+	html.P("""limit (int): How many topics to fetch."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`pd.DataFrame`: A sample of the fetched data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout for accepting credentials for login."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 html.Br(), html.H3("""connect(self, client_email, private_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Connect to a Google Analytics account."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""fetch_data(self, metrics): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Fetch Google Analytics (realtime) data for the selected metrics."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""metrics (list(str)): The metrics to fetch, e.g.: pageviews."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`pd.DataFrame`: A sample of the fetched data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout for accepting credentials for login."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 html.Br(), html.H3("""connect(self, client_id, client_secret): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
@@ -892,9 +984,61 @@ html.Div([
 	html.P("""Connect to Spotify API."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
+html.Br(), html.H3("""fetch_data(self, category="toplists"): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Fetch information about Spotify playlists in a given category."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""category (str): The category in Spotify for playlists, e.g.:                             "toplists"."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`pd.DataFrame`: A sample of the fetched data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout for accepting credentials for login."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
 html.Br(), html.H3("""connect(self, api_key): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
 html.Div([
 	html.P("""Connect to Quandl API."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""fetch_data(self, dataset_tag): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Fetch a dataset from Quandl."""),
+	html.P(""""""),
+	html.H3("""Args:"""),
+	html.P("""dataset_tag (str): The dataset tag in Quandl, e.g. "NSE/OIL"."""),
+	html.P(""""""),
+	html.H3("""Returns:"""),
+	html.P("""`pd.DataFrame`: A sample of the fetched data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""login_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout for accepting credentials for login."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""success_layout(self): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Create a Dash layout after a successful login, and a menu         to fetch data."""),
+], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
+
+html.Br(), html.H3("""pretty_print(df): """, style={"backgroundColor": "#AAA", "display": "inline"}), 
+html.Div([
+	html.P("""Display the sample in a appealing manner, given a DataFrame. This is only displayed prettily here, the `view` module only         shows tables."""),
 ], style={"marginLeft": "20px", "backgroundColor": "#CCE"}),
 
 ])
