@@ -38,7 +38,7 @@ class SeleniumTest:
     @classmethod
     def teardown_class(cls):
         cls.chrome.close()
-        cls.server.terminate()
+        cls.server.kill()
         time.sleep(2)
 
     def login(self):

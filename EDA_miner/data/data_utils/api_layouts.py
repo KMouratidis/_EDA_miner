@@ -31,6 +31,7 @@ from ..server import redis_conn, cache
 from .schema_heuristics import infer_types
 from .ganalytics_metrics import all_metrics
 from utils import create_table, save_schema
+from config import client_config
 from exceptions import UnexpectedResponse
 
 import twitter
@@ -266,8 +267,7 @@ class GSheetsAPI(APIConnection):
     label = "Google Sheets"
 
     SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
-    flow = InstalledAppFlow.from_client_secrets_file(
-        "/home/kmourat/Downloads/credentials.json", SCOPES)
+    flow = InstalledAppFlow.from_client_config(client_config, SCOPES)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

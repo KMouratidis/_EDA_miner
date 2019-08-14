@@ -20,8 +20,8 @@ import dash_core_components as dcc
 import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
-from .server import app
-from utils import r, create_dropdown, get_dataset_options
+from .server import app, redis_conn
+from utils import create_dropdown, get_dataset_options
 from .models import pipeline_classes
 from .models import pipeline_creator
 
@@ -42,8 +42,8 @@ def Pipeline_Options(options):
 
     user_id = current_user.username
 
-    available_pipelines = {k.decode(): r.get(k)
-                           for k in r.keys(f'{user_id}_pipeline_*')}
+    available_pipelines = {k.decode(): redis_conn.get(k)
+                           for k in redis_conn.keys(f'{user_id}_pipeline_*')}
 
     return html.Div(children=[
         # Dataset is defined in the ModelBuilder
@@ -91,7 +91,7 @@ def render_variable_choices_pipeline(algo_choice_pipeline):
     if algo_choice_pipeline is None:
         return [html.H4("Select a pipeline first.")]
 
-    model = dill.loads(r.get(algo_choice_pipeline))
+    model = dill.loads(redis_conn.get(algo_choice_pipeline))
 
     input_node = pipeline_creator.find_pipeline_node(
         pipeline_classes.BaseInput
@@ -121,7 +121,7 @@ def render_variable_choices_pipeline(algo_choice_pipeline):
             ]
 
         else:
-            dataset_options = get_dataset_options(r)
+            dataset_options = get_dataset_options(redis_conn)
 
             layout += [
                 html.Div(create_dropdown("X variable(s)", dataset_options,
@@ -204,7 +204,7 @@ def fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline):
             except AttributeError:
                 return [html.H4("Something went wrong with the input")]
 
-            df = dill.loads(r.get(dataset_choice))
+            df = dill.loads(redis_conn.get(dataset_choice))
 
             ## Make sure all variables have a value before fitting
             if any(x is None for x in [xvars, df, dataset_choice]):

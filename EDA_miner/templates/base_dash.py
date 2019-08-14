@@ -52,6 +52,8 @@ dash_appstring = """
             href="/static/css/viz_app.css" />
         <link rel="stylesheet" type="text/css"
             href="/static/css/model_app.css" />
+        <link rel="stylesheet" type="text/css"
+            href="/static/css/docs_app.css" />
 
         <title>EDA Miner</title>
     

@@ -18,7 +18,7 @@ Functions:
     - redis_startup: Connect to a Redis server & handle startup.
 
 Global variables:
-    - r: A Redis connection that is used throughout the app.
+    - redis_conn: A Redis connection that is used throughout the app.
     - mapping: A dict that maps tags to sklearn models meant for \
                creating dropdowns and used in `apps.analyze` modules.
 
@@ -486,4 +486,4 @@ def redis_startup():
     return redis_conn
 
 
-r = redis_startup()
+redis_conn = redis_startup()

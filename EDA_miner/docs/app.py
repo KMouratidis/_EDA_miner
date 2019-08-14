@@ -4,6 +4,8 @@ import dash_html_components as html
 import dash_bootstrap_components as dbc
 from dash.dependencies import Input, Output, State
 
+import visdcc
+
 # This is created above
 from .doc_maker import documented_funcs_classes, total_funcs_classes
 from .all_layouts import layouts
@@ -16,12 +18,11 @@ import re
 app = dash.Dash(__name__, requests_pathname_prefix="/docs/",
                 assets_external_path="http://127.0.0.1:8000/static/",)
 
-
 # Any other configurations for the Dash/Flask server go here
 app.config['suppress_callback_exceptions'] = True
 
+# Create the layout for docs
 layout = []
-
 for folder, folders, files in os.walk("../EDA_miner/"):
 
     if not folder.endswith("/"):
@@ -42,22 +43,23 @@ for folder, folders, files in os.walk("../EDA_miner/"):
                                         "base_dash.py", "temp_",])
     )]
 
-    if not len(children):
+    if not len(children) or ("dash_rnd" in folder):
         continue
 
     html_acceptable_folder = folder.replace("..", "-").replace("/", "-")
 
     layout.append(
         html.Div([
-            dbc.Button(short_folder, id="collapse-button-"+html_acceptable_folder,
-                       style={"width": "90%"}, n_clicks=0),
+            html.Button(short_folder, id="collapse-button-"+html_acceptable_folder,
+                        className="folderMenu", n_clicks=0),
             dbc.Collapse(
                 dbc.Card([html.Div(
-                    dcc.Link(link, href="/docs/" + short_folder + link,
+                    dcc.Link(link if not link.startswith("__init__") else short_folder[:-1],
+                             href="/docs/" + short_folder + link,
                              style={"textDecoration": "none"}))
                           for link in children]),
                 id="collapse_" + html_acceptable_folder,
-                style={"width": "90%"}
+                className="collapsibleMenu"
             ),
         ])
 
@@ -80,15 +82,10 @@ app.layout = html.Div([
 
     *interactive_menu(output_elem_id="sidenav2_contents"),
 
+    visdcc.Run_js(id='open_sidebar2', run="""openNav2()"""),
+
     # represents the URL bar, doesn't render anything
     dcc.Location(id='url', refresh=False),
-
-    html.Div(layout, id="nagivation",
-             style={"display": "inline-block",
-                    "width": "15%",
-                    "marginTop": "35px",
-                    "verticalAlign": "top"}),
-
 
     # content will be rendered in this element
     html.Div(id='page-content',
@@ -96,12 +93,34 @@ app.layout = html.Div([
 ])
 
 
+@app.callback(Output("sidenav2_contents", "children"),
+              [Input('url', 'value')])
+def render_sidemenu(url):
+    """
+    Render the menu in the side-navbar.
+
+    Args:
+        url (str): The url on the Location element.
+
+    Returns:
+        A Dash element or list of elements.
+    """
+
+    return html.Div(layout, id="nagivation",
+                    style={"display": "inline-block",
+                           "width": "15%",
+                           "marginTop": "35px",
+                           "verticalAlign": "top"}),
+
+
 @app.callback(dash.dependencies.Output('page-content', 'children'),
               [dash.dependencies.Input('url', 'pathname')])
 def display_page(pathname):
     try:
         if "EDA_miner/" in pathname:
-            layout = layouts.get("/home/kmourat/GitHub/EDA_miner/" + pathname[6:-3], "BOOM")
+            layout = layouts.get("/home/kmourat/GitHub/EDA_miner/" + pathname[6:-3],
+                                 "No docstrings written here. Bummer...")
+
         else:
             layout = layouts.get("/home/kmourat/GitHub/EDA_miner/EDA_miner/"+pathname[6:-3], "BOOM")
 
