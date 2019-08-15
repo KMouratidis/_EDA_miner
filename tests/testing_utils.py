@@ -49,8 +49,8 @@ class SeleniumTest:
         submit = self.chrome.find_element_by_id("submit")
 
         # Login
-        username.send_keys("admin")
-        password.send_keys("admin")
+        username.send_keys("demo")
+        password.send_keys("demo")
         submit.submit()
 
     def logout(self):
