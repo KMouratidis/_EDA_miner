@@ -255,7 +255,7 @@ html.Div([
 html.Br(), html.H3("""interactive_menu(output_elem_id): """, className="docstring-contents"), 
 html.Div([
     html.P("""// open the navigation ba """, className="funcParam"),
-    html.P("""openNav( """, className="funcParam"),
+    html.P("""// openNav( """, className="funcParam"),
     html.P("""// show the button for opening the submen """, className="funcParam"),
     html.P("""var elem = document.getElementById("open_menu2") """, className="funcParam"),
     html.P("""elem.style.display = "inline-block" """, className="funcParam"),

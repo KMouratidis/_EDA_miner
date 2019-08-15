@@ -96,4 +96,4 @@ def update_password(user_id, password):
 if __name__ == "__main__":
     # Create the user
     User.metadata.create_all(engine)
-    add_user("admin", "admin", os.getenv("MAIL_USERNAME"))
+    add_user("demo", "demo", os.getenv("MAIL_USERNAME"))

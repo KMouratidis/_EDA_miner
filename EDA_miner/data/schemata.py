@@ -10,11 +10,6 @@ from utils import get_data_schema
 import dill
 
 
-# TODO: WHEN IMPLEMENTING THIS DON'T FORGET TO KEEP TRACK OF DATASET
-#       DESCRIPTORS AS MENTIONED HERE:
-#       https://frictionlessdata.io/specs/table-schema/
-
-
 def Schema_Options():
     """
     Generate the layout of the dashboard.

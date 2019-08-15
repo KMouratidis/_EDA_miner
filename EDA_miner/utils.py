@@ -7,6 +7,8 @@ Functions:
     - create_dropdown: Create a dropdown with a title.
     - create_table: Creates a `dash_table.DataTable` given a `pd.DataFrame`.
     - create_trace_dropdown: Create a menu item for traces.
+    - convert_schema_to_frictionless: Convert the schema from our internal \
+                                      format to the frictionless-data format.
     - get_dataset_options: Get datasets available to user as options for \
                            `dcc.Dropdown`.
     - get_data_schema: Get a dict with the specified dataset's schema.
@@ -185,6 +187,22 @@ def create_table(df, table_id="table", columns=None):
     })
 
 
+def convert_schema_to_frictionless(schema):
+    """
+    Convert the schema from our internal format to the frictionless-data \
+    format. See: https://frictionlessdata.io/specs/table-schema/
+    """
+
+    types = schema["types"]
+    subtypes = schema["subtypes"]
+    head = schema["head"]
+
+    return {"fields": [{"name": col_name, "type": types[col_name],
+                        "subtype": subtypes[col_name],
+                        "data": head[col_name].values}
+                       for col_name in types]}
+
+
 def get_dataset_options(redis_conn):
     """
     Get datasets available to user as options for `dcc.Dropdown`.
@@ -316,9 +334,6 @@ def interactive_menu(output_elem_id):
         # Interactivity: opening/closing the sidebar resizes
         # the main div and hides/shows appropriate menu buttons
         visdcc.Run_js(id='close_sidebar', run="""
-            // open the navigation bar
-            openNav()
-    
             // show the button for opening the submenu
             var elem = document.getElementById("open_menu2");
             elem.style.display = "inline-block";

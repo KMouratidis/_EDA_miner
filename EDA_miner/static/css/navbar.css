@@ -17,11 +17,16 @@
     transition: 0.5s; /* 0.5 second transition effect to slide in the sidenav */
     z-index: 200; /* Stay on top */
     margin-right: 0;
+    position: fixed; /* Stay in place */
 }
 
-.sidenav, .sidenav2 {
+.sidenav2 {
     width: 0; /* 0 width - change this with JavaScript */
-    position: fixed; /* Stay in place */
+}
+
+/* start with open navbar */
+.sidenav {
+    width: 220px;
 }
 
 .navbar_static, .navbar_static>* {
@@ -100,6 +105,8 @@
 /* Style page content - use this if you want to push the page content to the right when you open the side navigation */
 #dash_content {
     transition: margin-left 0.5s;
+    /* initial margin */
+    margin-left: 220px;
 }
 
 /* On smaller screens, where height is less than 450px, change the style of the sidenav (less padding and a smaller font size) */
@@ -128,8 +135,8 @@
     left: 220px;
     display: none;
     font-size: 22px;
-    transition: opacity 1s ease-out;
-    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+    opacity: 1;
 }
 
 #app_logo {

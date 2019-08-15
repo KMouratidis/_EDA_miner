@@ -12,7 +12,6 @@ function openNav() {
     dash_content.style.marginLeft = "220px";
     sidenav.style.width = "220px";
     open_menu.style.display = "none";
-    document.getElementById("open_menu2").style.display = "inline-block";
     document.getElementById("open_menu2").style.opacity = "1";
 
     setTimeout(function(){
@@ -26,7 +25,6 @@ function closeNav() {
     dash_content.style.marginLeft = "0";
     sidenav.style.width = "0";
     open_menu.style.display = "inline-block";
-    document.getElementById("open_menu2").style.display = "none";
     document.getElementById("open_menu2").style.opacity = "0";
 
     setTimeout(function(){
@@ -40,7 +38,6 @@ function openNav2() {
     dash_content.style.marginLeft = "470px";
     closebtn.style.display = "none";
     document.getElementById("sidenav2").style.width = "250px";
-    document.getElementById("open_menu2").style.display = "none";
     document.getElementById("open_menu2").style.opacity = "0";
 
     setTimeout(function(){
@@ -54,14 +51,9 @@ function closeNav2() {
     dash_content.style.marginLeft = "220px";
     closebtn.style.display = "inline-block";
     document.getElementById("sidenav2").style.width = "0";
-    document.getElementById("open_menu2").style.display = "inline-block";
     document.getElementById("open_menu2").style.opacity = "1";
 
     setTimeout(function(){
         window.dispatchEvent(new Event("resize"))
     }, 500);
 }
-
-
-/* Start with the navbar open */
-// openNav();
