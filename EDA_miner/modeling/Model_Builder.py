@@ -21,7 +21,7 @@ import dash_html_components as html
 from dash.exceptions import PreventUpdate
 
 import dash_cytoscape as cyto
-import dash_bootstrap_components as dbc
+from inspect import getfullargspec
 
 from .server import app, redis_conn
 from utils import create_dropdown, get_data_schema, get_dataset_options
@@ -35,144 +35,195 @@ import dill
 from flask_login import current_user
 
 
-# This is inserted in various parts to make sure all
-# callbacks work correctly
-debugger_layout = [
-    dcc.Textarea(id="text_input", style={"display": "none"}),
-    dcc.Store(id="mapping_store"),
-    dcc.RadioItems(options=[], id="modify_node_params",
-                   style={"display": "none"}),
-]
+SideBar_modelBuilder = []
 
-# TODO: Add divider for categories with huge lists
-items = [
-    [dbc.DropdownMenuItem(model["label"], id=f"add_{model['node_type']}",
-                          n_clicks_timestamp=0)
-     for model in ml_options
-     if model["parent"] == category]
-    for category in orders
+add_node_options = [
+    {"label": model['label'], "value": model['node_type']}
+    for model in ml_options
 ]
 
 # Layout definition for the initial setup
 default_steps = prebuilt_pipelines["default"]
-
 initial_graph = GraphUtils(default_steps).render_graph()
 
-
 Model_Builder_Layout = html.Div([
-    cyto.Cytoscape(
-        id='cytoscape-graph',
-        layout={'name': "preset"},
-        style={"height": "600px"},
-        elements=initial_graph,
-        stylesheet=cyto_stylesheet,
-    ),
 
-    # PIPELINES INFO
-    dbc.Modal([
-        dbc.ModalHeader("Pipelines exported:"),
-        dbc.ModalBody("No pipeline exported.", id="model_specs"),
-        dbc.ModalFooter(
-            dbc.Button("Close", id="close", className="ml-auto")
-        ),
-    ], id="modal"),
+    html.Div([
 
-    # NODE OPTIONS
-    dbc.Modal([
-        dbc.ModalHeader("Node options"),
-        dbc.ModalBody(children=[
+        # The left side with the options
+        html.Div(id="model_choices", children=[
 
-            # Stuff inside the modal
-            html.Div(id='sidebar_collapsible_button_modify_node', children=[
-                html.Div(id="inspector", children=[
-                    html.Div([
-                        *create_dropdown("Options", [
-                            {"label": "No node selected", "value": "none"}
-                        ], id="modify_option_dropdown"),
-                        dcc.RadioItems(options=[
-                            {"label": "No node selected", "value": "none"}
-                        ], id="modify_node_params",
-                           labelStyle={
-                               'display': 'inline-block',
-                               'margin': '5px'
-                           }
-                        )
-                    ])
-                ]),
-
-                *debugger_layout,
-
-                html.Button("Update node", id="modify_node", n_clicks=0,
-                            n_clicks_timestamp=0),
+            # Add a node
+            html.Div([
+                # We need a button because the user might want to
+                # add multiple nodes of the same type, and it also
+                # makes sense for most cases, I guess
+                html.Button("Add a node.", id="add_nodes"),
+                dcc.Dropdown(options=add_node_options, multi=False,
+                             id="add_new_node_type")
             ]),
-        ], id="node_specs"),
-        dbc.ModalFooter(
-            dbc.Button("Close", id="close_node_options",
-                       className="ml-auto")
-        ),
-    ], id="modal_node_options"),
+
+            # Remove node
+            html.Div([
+                # We need to update the delete options when nodes
+                # are added or deleted, and since it cannot be both
+                # Input and Output we need the button as an middle step
+                html.Button("Remove node.", id="remove_nodes"),
+                dcc.Dropdown(multi=False, id="remove_old_node")
+            ]),
+
+            # Update a node / modify params
+            html.Div([
+
+                html.Button("update node parameters.", id="update_nodes"),
+
+                *create_dropdown("Node options", options=[], multi=False,
+                                 id="update_parameters", clearable=False),
+
+                dcc.RadioItems(id="update_parameter_values",
+                               labelStyle={
+                                   'display': 'inline-block',
+                                   'margin': '5px'
+                               }),
+            ]),
+
+            # Choose prebuilt pipeline
+            html.Div([
+                html.Button("Load prebuilt pipeline.", id="prebuilt_nodes"),
+                dcc.Dropdown(multi=False, id="prebuilt_models_dropdown",
+                             options=[
+                                 {"value": k, "label": k}
+                                 for (k, v) in prebuilt_pipelines.items()
+                             ])
+            ]),
+
+            # Connect selected nodes
+            html.Div([html.Button("Connect selected nodes.",
+                                  id="connect_nodes")]),
+
+            #
+            html.Div([
+            ], id="node_options"),
+
+        ], className="col-sm-3"),
+
+
+        # The network graph
+        html.Div([
+            cyto.Cytoscape(
+                id='cytoscape-graph',
+                layout={'name': "preset"},
+                style={"height": "600px"},
+                elements=initial_graph,
+                stylesheet=cyto_stylesheet,
+            )
+        ], className="col-sm-9"),
+
+    ], className="row"),
+
+
+    # A hidden div to get the outputs of all the graph operations.
+    # Mainly used as a convenience for separating callbacks.
+    html.Div([
+
+        html.Div(id="add_div"),
+        html.Div(id="remove_div"),
+        html.Div(id="update_div"),
+        html.Div(id="prebuilt_div"),
+        html.Div(id="connect_div"),
+
+    ], id="hidden_div", style={"display": "none"}),
+
 ])
 
 
-SideBar_modelBuilder = [
+# Get the signatures from the generic Graph class
+for action, func in zip(["add", "remove", "update", "prebuilt", "connect"],
+                        [Graph.add, Graph.remove, Graph.update,
+                         Graph.prebuilt, Graph.connect]):
 
-    # Convert model
-    html.Div([
-        html.Button("Convert to model",
-                    id="convert"),
-    ], id="export_pipe_submenu"),
+    extra_state = []
+    if action == "update":
+        extra_state.append(State("cytoscape-graph", "tapNodeData"))
+    elif extra_state == "connect":
+        extra_state.append(State("cytoscape-graph", "selectedNodeData"))
 
-    # Load predefined pipeline
-    html.Div([
-        html.Button("Load prebuilt pipeline", id="load_prebuilt",
-                    n_clicks_timestamp=0, ),
-        dcc.Dropdown(options=[{"value": k, "label": k}
-                              for (k, v) in prebuilt_pipelines.items()],
-                     id="pipeline_options", value="default"),
-    ], id="load_pipeline_submenu"),
+    @app.callback(Output(f"{action}_div", "children"),
+                  [Input(f"{action}_nodes", "n_clicks")],
+                  [State(f"{action}_{param}", "value")
+                   for param in getfullargspec(func).args[1:]]+extra_state)
+    def update_nodes(n_clicks, *values):
+        user_id = current_user.username
 
-    # Remove nodes
-    html.Div([
-        html.Button("Remove a node", id="remove_node",
-                    n_clicks_timestamp=0, ),
-        dcc.Dropdown(options=[{"value": elem["data"]["id"],
-                               "label": elem["data"]["label"]}
-                              for elem in initial_graph[:-4]
-                              if "parent" in elem["data"]],
-                     id="delete_options"),
-    ], id="remove_node_submenu"),
+        # Get the current model
+        curr_model = dill.loads(redis_conn.get(f"{user_id}_pipelines_current"))
+        # Update it
+        if action == "update":
+            curr_model.connect(selected=values)
+        else:
+            curr_model.dispatch(action, *values)
+        # Save the modified model
+        redis_conn.get(f"{user_id}_pipelines_current", dill.dumps(curr_model))
 
-    # Connect selected nodes
-    html.Div([
-        html.Button("Connect selected nodes",
-                    n_clicks_timestamp=0,
-                    id="connect_selected_nodes"),
-    ], id="connect_nodes_submenu"),
+        # Dummy return
+        return n_clicks
 
 
-    # Add nodes (collapsible)
-    html.Div([
-        html.Button([
-            html.Span('Add node'),
-        ], id='button_collapse_add_node', n_clicks=0),
-        # Stuff inside the collapsible
-        html.Div(id='sidebar_collapsible_button_add_node', children=[
-            dbc.DropdownMenu(
-                label=f"Category: {category}", children=item,
-                className="mb-3"
-            ) for (category, item) in zip(orders, items)
-        ]),
-    ], id="add_nodes_submenu"),
+# We get the divs as input just we need to trigger an update via
+# callback. The graph is actually rendered in python and after
+# each independent action. Also, the remove nodes dropdown is a
+# special case. Since we can only remove nodes that exist in the
+# graph, it needs to be updated as soon as the graph is update.
+@app.callback([Output("cytoscape-graph", "elements"),
+               Output("remove_node_dropdown", "options")],
+              [Input(f"{action}_div", "n_clicks")
+               for action in ["add", "remove", "update",
+                              "prebuilt", "connect"]])
+def update_nodes(*_):
+    user_id = current_user.username
+
+    # Get the current model
+    curr_model = redis_conn.get(f"{user_id}_pipelines_current")
+    # Get the current nodes as options for the remove_node_dropdown
+    removal_options = curr_model.available_nodes_for_removal()
+
+    return curr_model.render(), removal_options
 
 
-    # Modify nodes (modal)
-    html.Div([
-        html.Button([
-            html.Span('Node options'),
-        ], id='button_collapse_modify_node', n_clicks=0),
-    ]),
-]
+# Show the available parameter options for the selected node type / model
+@app.callback(Output("update_parameters", "options"),
+              [Input("cytoscape-graph", "tapNodeData")])
+def show_configurable_parameters(tap_node):
+    # e.g. lin_reg003 -> lin_reg
+    model_type = tap_node["id"][:-3]
 
+    model_class = node_options[model_type]["model_class"]
+    parameters = list(model_class.modifiable_params.keys())
+
+    return [
+        {"label": arg, "value": arg}
+        for arg in parameters
+    ]
+
+
+# According to the choice of parameter, render the choices for its values
+@app.callback(Output("update_parameter_values", "options"),
+              [Input("update_parameters", "value")],
+              [State("cytoscape-graph", "tapNodeData")])
+def show_parameter_values(parameter, tap_node):
+
+    model_type = tap_node["id"][:-3]
+    model_class = node_options[model_type]["model_class"]
+
+    return [
+        {"label": str(val), "value": val}
+        for val in model_class.modifiable_params[parameter]
+    ]
+
+
+#
+# ================ OLD ================
+#
 
 # Callback for SYMPY 1
 @app.callback(Output("data_holder", "children"),
@@ -215,255 +266,72 @@ def button_adder(selected, options):
     ]
 
 
-# When the sidebar button is clicked, collapse the div
-@app.callback(Output('sidebar_collapsible_button_add_node', 'style'),
-              [Input('button_collapse_add_node', 'n_clicks')])
-def add_node_menu_toggle(n_clicks):
-    """
-    Show/hide the menu for adding new nodes.
-
-    Args:
-        n_clicks (int): Number of button clicks.
-
-    Returns:
-        dict: CSS style.
-    """
-
-    if n_clicks is not None and n_clicks % 2 == 1:
-        # Start with the menu open
-        return {'display': 'none'}
-    else:
-        return {'display': 'block'}
 
 
-@app.callback(Output("modal_node_options", "is_open"),
-              [Input("modify_node", "n_clicks"),
-               Input("close_node_options", "n_clicks"),
-               Input("button_collapse_modify_node", "n_clicks")],
-              [State("modal_node_options", "is_open")])
-def toggle_modal(n1, n2, n3, is_open):
-    if n1 or n2 or n3:
-        return not is_open
-    return is_open
+# def modify_graph(remove_clicked_time, connect_selected_time,
+#                  modify_node_time, load_prebuilt_time, *add_nodes):
+#
+#     if buttons_and_clicks[0][1] == "modify":
+#         if tapped is not None:
+#             for node in G.node_collection.nodes:
+#                 # iterate over all the nodes to find the appropriate one
+#                 # TODO: The fact that is is necessary means that `Graph`
+#                 #       should implement a __get__ method (or w/e it is)
+#                 if node.id == tapped["id"]:
+#
+#                     if node.node_type == "feat_maker":
+#
+#                         try:
+#                             dataset_choice = pipeline_creator.find_input_node(
+#                                 elems).dataset
+#                         except AttributeError:
+#                             raise PreventUpdate()
+#
+#                         # Get the mapping symbols
+#                         # These are the same now but will be changed later
+#                         user_columns = list(mapping_store["selected_columns"])
+#                         user_symbols = list(mapping_store["selected_columns"].values())
+#
+#                         # left- and right-hand side
+#                         lhs = ','.join(user_symbols)
+#                         rhs = ' '.join(user_symbols)
+#
+#                         # TODO: Make sure that these symbols are defined in the
+#                         #       correct order and that this order is preserved
+#                         #       when passed to the func inside the pipeline.
+#                         #       Line 183 probably fixes this but we need to
+#                         #       double check.
+#                         exec_commands = [
+#                             f"{lhs} = sympy.symbols('{rhs}')",
+#                             f"f = {user_text}",
+#                             f"lambdify( ({lhs}), f)",
+#                         ]
+#
+#                         func_name = f"{user_id}_feat_{'-'.join(user_columns)}"
+#                         # Store the func to Redis, and save only the
+#                         # key. This is due to python functions not
+#                         # being JSON serializable.
+#                         redis_conn.set(func_name, dill.dumps(exec_commands))
+#
+#                         # TODO: This needs improvement, e.g. with adding
+#                         #       variables in the edges and passing data
+#                         #       through there. The current implementation
+#                         #       is forced to load the dataset twice.
+#                         params = {"func_name": func_name,
+#                                   "cols": user_columns,
+#                                   "dataset_choice": dataset_choice,
+#                                   "user_id": user_id}
+#                         node.options["data"]["func_params"].update(params)
+#
+#                     else:
+#                         node.options["data"]["func_params"].update({
+#                             modify_node_attribute: modify_node_params
+#                         })
+#
+#     return G.render_graph()
 
 
-@app.callback(Output("cytoscape-graph", "elements"),
-              [Input("remove_node", "n_clicks_timestamp"),
-               Input("connect_selected_nodes", "n_clicks_timestamp"),
-               Input("modify_node", "n_clicks_timestamp"),
-               Input("load_prebuilt", "n_clicks_timestamp")]+[
-                  Input(f"add_{node_options[model]['node_type']}",
-                        "n_clicks_timestamp")
-                  for model in node_options
-              ],
-              [State("cytoscape-graph", "elements"),
-               State("delete_options", "value"),
-               State("cytoscape-graph", "selectedNodeData"),
-               State("modify_option_dropdown", "value"),
-               State("modify_node_params", "value"),
-               State("cytoscape-graph", "tapNodeData"),
-               State("text_input", "value"),
-               State("mapping_store", "data"),
-               State("pipeline_options", "value")])
-def modify_graph(remove_clicked_time, connect_selected_time,
-                 modify_node_time, load_prebuilt_time, *add_nodes):
-    """
-    Handle everything about the model builder. One callback to rule them all.
 
-    Args:
-        remove_clicked_time (float): Time that the "remove node" button \
-                                     was clicked.
-        connect_selected_time (float): Same, but for "connect nodes".
-        modify_node_time (float): Same, but for "modify node".
-        load_prebuilt_time (float): Same, but for "load prebuild model".
-        *add_nodes (various): Times a "add_*" node was clicked, and all \
-                              the states variables shown above.
-
-    Returns:
-        list(dict): The elements for the Cytoscape graph.
-    """
-
-    # This is necessary since Python cannot accept *args in the middle
-    # of the function parameter list. The tapped node is used only for
-    # altering parameters on the last-clicked node, while the selected
-    # is used for connecting nodes. The modify_node_attribute refers to
-    # the dropdown (sklearn kwarg) and modify_node_params is the value
-    (elems, to_be_deleted, selected,
-     modify_node_attribute, modify_node_params,
-     tapped, user_text, mapping_store,
-     pipeline_options) = add_nodes[-9:]
-
-    user_id = current_user.username
-
-    add_nodes = add_nodes[:-10]
-
-    if all(x is None for x in [remove_clicked_time, connect_selected_time,
-                               modify_node_time, *add_nodes]):
-        if elems is not None:
-            return elems
-        else:
-            return []
-
-    G = Graph(elems)
-
-    # Create list of tuples, e.g.: (time_clicked, add_xgb)
-    add_node_list = [(add_node, f"add_{model}")
-                     for (add_node, model) in zip(add_nodes, node_options)]
-
-    # Sort buttons based on clicked time (most recent first)
-    buttons_and_clicks = sorted([
-        (remove_clicked_time, "remove"),
-        (connect_selected_time, "connect"),
-        (modify_node_time, "modify"),
-        (load_prebuilt_time, "prebuilt")
-    ] + add_node_list, reverse=True)
-
-    # Graph operations
-    if buttons_and_clicks[0][1] == "remove":
-        G.node_collection.remove_node(to_be_deleted)
-
-    elif buttons_and_clicks[0][1] == "connect":
-        G.edge_collection.add_edges(selected)
-
-    elif buttons_and_clicks[0][1].startswith("add_"):
-        # e.g.: (time_clicked, add_xgb) --> xgb
-        G.node_collection.add_node(buttons_and_clicks[0][1][4:])
-
-    elif buttons_and_clicks[0][1] == "prebuilt":
-        pipeline_steps = prebuilt_pipelines[pipeline_options]
-
-        return GraphUtils(pipeline_steps).render_graph()
-
-    elif buttons_and_clicks[0][1] == "modify":
-        if tapped is not None:
-            for node in G.node_collection.nodes:
-                # iterate over all the nodes to find the appropriate one
-                # TODO: The fact that is is necessary means that `Graph`
-                #       should implement a __get__ method (or w/e it is)
-                if node.id == tapped["id"]:
-
-                    if node.node_type == "feat_maker":
-
-                        try:
-                            dataset_choice = pipeline_creator.find_input_node(elems).dataset
-                        except AttributeError:
-                            raise PreventUpdate()
-
-                        # Get the mapping symbols
-                        # These are the same now but will be changed later
-                        user_columns = list(mapping_store["selected_columns"])
-                        user_symbols = list(mapping_store["selected_columns"].values())
-
-                        # left- and right-hand side
-                        lhs = ','.join(user_symbols)
-                        rhs = ' '.join(user_symbols)
-
-                        # TODO: Make sure that these symbols are defined in the
-                        #       correct order and that this order is preserved
-                        #       when passed to the func inside the pipeline.
-                        #       Line 183 probably fixes this but we need to
-                        #       double check.
-                        exec_commands = [
-                            f"{lhs} = sympy.symbols('{rhs}')",
-                            f"f = {user_text}",
-                            f"lambdify( ({lhs}), f)",
-                        ]
-
-                        func_name = f"{user_id}_feat_{'-'.join(user_columns)}"
-                        # Store the func to Redis, and save only the
-                        # key. This is due to python functions not
-                        # being JSON serializable.
-                        redis_conn.set(func_name, dill.dumps(exec_commands))
-
-                        # TODO: This needs improvement, e.g. with adding
-                        #       variables in the edges and passing data
-                        #       through there. The current implementation
-                        #       is forced to load the dataset twice.
-                        params = {"func_name": func_name,
-                                  "cols": user_columns,
-                                  "dataset_choice": dataset_choice,
-                                  "user_id": user_id}
-                        node.options["data"]["func_params"].update(params)
-
-                    else:
-                        node.options["data"]["func_params"].update({
-                            modify_node_attribute: modify_node_params
-                        })
-
-    return G.render_graph()
-
-
-@app.callback(Output("inspector", "children"),
-              [Input("cytoscape-graph", "tapNodeData")],
-              [State("cytoscape-graph", "elements")])
-def inspect_node(selected, elems):
-
-    if selected is None or "parent" not in selected:
-        # No need to show info for parent nodes as
-        # they are there just for show
-        raise PreventUpdate()
-
-    # Defaults
-    multi = False
-    options = None
-
-    if len(selected):
-        func = node_options[selected["node_type"]]["func"]
-        arguments = list(func.modifiable_params.keys())
-
-        # func is a SKLEARN-like class
-        if isinstance(func(), pipeline_classes.GenericInput):
-            arguments = ["dataset"]
-
-        options = [
-            {"label": arg, "value": arg}
-            for arg in arguments
-        ]
-
-    if isinstance(func(), pipeline_classes.FeatureMaker):
-        # 1) Select appropriate elements and make the graph
-        # 2) Create pipelines
-        # 3) Iterate over them to find the one with FeatureMaker node
-        # 4) Iterate over that again to find its input node
-
-        input_node = pipeline_creator.find_input_node(elems)
-
-        try:
-            dataset_choice = input_node.dataset
-        except AttributeError:
-            return [
-                html.H4("Something went wrong with the input"),
-
-                # for debugging a global callback
-                *create_dropdown("", [], id="modify_option_dropdown",
-                                 style={"display": "none"}),
-
-                *debugger_layout,
-            ]
-
-        df_schema = get_data_schema(dataset_choice, r)["types"]
-
-        # Truncate labels so they don't fill the whole dropdown
-        options = [
-            {'label': col[:35], 'value': col}
-            for col in df_schema.keys()
-        ]
-
-        multi = True
-
-    return [
-        html.Div([
-            *create_dropdown("Options", options,
-                             id="modify_option_dropdown",
-                             multi=multi),
-
-            html.Div([], id="other_menus"),
-
-            # here only to debug the modify_graph callback
-            *debugger_layout,
-
-        ]),
-    ]
 
 
 @app.callback(Output("other_menus", "children"),
@@ -512,11 +380,6 @@ def update_radio_buttons_modify_params(value, selected):
             ]
 
     return [
-        dcc.RadioItems(options=choices, id="modify_node_params",
-                      labelStyle={
-                          'display': 'inline-block',
-                          'margin': '5px'
-                      }),
     ]
 
 

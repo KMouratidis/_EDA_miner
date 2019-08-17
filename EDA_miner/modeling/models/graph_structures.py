@@ -46,172 +46,172 @@ orders = {
 ml_options = [
     # Inputs
     {"label": "Twitter API", "node_type": "twitter_api",
-     "parent": "input", "func": pipeline_classes.TwitterAPI,
+     "parent": "input", "model_class": pipeline_classes.TwitterAPI,
      "url": "/assets/images/icons/new_name.png"},
     {"label": "Input file", "node_type": "input_file",
-     "parent": "input", "func": pipeline_classes.InputFile,
+     "parent": "input", "model_class": pipeline_classes.InputFile,
      "url": "/assets/images/icons/files.png"},
 
     # Cleaners
     {"label": "Data Cleaner", "node_type": "data_cleaner",
-     "parent": "cleaning", "func": pipeline_classes.DataCleaner,
+     "parent": "cleaning", "model_class": pipeline_classes.DataCleaner,
      "url": "/assets/images/icons/Cleaning.png"},
     {"label": "Fill missing: impute", "node_type": "simple_missing",
-     "parent": "cleaning", "func": pipeline_classes.SimpleImputer},
+     "parent": "cleaning", "model_class": pipeline_classes.SimpleImputer},
     {"label": "Fill missing: indicator", "node_type": "ind_missing",
-     "parent": "cleaning", "func": pipeline_classes.MissingIndicator},
+     "parent": "cleaning", "model_class": pipeline_classes.MissingIndicator},
 
     # Feature makers
     {"label": "Feature constructor", "node_type": "feat_maker",
-     "parent": "features", "func": pipeline_classes.FeatureMaker},
+     "parent": "features", "model_class": pipeline_classes.FeatureMaker},
 
     # Preprocessors
     {"label": "Standardization", "node_type": "stdsc",
-     "parent": "preprocessing", "func": pipeline_classes.StandardScaler},
+     "parent": "preprocessing", "model_class": pipeline_classes.StandardScaler},
     {"label": "Bag of Words", "node_type": "bow",
-     "parent": "preprocessing", "func": pipeline_classes.CountVectorizer},
+     "parent": "preprocessing", "model_class": pipeline_classes.CountVectorizer},
     {"label": "TF-IDF", "node_type": "tfidf",
-     "parent": "preprocessing", "func": pipeline_classes.TfidfVectorizer},
+     "parent": "preprocessing", "model_class": pipeline_classes.TfidfVectorizer},
     {"label": "Min-Max scaling", "node_type": "minmax_scale",
-     "parent": "preprocessing", "func": pipeline_classes.MinMaxScaler},
+     "parent": "preprocessing", "model_class": pipeline_classes.MinMaxScaler},
     {"label": "Label Binarizer", "node_type": "lbinarizer",
-     "parent": "preprocessing", "func": pipeline_classes.LabelBinarizer},
+     "parent": "preprocessing", "model_class": pipeline_classes.LabelBinarizer},
 
     {"label": "Max-Abs scaling", "node_type": "maxabs_scale",
-     "parent": "preprocessing", "func": pipeline_classes.MaxAbsScaler},
+     "parent": "preprocessing", "model_class": pipeline_classes.MaxAbsScaler},
     {"label": "Binarizer", "node_type": "binarizer",
-     "parent": "preprocessing", "func": pipeline_classes.Binarizer},
+     "parent": "preprocessing", "model_class": pipeline_classes.Binarizer},
     {"label": "Normalizer", "node_type": "normalizer",
-     "parent": "preprocessing", "func": pipeline_classes.Normalizer},
+     "parent": "preprocessing", "model_class": pipeline_classes.Normalizer},
     {"label": "One-Hot Encoding", "node_type": "ohe",
-     "parent": "preprocessing", "func": pipeline_classes.OneHotEncoder},
+     "parent": "preprocessing", "model_class": pipeline_classes.OneHotEncoder},
     {"label": "Polynomial features", "node_type": "polyfeats",
-     "parent": "preprocessing", "func": pipeline_classes.PolynomialFeatures},
+     "parent": "preprocessing", "model_class": pipeline_classes.PolynomialFeatures},
 
     # Decomposition / Dimensionality reduction
     {"label": "Principal Component Analysis", "node_type": "pca",
-     "parent": "dim_red", "func": pipeline_classes.PCA},
+     "parent": "dim_red", "model_class": pipeline_classes.PCA},
     {"label": "Non-negative Matrix Factorization", "node_type": "nmf",
-     "parent": "dim_red", "func": pipeline_classes.NMF},
+     "parent": "dim_red", "model_class": pipeline_classes.NMF},
     {"label": "Truncated SVD", "node_type": "tsvd",
-     "parent": "dim_red", "func": pipeline_classes.TruncatedSVD},
+     "parent": "dim_red", "model_class": pipeline_classes.TruncatedSVD},
 
     # models
     # Regression
     {"label": "Linear Regression", "node_type": "linr",
-     "parent": "models", "func": pipeline_classes.LinearRegression,
+     "parent": "models", "model_class": pipeline_classes.LinearRegression,
      "url": "/assets/images/icons/linear_regression.png",
      "problem": "regression"},
     {"label": "SVM Regression", "node_type": "svr",
-     "parent": "models", "func": pipeline_classes.SVR,
+     "parent": "models", "model_class": pipeline_classes.SVR,
      "url": "/assets/images/icons/svm.png",
      "problem": "regression"},
     {"label": "KNN Regression", "node_type": "knnr",
-     "parent": "models", "func": pipeline_classes.KNeighborsRegressor,
+     "parent": "models", "model_class": pipeline_classes.KNeighborsRegressor,
      "url": "https://i.imgur.com/U9EFqYj.png",
      "problem": "regression"},
     {"label": "Decision Tree Regression", "node_type": "dtr",
-     "parent": "models", "func": pipeline_classes.DecisionTreeRegressor,
+     "parent": "models", "model_class": pipeline_classes.DecisionTreeRegressor,
      "url": "/assets/images/icons/decision_tree.png",
      "problem": "regression"},
     {"label": "Dummy model: regression", "node_type": "dummyreg",
-     "parent": "models", "func": pipeline_classes.DummyRegressor,
+     "parent": "models", "model_class": pipeline_classes.DummyRegressor,
      "problem": "regression"},
     {"label": "Random Forests Regression", "node_type": "rfr",
-     "parent": "models", "func": pipeline_classes.RandomForestRegressor,
+     "parent": "models", "model_class": pipeline_classes.RandomForestRegressor,
      "url": "/assets/images/icons/random_forests.png",
      "problem": "regression"},
     {"label": "Ridge Regression", "node_type": "ridge",
-     "parent": "models", "func": pipeline_classes.Ridge,
+     "parent": "models", "model_class": pipeline_classes.Ridge,
      "url": "/assets/images/icons/ridge_regression.png",
      "problem": "regression"},
     {"label": "Lasso Regression", "node_type": "lasso",
-     "parent": "models", "func": pipeline_classes.Lasso,
+     "parent": "models", "model_class": pipeline_classes.Lasso,
      "problem": "regression"},
     {"label": "SGD Regression", "node_type": "sgdreg",
-     "parent": "models", "func": pipeline_classes.SGDRegressor,
+     "parent": "models", "model_class": pipeline_classes.SGDRegressor,
      "problem": "regression"},
     {"label": "Linear SVR Regression", "node_type": "lsvrreg",
-     "parent": "models", "func": pipeline_classes.LinearSVR,
+     "parent": "models", "model_class": pipeline_classes.LinearSVR,
      "problem": "regression"},
     {"label": "Nu-SVR", "node_type": "nusvrreg",
-     "parent": "models", "func": pipeline_classes.NuSVR,
+     "parent": "models", "model_class": pipeline_classes.NuSVR,
      "problem": "regression"},
     {"label": "Extra Tree Regression", "node_type": "extrareg",
-     "parent": "models", "func": pipeline_classes.ExtraTreeRegressor,
+     "parent": "models", "model_class": pipeline_classes.ExtraTreeRegressor,
      "problem": "regression"},
 
 
     # Classification
     {"label": "Logistic Regression", "node_type": "logr",
-     "parent": "models", "func": pipeline_classes.LogisticRegression,
+     "parent": "models", "model_class": pipeline_classes.LogisticRegression,
      "url": "/assets/images/icons/logistic_regression.png",
      "problem": "classification"},
     {"label": "KNN Classifier", "node_type": "knnc",
-     "parent": "models", "func": pipeline_classes.KNeighborsClassifier,
+     "parent": "models", "model_class": pipeline_classes.KNeighborsClassifier,
      "url": "https://i.imgur.com/U9EFqYj.png",
      "problem": "classification"},
     {"label": "XGBoost Classifier", "node_type": "xgb",
-     "parent": "models", "func": pipeline_classes.XGBClassifier,
+     "parent": "models", "model_class": pipeline_classes.XGBClassifier,
      "url": "https://i.imgur.com/x4mpozp.png",
      "problem": "classification"},
     {"label": "Random Forest Classifier", "node_type": "rfc",
-     "parent": "models", "func": pipeline_classes.RandomForestClassifier,
+     "parent": "models", "model_class": pipeline_classes.RandomForestClassifier,
      "url": "https://i.imgur.com/x4mpozp.png",
      "problem": "classification"},
     {"label": "Dummy model: classification", "node_type": "dummyclf",
-     "parent": "models", "func": pipeline_classes.DummyClassifier,
+     "parent": "models", "model_class": pipeline_classes.DummyClassifier,
      "problem": "classification"},
     {"label": "SGD classifier", "node_type": "sgdclf",
-     "parent": "models", "func": pipeline_classes.SGDClassifier,
+     "parent": "models", "model_class": pipeline_classes.SGDClassifier,
      "problem": "classification"},
     {"label": "Linear SVC", "node_type": "lsvcclf",
-     "parent": "models", "func": pipeline_classes.LinearSVC,
+     "parent": "models", "model_class": pipeline_classes.LinearSVC,
      "problem": "classification"},
     {"label": "Support Vector Classifier", "node_type": "svcclf",
-     "parent": "models", "func": pipeline_classes.SVC,
+     "parent": "models", "model_class": pipeline_classes.SVC,
      "problem": "classification"},
     {"label": "Nu-SVC", "node_type": "nusvcclf",
-     "parent": "models", "func": pipeline_classes.NuSVC,
+     "parent": "models", "model_class": pipeline_classes.NuSVC,
      "problem": "classification"},
     {"label": "Decision Tree Classifier", "node_type": "dtclf",
-     "parent": "models", "func": pipeline_classes.DecisionTreeClassifier,
+     "parent": "models", "model_class": pipeline_classes.DecisionTreeClassifier,
      "problem": "classification"},
     {"label": "Extra Tree Classifier", "node_type": "extraclf",
-     "parent": "models", "func": pipeline_classes.ExtraTreeClassifier,
+     "parent": "models", "model_class": pipeline_classes.ExtraTreeClassifier,
      "problem": "classification"},
 
     # Clustering
     {"label": "K-Means Clustering", "node_type": "kmc",
-     "parent": "models", "func": pipeline_classes.KMeans,
+     "parent": "models", "model_class": pipeline_classes.KMeans,
      "url": "/assets/images/icons/knn.png",
      "problem": "clustering"},
     {"label": "DBSCAN Clustering", "node_type": "dbscan",
-     "parent": "models", "func": pipeline_classes.DBSCAN,
+     "parent": "models", "model_class": pipeline_classes.DBSCAN,
      "problem": "clustering"},
     {"label": "Birch Clustering", "node_type": "birch",
-     "parent": "models", "func": pipeline_classes.Birch,
+     "parent": "models", "model_class": pipeline_classes.Birch,
      "problem": "clustering"},
     {"label": "Birch Clustering", "node_type": "birch",
-     "parent": "models", "func": pipeline_classes.MeanShift,
+     "parent": "models", "model_class": pipeline_classes.MeanShift,
      "problem": "clustering"},
     {"label": "MeanShift Clustering", "node_type": "meanshift",
-     "parent": "models", "func": pipeline_classes.AgglomerativeClustering,
+     "parent": "models", "model_class": pipeline_classes.AgglomerativeClustering,
      "url": "/assets/images/icons/hierarchical_clustering.png",
      "problem": "clustering"},
     # Naive Bayes models
     {"label": "Naive Bayes: Bernoulli", "node_type": "bernoulli_nb",
-     "parent": "models", "func": pipeline_classes.BernoulliNB,
+     "parent": "models", "model_class": pipeline_classes.BernoulliNB,
      "problem": "clustering"},
     {"label": "Naive Bayes: Gaussian", "node_type": "gauss_nb",
-     "parent": "models", "func": pipeline_classes.GaussianNB,
+     "parent": "models", "model_class": pipeline_classes.GaussianNB,
      "problem": "clustering"},
     {"label": "Naive Bayes: Multinomial", "node_type": "multi_nb",
-     "parent": "models", "func": pipeline_classes.MultinomialNB,
+     "parent": "models", "model_class": pipeline_classes.MultinomialNB,
      "problem": "clustering"},
     # Others
     {"label": "Sentiment Analysis", "node_type": "sentiment",
-     "parent": "models", "func": pipeline_classes.SentimentAnalyzer,
+     "parent": "models", "model_class": pipeline_classes.SentimentAnalyzer,
      "problem": "clustering"},
 
 ]
@@ -246,14 +246,14 @@ class Node:
             # no options given, create a default node
             options = node_options[node_type]
             self.id = node_id
-            self.func = options["func"]
+            self.model_class = options["model_class"]
             self.parent = options["parent"]
 
         elif options is not None:
             # if the data are nested, get only them
             options = options.get("data", options)
             self.id = options["id"]
-            self.func = node_options[options["node_type"]]["func"]
+            self.model_class = node_options[options["node_type"]]["model_class"]
             self.parent = node_options[options["node_type"]]["parent"]
         else:
             raise ValueError("Something went wrong, and we need to investigate")
@@ -273,7 +273,7 @@ class Node:
                 "id": self.id,
                 "parent": self.parent,
                 "url": self.url,
-                "func_params": options.get("func_params", {})
+                "model_class_params": options.get("model_class_params", {})
             },
             "position": {
                 'x': 100 + self.order * 250,
@@ -446,7 +446,7 @@ class EdgeCollection:
         return self.edges
 
 
-class Graph:
+class _Graph:
     """
     A Graph to hold collections of nodes and edges and perform functions \
     on them.
@@ -455,7 +455,7 @@ class Graph:
         elems (list(dict)): A list of Cytoscape elements.
     """
 
-    def __init__(self, elems):
+    def __init__(self, elems=[]):
 
         edges = [elem for elem in elems if "source" in elem["data"]]
         # Don't add parent nodes, they will be added by default
@@ -520,6 +520,44 @@ class Graph:
         return self.node_collection.render() + self.edge_collection.render()
 
 
+class Graph:
+
+    def __init__(self):
+        self.graph = _Graph()
+
+    @classmethod
+    def dispatch(cls, action, *args):
+        func = getattr(cls, action)
+        func(*args)
+
+    def add(self, new_node_type):
+        self.graph.node_collection.add_node(new_node_type)
+
+    def remove(self, old_node):
+        self.graph.node_collection.remove_node(old_node)
+
+    def update(self, parameters, parameter_values):
+        pass
+
+    def prebuilt(self, models_dropdown):
+        # Create the graph anew
+        self.graph = _Graph(models_dropdown)
+        # Do stuff ?
+        raise NotImplementedError
+
+    # Make selected a keyword-only argument so it doesn't
+    # auto-create a state in the callbacks-generation loop
+    def connect(self, *, selected=None):
+        self.graph.edge_collection.add_edges(selected)
+
+    def available_nodes_for_removal(self):
+        return [{"value": node.id, "label": node.label}
+                for node in self.graph.node_collection.nodes]
+
+    def render(self):
+        return self.graph.render_graph()
+
+
 class GraphUtils:
     """
     To be used for default layouts. This definitely needs a better \
@@ -532,7 +570,7 @@ class GraphUtils:
     """
 
     def __init__(self, steps):
-        self.G = Graph([])
+        self.G = _Graph([])
         for step in steps:
             self.G.node_collection.add_node(step[1])
         for s1, s2 in zip(self.G.node_collection.nodes[:-1],
