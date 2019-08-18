@@ -77,3 +77,18 @@
 #training_results_div .nav-link {
     color: black;
 }
+
+.parameterMenu {
+    margin-top: 20px;
+    background-color: lightgrey;
+}
+
+.parameterMenu .Select, .parameterMenu button {
+    width: 250px;
+}
+
+.parameterMenu button {
+    background-image: linear-gradient(to left, #004e92, #000428);
+    color: white;
+    font-weight: bold;
+}

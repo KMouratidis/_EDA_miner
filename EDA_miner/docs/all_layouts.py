@@ -149,6 +149,7 @@ html.Div([
     html.P("""create_dropdown: Create a dropdown with a title. """, className="funcParam"),
     html.P("""create_table: Creates a `dash_table.DataTable` given a `pd.DataFrame`. """, className="funcParam"),
     html.P("""create_trace_dropdown: Create a menu item for traces. """, className="funcParam"),
+    html.P("""- convert_schema_to_frictionless: Convert the schema from our internal                                      format to the frictionless-data format """, className="funcParam"),
     html.P("""- get_dataset_options: Get datasets available to user as options for                           `dcc.Dropdown` """, className="funcParam"),
     html.P("""get_data_schema: Get a dict with the specified dataset's schema. """, className="funcParam"),
     html.P("""hard_cast_to_float: Convert to float or return 0. """, className="funcParam"),
@@ -205,6 +206,11 @@ html.Div([
     html.P("""A `dash_table.DataTable` with pagination """, className="funcParam"),
 ], className="func_docstring"),
 
+html.Br(), html.H3("""convert_schema_to_frictionless(schema): """, className="docstring-contents"), 
+html.Div([
+    html.P("""Convert the schema from our internal format to the frictionless-data    format. See: https://frictionlessdata.io/specs/table-schema """, className="funcParam"),
+], className="func_docstring"),
+
 html.Br(), html.H3("""get_dataset_options(redis_conn): """, className="docstring-contents"), 
 html.Div([
     html.P("""Get datasets available to user as options for `dcc.Dropdown` """, className="funcParam"),
@@ -254,8 +260,6 @@ html.Div([
 
 html.Br(), html.H3("""interactive_menu(output_elem_id): """, className="docstring-contents"), 
 html.Div([
-    html.P("""// open the navigation ba """, className="funcParam"),
-    html.P("""// openNav( """, className="funcParam"),
     html.P("""// show the button for opening the submen """, className="funcParam"),
     html.P("""var elem = document.getElementById("open_menu2") """, className="funcParam"),
     html.P("""elem.style.display = "inline-block" """, className="funcParam"),
@@ -1930,47 +1934,6 @@ html.Div([
     html.P("""add_node_menu_toggle: Show/hide the menu for adding new nodes. """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""add_node_menu_toggle(n_clicks): """, className="docstring-contents"), 
-html.Div([
-    html.P("""Show/hide the menu for adding new nodes """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""n_clicks (int): Number of button clicks """, className="funcParam"),
-    html.P("""Returns: """, className="section"),
-    html.P("""dict: CSS style """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""modify_graph(remove_clicked_time, connect_selected_time, """, className="docstring-contents"), 
-html.Div([
-    html.P("""Handle everything about the model builder. One callback to rule them all """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""remove_clicked_time (float): Time that the "remove node" button                                     was clicked """, className="funcParam"),
-    html.P("""connect_selected_time (float): Same, but for "connect nodes" """, className="funcParam"),
-    html.P("""modify_node_time (float): Same, but for "modify node" """, className="funcParam"),
-    html.P("""load_prebuilt_time (float): Same, but for "load prebuild model" """, className="funcParam"),
-    html.P("""*add_nodes (various): Times a "add_*" node was clicked, and all                              the states variables shown above """, className="funcParam"),
-    html.P("""Returns: """, className="section"),
-    html.P("""list(dict): The elements for the Cytoscape graph """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""update_radio_buttons_modify_params(value, selected): """, className="docstring-contents"), 
-html.Div([
-    html.P("""List the available options for the selected node and parameter """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""value (str): The parameter to be modified """, className="funcParam"),
-    html.P("""selected (dict): The node selected by the user """, className="funcParam"),
-    html.P("""Returns: """, className="section"),
-    html.P("""A `dcc.RadioItems` element with the available choices for the        selected parameter """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""render_deletion_menu(elements): """, className="docstring-contents"), 
-html.Div([
-    html.P("""Update the dropdown that lists the nodes available for deletion """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""elements (list(dict)): The cytoscape elements """, className="funcParam"),
-    html.P("""Returns: """, className="section"),
-    html.P("""list(dict): Options for the `delete_options` dropdown """, className="funcParam"),
-], className="func_docstring"),
-
 ], className='file_container')
 
 
@@ -2094,7 +2057,7 @@ html.Div([
 
 html.Br(), html.H3("""Node: """, className="docstring-contents"), 
 html.Div([
-    html.P("""A class to hold data for the nodes. Validation and advanced    functionality may be added later """, className="funcParam"),
+    html.P("""A class to hold data for a node. Validation and advanced functionality    may be added later """, className="funcParam"),
     html.P("""Create the node either by supplying `options` or `node_type` and    a `note_id` """, className="funcParam"),
     html.P("""Args: """, className="section"),
     html.P("""options (dict): A cytoscape element """, className="funcParam"),
@@ -2107,18 +2070,9 @@ html.Div([
     html.P("""A collection of nodes with some added functionality for rendering them """, className="funcParam"),
     html.P("""Args: """, className="section"),
     html.P("""nodes (list(dict)): A list of Cytoscape elements """, className="funcParam"),
-    html.P("""graph (`Graph`): The parent instance """, className="funcParam"),
+    html.P("""graph (`_Graph`): The parent instance """, className="funcParam"),
     html.P("""Attributes: """, className="section"),
     html.P("""parent_nodes (list(dict)): Cytoscape elements that function as                                   parent/group nodes """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""add_node(self, node_type): """, className="docstring-contents"), 
-html.Div([
-    html.P("""Add a new node given a node_type. Generate the ID based on        the previous max for ID for the selected node type """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""node_type(str): One of the keys of node_options """, className="funcParam"),
-    html.P("""Returns: """, className="section"),
-    html.P("""Non """, className="funcParam"),
 ], className="func_docstring"),
 
 html.Br(), html.H3("""remove_node(self, node_id): """, className="docstring-contents"), 
@@ -2137,10 +2091,10 @@ html.Div([
     html.P("""A collection of edges with some added functionality for rendering them """, className="funcParam"),
     html.P("""Args: """, className="section"),
     html.P("""edges (list(dict)): A list of Cytoscape elements """, className="funcParam"),
-    html.P("""graph (`Graph`): The parent instance """, className="funcParam"),
+    html.P("""graph (`_Graph`): The parent instance """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""add_edges(self, selected): """, className="docstring-contents"), 
+html.Br(), html.H3("""create_edges(self, selected): """, className="docstring-contents"), 
 html.Div([
     html.P("""Add edges between the selected nodes """, className="funcParam"),
     html.P("""Args: """, className="section"),
@@ -2151,11 +2105,9 @@ html.Div([
     html.P("""Currently, edges take their direction according to theorder in which the nodes where clicked, not allowing            going back but allowing connections within the same level """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""Graph: """, className="docstring-contents"), 
+html.Br(), html.H3("""_Graph: """, className="docstring-contents"), 
 html.Div([
-    html.P("""A Graph to hold collections of nodes and edges and perform functions    on them """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""elems (list(dict)): A list of Cytoscape elements """, className="funcParam"),
+    html.P("""A Graph to hold collections of nodes and edges and perform functions    on them. INTERNAL REPRESENTATION """, className="funcParam"),
 ], className="func_docstring"),
 
 html.Br(), html.H3("""render_graph(self): """, className="docstring-contents"), 
@@ -2163,13 +2115,6 @@ html.Div([
     html.P("""Calculates positions for all nodes in the graph and render it """, className="funcParam"),
     html.P("""Returns: """, className="section"),
     html.P("""list(dict): A list of Cytoscape elements """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""GraphUtils: """, className="docstring-contents"), 
-html.Div([
-    html.P("""To be used for default layouts. This definitely needs a betterimplementation to be able to handle more advanced pipelines, and/or    provide better interface """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""steps (list(tuples): Pipeline steps in the following format:                             (order, node_type, description) """, className="funcParam"),
 ], className="func_docstring"),
 
 ], className='file_container')

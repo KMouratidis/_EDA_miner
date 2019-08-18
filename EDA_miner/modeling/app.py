@@ -84,7 +84,7 @@ def tab_subpages(tab):
     dataset_options = get_dataset_options(redis_conn)
 
     if tab == "model_builder":
-        return Model_Builder_Layout
+        return Model_Builder_Layout()
 
     elif tab == "pipelines":
         return Pipeline_Options(dataset_options)

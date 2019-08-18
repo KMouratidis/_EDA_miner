@@ -81,7 +81,7 @@ class InputFile(GenericInput):
     An input node used for selecting a user-uploaded dataset.
     """
 
-    modifiable_params = {}
+    modifiable_params = {"dataset": [None]}
 
     def __init__(self, dataset=None):
         self.dataset = dataset

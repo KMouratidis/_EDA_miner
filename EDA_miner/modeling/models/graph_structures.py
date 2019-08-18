@@ -222,8 +222,8 @@ node_options = {options["node_type"]: options
 
 class Node:
     """
-    A class to hold data for the nodes. Validation and advanced \
-    functionality may be added later.
+    A class to hold data for a node. Validation and advanced functionality \
+    may be added later.
 
     Create the node either by supplying `options` or `node_type` and \
     a `note_id`.
@@ -233,57 +233,48 @@ class Node:
             node_type (str): One of the keys of node_options.
             node_id (str): Unique node identifier.
     """
-    # TODO: Consider using slots, and/or refactoring the class.
 
-    def __init__(self, *, options=None, node_type=None, node_id=None):
+    __slots__ = ('id', 'node_type', 'model_class', 'parent', 'url',
+                 'label', 'order', 'params', 'xpos', 'ypos')
 
-        if (options is None) and (node_type is None):
-            raise ValueError("Provide at least one!")
-        elif (options is not None) and (node_type is not None):
-            raise ValueError("Provide at most one!")
+    def __init__(self, node_type, node_id):
+        self.id = node_id
+        self.node_type = node_type
 
-        elif (node_type is not None) and (node_id is not None):
-            # no options given, create a default node
-            options = node_options[node_type]
-            self.id = node_id
-            self.model_class = options["model_class"]
-            self.parent = options["parent"]
+        # The Model Class and the parent can be retrieved from the
+        # node_options dictionary. Same for the other parameters
+        self.model_class = node_options[node_type]["model_class"]
+        self.parent = node_options[node_type]["parent"]
+        self.url = node_options[node_type].get("url", "/static/images"
+                                                      "/icons/layers.png")
+        self.label = node_options[node_type]["label"]
 
-        elif options is not None:
-            # if the data are nested, get only them
-            options = options.get("data", options)
-            self.id = options["id"]
-            self.model_class = node_options[options["node_type"]]["model_class"]
-            self.parent = node_options[options["node_type"]]["parent"]
-        else:
-            raise ValueError("Something went wrong, and we need to investigate")
-
-        self.url = node_options[options["node_type"]].get("url",
-                                            "/assets/images/icons/layers.png")
-
-        self.label = options["label"]
-
-        self.node_type = options["node_type"]
+        # The order signifies the precedence in a pipeline
         self.order = orders[self.parent]
 
-        self.options = {
+        # Get the default model params
+        self.params = {param: values[0] for (param, values)
+                       in self.model_class.modifiable_params.items()}
+
+        # Initial positions of nodes on the graph
+        self.xpos = 100 + self.order * 250
+        self.ypos = 150 + random.randint(-50, 200)
+
+    def render(self):
+        return {
             "data": {
                 "label": self.label,
                 "node_type": self.node_type,
                 "id": self.id,
                 "parent": self.parent,
                 "url": self.url,
-                "model_class_params": options.get("model_class_params", {})
             },
             "position": {
-                'x': 100 + self.order * 250,
-                'y': 150 + random.randint(-50, 200)
+                'x': self.xpos,
+                'y': self.ypos,
             },
             "classes": "withimage",
         }
-
-    def render(self):
-        return self.options
 
 
 class NodeCollection:
@@ -292,7 +283,7 @@ class NodeCollection:
 
     Args:
         nodes (list(dict)): A list of Cytoscape elements.
-        graph (`Graph`): The parent instance.
+        graph (`_Graph`): The parent instance.
 
     Attributes:
         parent_nodes (list(dict)): Cytoscape elements that function as \
@@ -300,6 +291,8 @@ class NodeCollection:
     """
 
     # TODO: These probably need their own positioning!
+    # The parent nodes are the groupings of individual nodes,
+    # i.e. the rectangles that hold the other nodes.
     # Make them non-selectable so that the user cannot connect
     # a node to a group directly (might be revised later)
     parent_nodes = [
@@ -317,45 +310,43 @@ class NodeCollection:
          'selectable': False, 'classes': "parents"},
     ]
 
-    def __init__(self, nodes=[], graph=None):
-        self.node_max = {node_type: f"{node_type}_000"
-                         for node_type in node_options}
+    def __init__(self, graph):
+        # node_max is a dictionary to keep track of the maximum
+        # id per node_type (so ids don't grow arbitrarily large)
+        # TODO: Is that a bad thing?
+        self.node_max_id = {node_type: f"{node_type}_000"
+                            for node_type in node_options}
         self.nodes = []
+
+        # Point to the graph that holds the NodeCollection
         self.graph = graph
 
+        # Counts how many children a parent node holds
         self.group_counts = defaultdict(int)
 
-        # If nodes are given, parse them into an internal
-        # representation and increase the relevant counts
-        # (nodes originally are dictionaries of attributes)
-        for n in nodes:
-            node = Node(options=n)
+    def __getitem__(self, node_id):
+        for node in self.nodes:
+            if node.id == node_id:
+                return node
 
-            # keep the maximum id (e.g. 'linr_002')
-            self.node_max[node.node_type] = max(self.node_max[node.node_type],
-                                                node.id)
-            self.nodes.append(node)
-            self.group_counts[node.parent] += 1
+        return None
 
-    def add_node(self, node_type):
-        """
-        Add a new node given a node_type. Generate the ID based on \
-        the previous max for ID for the selected node type.
+    def create_node(self, node_type):
+        # Get the id of the last node of the same type
+        max_id = self.node_max_id[node_type]
 
-        Args:
-            node_type(str): One of the keys of node_options.
-
-        Returns:
-            None
-        """
-
-        max_id = self.node_max[node_type]
+        # Add +1 to that id
         node_id = f"{node_type}_{str(int(max_id[-3:]) + 1).zfill(3)}"
 
-        new_node = Node(node_type=node_type, node_id=node_id)
+        # Create a new node and add it to the collection
+        return Node(node_type, node_id)
+
+    def add_node(self, new_node):
         self.nodes.append(new_node)
 
+        # Update the counts / max_id
         self.group_counts[new_node.parent] += 1
+        self.node_max_id[new_node.node_type] = new_node.id
 
     def remove_node(self, node_id):
         """
@@ -372,17 +363,20 @@ class NodeCollection:
             the removed node.
         """
 
-        to_be_removed = [n for n in self.nodes if n.id == node_id]
+        to_be_removed = self[node_id]
 
-        if len(to_be_removed):
-            self.nodes.remove(to_be_removed[0])
+        if to_be_removed is not None:
+            self.nodes.remove(to_be_removed)
 
-            # Also removed edges that this node is connected to (but don't)
-            # reconnect, let the user do it (for now at least)
+            # Decrease the count of its parent
+            self.group_counts[to_be_removed.parent] -= 1
+
+            # Also remove (filter) edges that this node is connected to
+            # but don't reconnect, let the user do it (for now at least)
             self.graph.edge_collection.edges = [
                 edge for edge in self.graph.edge_collection.edges
-                if ((to_be_removed[0].id != edge["data"]["source"]) and
-                    (to_be_removed[0].id != edge["data"]["target"]))]
+                if ((to_be_removed.id != edge.src_node.id) and
+                    (to_be_removed.id != edge.dest_node.id))]
 
     def render(self):
         # Render nodes and remove parents without children
@@ -392,21 +386,34 @@ class NodeCollection:
         ]
 
 
+class Edge:
+
+    def __init__(self, source, target, bidirectional=False):
+        self.src_node = source
+        self.dest_node = target
+
+    def render(self):
+        return {"data": {
+            "source": self.src_node.id,
+            "target": self.dest_node.id
+        }}
+
+
 class EdgeCollection:
     """
     A collection of edges with some added functionality for rendering them.
 
     Args:
         edges (list(dict)): A list of Cytoscape elements.
-        graph (`Graph`): The parent instance.
+        graph (`_Graph`): The parent instance.
     """
 
-    def __init__(self, edges=[], graph=None):
-        self.edges = edges
+    def __init__(self, graph):
         self.graph = graph
+        self.edges = []
 
     # TODO: This probably needs a better implementation
-    def add_edges(self, selected):
+    def create_edges(self, selected):
         """
         Add edges between the selected nodes.
 
@@ -422,48 +429,44 @@ class EdgeCollection:
             going back but allowing connections within the same level.
         """
 
-        for combination in combinations(selected, 2):
-            node1 = Node(options=combination[0])
-            node2 = Node(options=combination[1])
+        new_edges = []
+        # For all 2-way combinations of edges
+        for n1, n2 in combinations(selected, 2):
+            # Get get the node with that id from the node collection.
+            # These are dictionaries following the cytoscape specs
+            # so the id is inside a nested dictionary.
+            node1 = self.graph.node_collection[n1["id"]]
+            node2 = self.graph.node_collection[n2["id"]]
 
             if node1.order > node2.order:
-                new_edge = {"data": {
-                    "source": node2.id,
-                    "target": node1.id
-                }}
+                new_edge = Edge(source=node2, target=node1)
 
-                self.edges.append(new_edge)
+            # node1.order <= node2.order
+            else:
+                new_edge = Edge(source=node1, target=node2)
 
-            elif node1.order <= node2.order:
-                new_edge = {"data": {
-                    "source": node1.id,
-                    "target": node2.id
-                }}
+            new_edges.append(new_edge)
 
-                self.edges.append(new_edge)
+        return new_edges
+
+    def add_edges(self, edges):
+        for edge in edges:
+            self.edges.append(edge)
 
     def render(self):
-        return self.edges
+        return [edge.render() for edge in self.edges]
 
 
 class _Graph:
     """
     A Graph to hold collections of nodes and edges and perform functions \
-    on them.
-
-    Args:
-        elems (list(dict)): A list of Cytoscape elements.
+    on them. INTERNAL REPRESENTATION.
     """
 
-    def __init__(self, elems=[]):
+    def __init__(self):
 
-        edges = [elem for elem in elems if "source" in elem["data"]]
-        # Don't add parent nodes, they will be added by default
-        nodes = [elem for elem in elems if (("source" not in elem["data"]) and
-                                            ("parent" in elem["data"]))]
-
-        self.node_collection = NodeCollection(nodes, self)
-        self.edge_collection = EdgeCollection(edges, self)
+        self.node_collection = NodeCollection(self)
+        self.edge_collection = EdgeCollection(self)
 
     def render_graph(self):
         """
@@ -474,28 +477,30 @@ class _Graph:
         """
 
         # TODO: find a better way to estimate positions
-        # Convert to networkx so we can use its functionality
-        # for determining positions
+        # Convert to networkx: Create a Directed Graph
+        # and add the nodes and edges
         nx_graph = nx.DiGraph()
         for node in self.node_collection.nodes:
             nx_graph.add_node(node.id)
         for edge in self.edge_collection.edges:
-            nx_graph.add_edge(edge["data"]["source"], edge["data"]["target"])
+            nx_graph.add_edge(edge.src_node.id, edge.dest_node.id)
 
-        # We then use it to get min/max values.
-        # The intended use to use it for more, but
-        # it seems to be causing many overlaps
+        # Use graphviz to calculate positions for the nodes
         positions = graphviz_layout(nx_graph)
         x_values, y_values = zip(*positions.values())
+
+        # Get the border coordinates for the X dimension
         x_max = max(x_values) + 100
         x_min = min(x_values) - 100
 
         # A dictionary that holds value counts of elements sharing
         # the same level / parent
         Ys = {}
-        # linspace for how many different parents exist
-        n_levels = 5
+
+        # Separate the pixels in groups of equal width
+        n_levels = len(orders)
         widths = np.linspace(20, 700, n_levels + 1)
+
         for node in self.node_collection.nodes:
             # the horizontal position depends only
             # on which is the parent
@@ -504,51 +509,89 @@ class _Graph:
             # the vertical position depends only
             # on how many elements share the same parent
             Ys[node.order] = Ys.get(node.order, 0) + 1
-            y = (n_levels - Ys[node.order]) * (x_max - x_min)
+            y = (n_levels - Ys[node.order]) * 200  # (x_max - x_min)
 
             # for every second parent make all elements go
-            # a bit higher to avoid arrows to pass through
+            # a bit higher to avoid arrows passing through
             # unconnected nodes
             if node.order % 2 == 0:
                 y -= 50
 
             # this fix is necessary due to our viewport
-            node.options["position"] = {"x": x * 2,
-                                        "y": y / 2}
+            x = x * 2
+            y = y / 2
 
-        # TODO: Remove parents that don't have children
+            # Update the nodes' coordinates
+            node.xpos = x
+            node.ypos = y
+
         return self.node_collection.render() + self.edge_collection.render()
 
 
 class Graph:
 
-    def __init__(self):
+    def __init__(self, prebuilt=None):
         self.graph = _Graph()
 
-    @classmethod
-    def dispatch(cls, action, *args):
-        func = getattr(cls, action)
-        func(*args)
+        # Keep track of input and output nodes for future use
+        self.input_nodes = []
+        self.output_nodes = []
+
+        if prebuilt is not None:
+            self.prebuilt(model_choice=prebuilt)
+
+    def dispatch(self, action, *args):
+        func = getattr(self, action)
+        if action == "connect":
+            func(selected=args[0])
+        elif action == "update":
+            func(*args[:-1], tapped_node=args[-1])
+        else:
+            func(*args)
 
     def add(self, new_node_type):
-        self.graph.node_collection.add_node(new_node_type)
+        new_node = self.graph.node_collection.create_node(new_node_type)
+        self.graph.node_collection.add_node(new_node)
+
+        # Also add the node to the appropriate group, if any
+        if new_node.order == 0:
+            self.input_nodes.append(new_node)
+        elif new_node.order == 5:
+            self.output_nodes.append(new_node)
 
     def remove(self, old_node):
         self.graph.node_collection.remove_node(old_node)
 
-    def update(self, parameters, parameter_values):
-        pass
+        # Also remove the node from any other categories it was before
+        if old_node.order == 0:
+            self.input_nodes.remove(old_node)
+        elif old_node.order == 5:
+            self.output_nodes.remove(old_node)
 
-    def prebuilt(self, models_dropdown):
+    def update(self, parameters, parameter_values, *, tapped_node):
+        node_id = tapped_node["id"]
+        new_params = {parameters: parameter_values}
+        self.graph.node_collection[node_id].params.update(new_params)
+
+    def prebuilt(self, model_choice):
         # Create the graph anew
-        self.graph = _Graph(models_dropdown)
-        # Do stuff ?
-        raise NotImplementedError
+        self.graph = _Graph()
+
+        # Get the corrent prebuilt pipeline
+        prebuilt = prebuilt_pipelines.get(model_choice, None)
+
+        # Add the nodes and edges from the prebuilt pipeline
+        if prebuilt is not None:
+            for node in prebuilt.nodes:
+                self.graph.node_collection.add_node(node)
+
+            self.graph.edge_collection.add_edges(prebuilt.edges)
 
     # Make selected a keyword-only argument so it doesn't
     # auto-create a state in the callbacks-generation loop
     def connect(self, *, selected=None):
-        self.graph.edge_collection.add_edges(selected)
+        new_edges = self.graph.edge_collection.create_edges(selected)
+        self.graph.edge_collection.add_edges(new_edges)
 
     def available_nodes_for_removal(self):
         return [{"value": node.id, "label": node.label}
@@ -558,55 +601,52 @@ class Graph:
         return self.graph.render_graph()
 
 
-class GraphUtils:
-    """
-    To be used for default layouts. This definitely needs a better \
-    implementation to be able to handle more advanced pipelines, and/or \
-    provide better interface.
+# A class for no reason other than it looks simplest to me.
+# Could be done on the global scope too. May revise later on.
+class DefaultPipeline:
+    input_file = Node("input_file", "input_file_001")
+    data_cleaner = Node("data_cleaner", "data_cleaner_001")
+    stdsc = Node("stdsc", "stdsc_001")
+    pca = Node("pca", "pca_001")
+    linr = Node("linr", "linr_001")
 
-    Args:
-        steps (list(tuples): Pipeline steps in the following format: \
-                             (order, node_type, description).
-    """
+    nodes = [input_file, data_cleaner, stdsc, pca, linr]
 
-    def __init__(self, steps):
-        self.G = _Graph([])
-        for step in steps:
-            self.G.node_collection.add_node(step[1])
-        for s1, s2 in zip(self.G.node_collection.nodes[:-1],
-                          self.G.node_collection.nodes[1:]):
-            self.G.edge_collection.add_edges([s1.render(), s2.render()])
-
-    def render_graph(self):
-        return self.G.render_graph()
+    edges = [Edge(input_file, data_cleaner),
+             Edge(data_cleaner, stdsc),
+             Edge(stdsc, pca),
+             Edge(pca, linr)]
 
 
-# TODO: This probably needs to go inside GraphUtils
+class ScaleReduceKMeans:
+    input_file = Node("input_file", "input_file_001")
+    stdsc = Node("stdsc", "stdsc_001")
+    pca = Node("pca", "pca_001")
+    kmc = Node("kmc", "kmc_001")
+
+    nodes = [input_file, stdsc, pca, kmc]
+
+    edges = [Edge(input_file, stdsc),
+             Edge(stdsc, pca),
+             Edge(pca, kmc)]
+
+
+class TwitterSentiment:
+    twitter_api = Node("twitter_api", "twitter_api_001")
+    simple_missing = Node("simple_missing", "simple_missing_001")
+    data_cleaner = Node("data_cleaner", "data_cleaner_001")
+    sentiment = Node("sentiment", "sentiment_001")
+
+    nodes = [twitter_api, simple_missing, data_cleaner, sentiment]
+
+    edges = [Edge(twitter_api, simple_missing),
+             Edge(simple_missing, data_cleaner),
+             Edge(data_cleaner, sentiment)]
+
+
 # Name of pipeline and list of dash.cytoscape elements
 prebuilt_pipelines = {
-
-    # Standard scaling, dimensionality reduction, model
-    "default": [
-        (0, "input_file", "Input data"),
-        (1, "data_cleaner", "Data cleaning"),
-        (2, "feat_maker", "Feature Maker"),
-        (3, "stdsc", "Standardization"),
-        (4, "pca", "Principal Components Analysis"),
-        (5, "linr", "Linear Regression"),
-    ],
-
-    "scale_reduce_kmeans": [
-        (0, "input_file", "Input data"),
-        (3, "stdsc", "Standardization"),
-        (4, "pca", "Principal Components Analysis"),
-        (5, "kmc", "K-Means Clustering"),
-    ],
-
-    "twitter_sentiment": [
-        (0, "twitter_api", "Twitter API"),
-        (1, "simple_missing", "Fill missing: impute"),
-        (2, "data_cleaner", "Data Cleaner"),
-        (3, "sentiment", "Sentiment Analysis"),
-    ]
-
+    "default": DefaultPipeline,
+    "scale_reduce_kmeans": ScaleReduceKMeans,
+    "twitter_sentiment": TwitterSentiment,
 }

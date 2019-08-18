@@ -39,7 +39,7 @@ def _traverse_graph(curr_node, G, mapper):
         ])
 
 
-def create_pipelines(data, node_options):
+def create_pipelines(graph):
     """
     Create pipelines from cytoscape elements and a dict that maps a node \
     type to relevant parameters.
@@ -60,33 +60,23 @@ def create_pipelines(data, node_options):
     G = nx.DiGraph()
     terminal_nodes = []
 
-    edges = [elem for elem in data if "source" in elem["data"]]
-    nodes = [elem for elem in data if "source" not in elem["data"]]
+    edges = graph.edge_collection.edges
+    nodes = graph.node_collection.nodes
 
     mapper = {}
     for node in nodes:
-        G.add_node(node["data"]["id"])
+        G.add_node(node.id)
         # From each of these we will start a reverse search to construct the
         # pipeline. We check to see if the node is a model (in contrast to
         # transformers, input, etc)
-        if node_options[node["data"]["node_type"]]["parent"] == "models":
-            terminal_nodes.append(node["data"]["id"])
+        if node.parent == "models":
+            terminal_nodes.append(node.id)
 
-        node_info = node_options[node["data"]["node_type"]]
-
-        # Get the default params for the model (we want this because we
-        # want to set the defaults at the server-side).
-        default_node_params = {}
-        for param, options in node_info["func"].modifiable_params.items():
-            default_node_params[param] = options[0]
-
-        # Update the defaults with the given params
-        default_node_params.update(**node["data"]["func_params"])
-        # Save it to the mapper
-        mapper[node["data"]["id"]] = node_info["func"](**default_node_params)
+        # Instantiate the model and save it to the mapper
+        mapper[node.ιd] = node.model_class(**node.params)
 
     for edge in edges:
-        G.add_edge(edge["data"]["source"], edge["data"]["target"])
+        G.add_edge(edge.src_node, edge.dest_node)
 
     pipelines = []
     for terminal_node in terminal_nodes:
@@ -132,7 +122,7 @@ def find_pipeline_node(GOAL):
     return _find_pipeline_input
 
 
-def find_input_node(elems):
+def find_input_node(graph):
     """
     Find the input node of a pipeline containing a FeatureMaker. This is \
     currently only used for FeatureMaker and will probably be changed later \
@@ -145,13 +135,8 @@ def find_input_node(elems):
         pipeline_classes.BaseInput: The input node of the pipeline.
     """
 
-    # TODO: Review this selection; why select "parent" elements and
-    #       discard other nodes?!
-    elements = [elem for elem in elems if (("source" in elem["data"]) or
-                                           ("parent" in elem["data"]))]
-
     # Create a graph from the given elements
-    pipelines, _ = create_pipelines(elements, graph_structures.node_options)
+    pipelines, _ = create_pipelines(graph)
 
     # Loop over all pipelines to find the one containing a FeatureMaker
     current_pipeline = None
