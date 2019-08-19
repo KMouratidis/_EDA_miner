@@ -35,7 +35,7 @@ app.layout = html.Div(children=[
     *interactive_menu(output_elem_id="sidenav2_contents"),
 
     html.Div(children=[
-        dcc.Tabs(id="level2_tabs", value='exploration', children=[
+        dcc.Tabs(id="level2_tabs", value='chart_maker', children=[
             dcc.Tab(label='Chart Maker', value='chart_maker',
                     id="exploration"),
             dcc.Tab(label='Key performance indicators', value='kpi',
