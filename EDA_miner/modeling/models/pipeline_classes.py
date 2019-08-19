@@ -19,7 +19,7 @@ import numpy as np
 from textblob import TextBlob
 
 from sklearn.base import BaseEstimator, ClassifierMixin, TransformerMixin
-from sklearn.base import RegressorMixin
+from sklearn.base import RegressorMixin, ClusterMixin
 from sklearn.cluster import KMeans, DBSCAN, Birch, AgglomerativeClustering, MeanShift
 from sklearn.decomposition import PCA, NMF, TruncatedSVD
 from sklearn.dummy import DummyClassifier, DummyRegressor
@@ -51,32 +51,7 @@ handle outputs
 """
 
 
-class BaseInput(BaseEstimator, TransformerMixin):
-    """
-    Base class for ALL input nodes. Important for pipeline creation. \
-    If you define your own input class you MUST subclass this at least \
-    indirectly. For now, use GenericInput if you are dealing with files \
-    or dataframes, else use directly.
-
-    This may become an abstract base class, or it may be discarded in \
-    favor of GenericInput.
-    """
-    pass
-
-
-class GenericInput(BaseInput):
-    """
-    Base class for dataset/file loaders.
-    """
-    modifiable_params = {}
-
-
-# TODO: This might be necessary, review carefully.
-class TerminalNode(BaseEstimator):
-    modifiable_params = {}
-
-
-class InputFile(GenericInput):
+class InputFile(BaseEstimator, TransformerMixin):
     """
     An input node used for selecting a user-uploaded dataset.
     """
@@ -91,34 +66,6 @@ class InputFile(GenericInput):
 
     def transform(self, X):
         return X
-
-
-# TODO: I changed my mind. This implementation SUCKS HARD.
-#       Rework the whole Twitter dataset idea by getting
-#       the data in the Data View tab and treat Twitter
-#       as regular datasets. Should not subclass GenericInput !
-class TwitterAPI(GenericInput):
-    """
-    An input node used for working on Twitter data.
-    """
-
-    modifiable_params = {}
-
-    def __init__(self, dataset=None):
-        if dataset is None:
-            self.dataset = dataset
-        elif dataset == "*":
-            raise NotImplementedError()
-        else:
-            self.dataset = dill.loads(redis_conn.get(dataset))
-
-    def fit(self, X, y=None):
-        return self
-
-    def transform(self, X):
-        # TODO: Sort based on date
-        return np.array([status.text for status in self.dataset],
-                        dtype=object).reshape((-1, 1))
 
 
 # TODO: Actually implement this.

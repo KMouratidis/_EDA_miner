@@ -35,19 +35,15 @@ from collections import defaultdict
 orders = {
     "input": 0,
     "cleaning": 1,
-    "features": 2,
-    "preprocessing": 3,
-    "dim_red": 4,
-    "models": 5,
+    "preprocessing": 2,
+    "dim_red": 3,
+    "models": 4,
 }
 
 # TODO: add ensemble models as last-step models (voting, ensembles, etc)
 # DO NOT ADD NEURAL NETWORK MODELS YET
 ml_options = [
     # Inputs
-    {"label": "Twitter API", "node_type": "twitter_api",
-     "parent": "input", "model_class": pipeline_classes.TwitterAPI,
-     "url": "/assets/images/icons/new_name.png"},
     {"label": "Input file", "node_type": "input_file",
      "parent": "input", "model_class": pipeline_classes.InputFile,
      "url": "/assets/images/icons/files.png"},
@@ -60,10 +56,6 @@ ml_options = [
      "parent": "cleaning", "model_class": pipeline_classes.SimpleImputer},
     {"label": "Fill missing: indicator", "node_type": "ind_missing",
      "parent": "cleaning", "model_class": pipeline_classes.MissingIndicator},
-
-    # Feature makers
-    {"label": "Feature constructor", "node_type": "feat_maker",
-     "parent": "features", "model_class": pipeline_classes.FeatureMaker},
 
     # Preprocessors
     {"label": "Standardization", "node_type": "stdsc",
@@ -554,18 +546,18 @@ class Graph:
         self.graph.node_collection.add_node(new_node)
 
         # Also add the node to the appropriate group, if any
-        if new_node.order == 0:
+        if new_node.parent == "input":
             self.input_nodes.append(new_node)
-        elif new_node.order == 5:
+        elif new_node.parent == "models":
             self.output_nodes.append(new_node)
 
     def remove(self, old_node):
         self.graph.node_collection.remove_node(old_node)
 
         # Also remove the node from any other categories it was before
-        if old_node.order == 0:
+        if old_node.parent == "input":
             self.input_nodes.remove(old_node)
-        elif old_node.order == 5:
+        elif old_node.parent == "models":
             self.output_nodes.remove(old_node)
 
     def update(self, parameters, parameter_values, *, tapped_node):
@@ -578,12 +570,18 @@ class Graph:
         self.graph = _Graph()
 
         # Get the corrent prebuilt pipeline
-        prebuilt = prebuilt_pipelines.get(model_choice, None)
+        prebuilt = prebuilt_graphs.get(model_choice, None)
 
         # Add the nodes and edges from the prebuilt pipeline
         if prebuilt is not None:
             for node in prebuilt.nodes:
                 self.graph.node_collection.add_node(node)
+
+                # Also add it to inputs / outputs
+                if node.parent == "input":
+                    self.input_nodes.append(node)
+                elif node.parent == "models":
+                    self.output_nodes.append(node)
 
             self.graph.edge_collection.add_edges(prebuilt.edges)
 
@@ -632,20 +630,20 @@ class ScaleReduceKMeans:
 
 
 class TwitterSentiment:
-    twitter_api = Node("twitter_api", "twitter_api_001")
+    input_file = Node("input_file", "input_file_001")
     simple_missing = Node("simple_missing", "simple_missing_001")
     data_cleaner = Node("data_cleaner", "data_cleaner_001")
     sentiment = Node("sentiment", "sentiment_001")
 
-    nodes = [twitter_api, simple_missing, data_cleaner, sentiment]
+    nodes = [input_file, simple_missing, data_cleaner, sentiment]
 
-    edges = [Edge(twitter_api, simple_missing),
+    edges = [Edge(input_file, simple_missing),
              Edge(simple_missing, data_cleaner),
              Edge(data_cleaner, sentiment)]
 
 
 # Name of pipeline and list of dash.cytoscape elements
-prebuilt_pipelines = {
+prebuilt_graphs = {
     "default": DefaultPipeline,
     "scale_reduce_kmeans": ScaleReduceKMeans,
     "twitter_sentiment": TwitterSentiment,

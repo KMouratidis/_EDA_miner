@@ -1860,6 +1860,22 @@ html.Div([
 
 
 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/modeling/model_builder"] = html.Div([
+html.H2("""model_builder.py""", className="filename"), 
+html.Div([
+    html.P("""This module will be used to graphically create models.RapidMiner, Weka, Orange, etc, ain't got sh!t on us : """, className="funcParam"),
+    html.P("""You should probably not write code here, UNLESS you knowwhat you're doing """, className="funcParam"),
+    html.P("""Dash callbacks: """, className="section"),
+    html.P("""- update_radio_buttons_modify_params: List the available options for                                          the selected node and parameter """, className="funcParam"),
+    html.P("""modify_graph: Handle everything about the model builder. """, className="funcParam"),
+    html.P("""- render_deletion_menu: Update the dropdown that lists the nodes                            available for deletion """, className="funcParam"),
+    html.P("""add_node_menu_toggle: Show/hide the menu for adding new nodes. """, className="funcParam"),
+], className="func_docstring"),
+
+], className='file_container')
+
+
+
 layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/modeling/__init__"] = html.Div([
 html.H2("""modeling""", className="filename"), 
 html.Div([
@@ -1876,8 +1892,8 @@ html.Div([
 
 
 
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/modeling/Pipelines"] = html.Div([
-html.H2("""Pipelines.py""", className="filename"), 
+layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/modeling/pipelines"] = html.Div([
+html.H2("""pipelines.py""", className="filename"), 
 html.Div([
     html.P("""This module defines the interface for fitting (pre)defined pipelines """, className="funcParam"),
     html.P("""Functions: """, className="section"),
@@ -1898,7 +1914,18 @@ html.Div([
     html.P("""A Dash element or list of elements """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""render_variable_choices_pipeline(algo_choice_pipeline): """, className="docstring-contents"), 
+html.Br(), html.H3("""render_report(selected_tab, results_metrics, results_visualizations): """, className="docstring-contents"), 
+html.Div([
+    html.P("""Get the results (graph and text metrics) and show them. This isdone in two steps instead of one because dbc.Tabs does not size    the `dcc.Graph` correctly """, className="funcParam"),
+    html.P("""Args: """, className="section"),
+    html.P("""selected_tab (str): The type of report metrics to show """, className="funcParam"),
+    html.P("""results_metrics (Dash elements): The elements showing text metrics """, className="funcParam"),
+    html.P("""results_visualizations (Dash elements): The elements showing graphs """, className="funcParam"),
+    html.P("""Returns: """, className="section"),
+    html.P("""A Dash element or list of elements """, className="funcParam"),
+], className="func_docstring"),
+
+html.Br(), html.H3("""render_variable_choices_pipeline(pipeline_choice): """, className="docstring-contents"), 
 html.Div([
     html.P("""Create a menu of dcc components to select pipeline and variables """, className="funcParam"),
     html.P("""Args: """, className="section"),
@@ -1907,31 +1934,18 @@ html.Div([
     html.P("""list: Dash elements """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""fit_pipeline_model(xvars, yvars, fit_model, algo_choice_pipeline): """, className="docstring-contents"), 
+html.Br(), html.H3("""fit_model(xvars, yvars, pipeline_choice): """, className="docstring-contents"), 
 html.Div([
-    html.P("""Take user choices and, if all are present, fit the appropriate model """, className="funcParam"),
+    html.P("""Take user choices and, if all are present, fit the appropriate model.The results of fitting are given to hidden divs. When the user uses    the tab menu then the appropriate menu is rendered """, className="funcParam"),
     html.P("""Args: """, className="section"),
     html.P("""xvars (list(str)): predictor variables """, className="funcParam"),
     html.P("""yvars (str): target variable """, className="funcParam"),
-    html.P("""algo_choice_pipeline (str): Choice among (pre)defined pipelines """, className="funcParam"),
+    html.P("""algo_choice (str): The choice of algorithm type """, className="funcParam"),
+    html.P("""dataset_choice (str): Name of the dataset """, className="funcParam"),
+    html.P("""problem_type (str): The type of learning problem """, className="funcParam"),
     html.P("""Returns: """, className="section"),
-    html.P("""list: Dash element(s) with the results of model fitting """, className="funcParam"),
-], className="func_docstring"),
-
-], className='file_container')
-
-
-
-layouts["/home/kmourat/GitHub/EDA_miner/EDA_miner/modeling/Model_Builder"] = html.Div([
-html.H2("""Model_Builder.py""", className="filename"), 
-html.Div([
-    html.P("""This module will be used to graphically create models.RapidMiner, Weka, Orange, etc, ain't got sh!t on us : """, className="funcParam"),
-    html.P("""You should probably not write code here, UNLESS you knowwhat you're doing """, className="funcParam"),
-    html.P("""Dash callbacks: """, className="section"),
-    html.P("""- update_radio_buttons_modify_params: List the available options for                                          the selected node and parameter """, className="funcParam"),
-    html.P("""modify_graph: Handle everything about the model builder. """, className="funcParam"),
-    html.P("""- render_deletion_menu: Update the dropdown that lists the nodes                            available for deletion """, className="funcParam"),
-    html.P("""add_node_menu_toggle: Show/hide the menu for adding new nodes. """, className="funcParam"),
+    html.P("""list, dict: Dash element(s) with the results of model fitting """, className="funcParam"),
+    html.P("""and parameters for plotting a graph """, className="funcParam"),
 ], className="func_docstring"),
 
 ], className='file_container')
@@ -1957,25 +1971,9 @@ html.Div([
     html.P("""handle output """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""BaseInput(BaseEstimator, TransformerMixin): """, className="docstring-contents"), 
-html.Div([
-    html.P("""Base class for ALL input nodes. Important for pipeline creation.If you define your own input class you MUST subclass this at leastindirectly. For now, use GenericInput if you are dealing with files    or dataframes, else use directly """, className="funcParam"),
-    html.P("""This may become an abstract base class, or it may be discarded in    favor of GenericInput """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""GenericInput(BaseInput): """, className="docstring-contents"), 
-html.Div([
-    html.P("""Base class for dataset/file loaders """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""InputFile(GenericInput): """, className="docstring-contents"), 
+html.Br(), html.H3("""InputFile(BaseEstimator, TransformerMixin): """, className="docstring-contents"), 
 html.Div([
     html.P("""An input node used for selecting a user-uploaded dataset """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""TwitterAPI(GenericInput): """, className="docstring-contents"), 
-html.Div([
-    html.P("""An input node used for working on Twitter data """, className="funcParam"),
 ], className="func_docstring"),
 
 html.Br(), html.H3("""FeatureMaker(BaseEstimator, TransformerMixin): """, className="docstring-contents"), 
@@ -2133,7 +2131,7 @@ html.Div([
     html.P("""Feel free to add or modify stuff here, but be cautious. You probablyneed experience with graphs and/or trees and traversal algorithms.    The current implementation (unless I'm mistaken) are Breadth-First """, className="funcParam"),
 ], className="func_docstring"),
 
-html.Br(), html.H3("""create_pipelines(data, node_options): """, className="docstring-contents"), 
+html.Br(), html.H3("""create_pipelines(graph): """, className="docstring-contents"), 
 html.Div([
     html.P("""Create pipelines from cytoscape elements and a dict that maps a node    type to relevant parameters """, className="funcParam"),
     html.P("""Args: """, className="section"),
@@ -2152,15 +2150,6 @@ html.Div([
     html.P("""GOAL (sklearn-like class): Stopping criteria / node for the recursion """, className="funcParam"),
     html.P("""Returns: """, className="section"),
     html.P("""The node of type `GOAL`, if found, else `None` """, className="funcParam"),
-], className="func_docstring"),
-
-html.Br(), html.H3("""find_input_node(elems): """, className="docstring-contents"), 
-html.Div([
-    html.P("""Find the input node of a pipeline containing a FeatureMaker. This iscurrently only used for FeatureMaker and will probably be changed later    on. Use `find_pipeline_node(node_class)(pipe)` for other use-cases """, className="funcParam"),
-    html.P("""Args: """, className="section"),
-    html.P("""elems (list(dict)): Cytoscape elements """, className="funcParam"),
-    html.P("""Returns: """, className="section"),
-    html.P("""pipeline_classes.BaseInput: The input node of the pipeline """, className="funcParam"),
 ], className="func_docstring"),
 
 ], className='file_container')

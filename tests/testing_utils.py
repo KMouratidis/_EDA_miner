@@ -4,6 +4,7 @@ import warnings
 import sys
 import os
 import subprocess
+import signal
 import time
 
 
@@ -13,7 +14,7 @@ warnings.filterwarnings("ignore")
 from utils import cleanup
 
 chromedriver = os.environ.get("CHROMEDRIVER", "chromedriver")
-SLEEP_DELAY = float(os.environ.get("SLEEP_DELAY", 0.5))
+SLEEP_DELAY = float(os.environ.get("SLEEP_DELAY", 2))
 
 
 class SeleniumTest:
@@ -38,7 +39,7 @@ class SeleniumTest:
     @classmethod
     def teardown_class(cls):
         cls.chrome.close()
-        cls.server.kill()
+        os.killpg(os.getpgid(cls.server.pid), signal.SIGTERM)
         time.sleep(2)
 
     def login(self):
@@ -49,8 +50,8 @@ class SeleniumTest:
         submit = self.chrome.find_element_by_id("submit")
 
         # Login
-        username.send_keys("demo")
-        password.send_keys("demo")
+        username.send_keys("admin")
+        password.send_keys("admin")
         submit.submit()
 
     def logout(self):

@@ -19,7 +19,6 @@ Notes to others:
 
 import networkx as nx
 from sklearn.pipeline import Pipeline, FeatureUnion
-from . import pipeline_classes, graph_structures
 
 
 def _traverse_graph(curr_node, G, mapper):
@@ -73,10 +72,10 @@ def create_pipelines(graph):
             terminal_nodes.append(node.id)
 
         # Instantiate the model and save it to the mapper
-        mapper[node.ιd] = node.model_class(**node.params)
+        mapper[node.id] = node.model_class(**node.params)
 
     for edge in edges:
-        G.add_edge(edge.src_node, edge.dest_node)
+        G.add_edge(edge.src_node.id, edge.dest_node.id)
 
     pipelines = []
     for terminal_node in terminal_nodes:
@@ -120,36 +119,3 @@ def find_pipeline_node(GOAL):
                 return ret
 
     return _find_pipeline_input
-
-
-def find_input_node(graph):
-    """
-    Find the input node of a pipeline containing a FeatureMaker. This is \
-    currently only used for FeatureMaker and will probably be changed later \
-    on. Use `find_pipeline_node(node_class)(pipe)` for other use-cases.
-
-    Args:
-        elems (list(dict)): Cytoscape elements.
-
-    Returns:
-        pipeline_classes.BaseInput: The input node of the pipeline.
-    """
-
-    # Create a graph from the given elements
-    pipelines, _ = create_pipelines(graph)
-
-    # Loop over all pipelines to find the one containing a FeatureMaker
-    current_pipeline = None
-    for pipe in pipelines:
-        feature_node = find_pipeline_node(
-            pipeline_classes.FeatureMaker
-        )(pipe)
-
-        if feature_node is not None:
-            current_pipeline = pipe
-            break
-
-    # Find the input node of the selected pipeline.
-    return find_pipeline_node(
-        pipeline_classes.BaseInput
-    )(current_pipeline)

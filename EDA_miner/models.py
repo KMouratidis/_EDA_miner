@@ -5,11 +5,10 @@ circular dependencies (or we would have to take our User model code there).
 """
 
 import dash_core_components as dcc
-from flask import current_app, redirect
-from flask_login import UserMixin
-from flask_login import LoginManager
+from flask import current_app, redirect, request
+from flask_login import UserMixin, LoginManager, login_user
 from flask_sqlalchemy import SQLAlchemy
-
+import os
 
 # Initialize the database extension
 db = SQLAlchemy()
@@ -48,11 +47,18 @@ def unauthorized():
         html or dash elements, essentially a 401
     """
 
+    path = "/login"
+
+    if os.getenv("MODE") in ["DEBUG", "DEV"]:
+        user = User.query.filter_by(username="admin").first()
+        login_user(user)
+        path = "/"
+
     if current_app.name.startswith("flask"):
         # TODO: Return a 401 or something
-        return redirect("/login")
+        return redirect(path)
 
     else:
         # If it is a dash app, you can write Dash here.
         # This one "redirects" (sets the url)
-        return dcc.Location(id="go_login", pathname="/login")
+        return dcc.Location(id="go_login", pathname=path)

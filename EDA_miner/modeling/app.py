@@ -20,8 +20,8 @@ import dash_html_components as html
 
 from .server import app, redis_conn
 from .single_model import single_model_options
-from .Model_Builder import Model_Builder_Layout
-from .Pipelines import Pipeline_Options
+from .model_builder import Model_Builder_Layout
+from .pipelines import Pipeline_Options
 from utils import interactive_menu, get_dataset_options
 
 from flask_login import login_required

@@ -212,7 +212,7 @@ def fit_model(xvars, yvars, algo_choice, dataset_choice, problem_type):
         raise PreventUpdate()
 
     # The inverse mapping of ml_options, use it to get the sklearn model
-    model = node_options[algo_choice]["func"]()
+    model = node_options[algo_choice]["model_class"]()
 
     # TODO: This probably needs a better/cleaner implementation and/or
     #       might need to be used in other parts as well.
