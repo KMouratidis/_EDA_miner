@@ -8,16 +8,17 @@ RUN pip install --upgrade pip
 RUN apt-get update
 RUN apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
 
+# Install requirements
+WORKDIR /usr/src/app/
+RUN pip install -r requirements.txt
+
 # copy files required for the app to run
 COPY ./ /usr/src/app/
 
 # tell the port number the container should expose
 EXPOSE 8050
 
-# Install requirements
-WORKDIR /usr/src/app/
-RUN pip install -r requirements.txt
-
-# run the application
+# Create a user database and run the application
 WORKDIR /usr/src/app/EDA_miner
+CMD ["python", "users_mgt.py"]
 CMD ["gunicorn", "wsgi:application"]
