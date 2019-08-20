@@ -4,11 +4,6 @@ This module is for loading and creating application-wide configurations.
 
 import os
 from sqlalchemy import create_engine
-from dotenv import load_dotenv
-
-
-# Load the sensitive configuration from the .env file
-load_dotenv()
 
 CURRENT_DIR = os.path.dirname(__file__)
 
