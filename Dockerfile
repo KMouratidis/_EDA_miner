@@ -18,10 +18,11 @@ RUN pip install -r requirements.txt
 # tell the port number the container should expose
 EXPOSE 8000
 
+# Load environment variables
+RUN source .env
+
 # Create a user database
 WORKDIR /usr/src/app/EDA_miner
 RUN python users_mgt.py
 
-# Load environment variables
-RUN source .env
 CMD ["gunicorn", "wsgi:application"]
