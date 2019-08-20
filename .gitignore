@@ -15,8 +15,10 @@ data/*.json
 *.hypothesis*
 *coverage_report*
 .vscode*
-*.env
+*/env.py
 
 db.*
 *.db
 *.rdb
+
+
