@@ -1,5 +1,7 @@
 # This used to be a hidden file with configurations that were bassed to the environment.
 # That cause problems with sh/bash in Docker. Fuck that. No reason it can't be in Python.
+# Or at least that is part of the idea. For tools like TravisCI we still need to get these
+# from the environment, but at least now there is a backup way.
 
 MAIL_USERNAME = "k.mouratidis@hotmail.com"
 MAIL_PASSWORD = "************"
