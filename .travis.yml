@@ -40,7 +40,8 @@ before_script:
   - unzip chromedriver_linux64.zip -d /home/travis/virtualenv/python3.6.7/bin/
   - sudo chmod +x /home/travis/virtualenv/python3.6.7/bin/chromedriver
   - export CHROMEDRIVER=/home/travis/virtualenv/python3.6.7/bin/chromedriver
-  - cd EDA_miner && python users_mgt.py && source .env && cd ..
+  - cd EDA_miner && python users_mgt.py 
+  - cd EDA_miner && source .env
 
 script:
   - cd tests && py.test . && cd ..
