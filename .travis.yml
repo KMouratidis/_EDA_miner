@@ -13,10 +13,9 @@ addons:
 matrix:
   fast_finish: true
   include:
-    python:
-      - '3.6'
-      - '3.6.7'
-      - '3.7'
+    - python: '3.6'
+    - python: '3.7'
+    - python: '3.8'
 
 before_install:
   - set -e
@@ -35,8 +34,6 @@ before_script:
   - sudo chmod +x /home/travis/virtualenv/python3.6.7/bin/chromedriver
   - export CHROMEDRIVER=/home/travis/virtualenv/python3.6.7/bin/chromedriver
   - cd EDA_miner && python users_mgt.py && cd ..
-
-
 
 
 script:
