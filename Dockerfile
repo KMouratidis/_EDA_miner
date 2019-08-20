@@ -8,12 +8,12 @@ RUN pip install --upgrade pip
 RUN apt-get update
 RUN apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
 
+# copy files required for the app to run
+COPY ./ /usr/src/app/
+
 # Install requirements
 WORKDIR /usr/src/app/
 RUN pip install -r requirements.txt
-
-# copy files required for the app to run
-COPY ./ /usr/src/app/
 
 # tell the port number the container should expose
 EXPOSE 8050
