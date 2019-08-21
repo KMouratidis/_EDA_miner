@@ -4,10 +4,10 @@ and defining actions for user management.
 """
 
 import os
-import env
+import config
 from sqlalchemy.sql import select
 from werkzeug.security import generate_password_hash
-from config import engine
+from config import engine, env_config_get
 from models import db, User
 
 
@@ -98,4 +98,4 @@ if __name__ == "__main__":
     # Create the user
     if not os.path.exists("users.db"):
         User.metadata.create_all(engine)
-        add_user("admin", "admin", os.environ.get("MAIL_USERNAME", env.MAIL_USERNAME))
+        add_user("admin", "admin", env_config_get("MAIL_USERNAME"))
