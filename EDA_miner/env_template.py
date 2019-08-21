@@ -14,7 +14,7 @@ var_configs = dict(
     DATABASE_URI = f"sqlite:///{top_level_dir}/users.db",
 
     # Mode can be PROD, DEBUG, DEV, TEST. Only DEBUG is handled now.
-    MODE = "DEBUG",
+    MODE = "TEST",
 
     GOOGLE_CLIENT_ID = "************",
     GOOGLE_PROJECT_ID = "************",
