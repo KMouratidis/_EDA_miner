@@ -15,7 +15,7 @@ except ModuleNotFoundError:
 CURRENT_DIR = os.path.dirname(__file__)
 
 # Create a connection to the database
-engine = create_engine(DATABASE_URI)
+engine = create_engine(env_config_get("DATABASE_URI"))
 
 # Secret key for user sessions
 # https://stackoverflow.com/a/42579388/6655150
