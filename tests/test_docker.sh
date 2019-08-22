@@ -11,14 +11,8 @@ set -eo pipefail
 # Enable debug mode
 [ "$DEBUG" ] && set -x
 
-# test if docker image exists, else build it
-if ! sudo docker inspect "$dockerImageName" &> /dev/null; then
-    echo $'\timage does not exist! Building...'
-    # cd where the image is
-    cd "$(pwd)/$dockerImagePath"
-    sudo docker build --rm -t $dockerImageName .
-    false
-fi
+# build the image anew
+sudo docker build --rm -t $dockerImageName $dockerImagePath
 
 # Run the container and bootup the server
 sudo docker run --rm $dockerImageName
