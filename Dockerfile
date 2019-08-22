@@ -8,7 +8,7 @@ RUN pip install --upgrade pip
 RUN apt-get update
 RUN apt-get install gcc libgraphviz-dev graphviz -y --fix-missing
 
-# Copy this first and install and install the requirements
+# Copy this first and install the requirements
 # so you don't have to reinstall them unless they change
 COPY ./requirements.txt /usr/src/app/
 
