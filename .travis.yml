@@ -44,8 +44,8 @@ before_script:
 
 script:
   - cd tests && py.test . && cd ..
-  - sudo bash EDA_miner/tests/test_docker.sh kmouratidis/eda_miner EDA_miner/
-  - sudo bash EDA_miner/tests/test_docker.sh kmouratidis/ganalytics EDA_miner/EDA_miner/google_analytics/
+  - sudo bash tests/test_docker.sh kmouratidis/eda_miner .
+  - sudo bash tests/test_docker.sh kmouratidis/ganalytics EDA_miner/google_analytics/
 
 
 notifications:
