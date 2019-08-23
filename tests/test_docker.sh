@@ -15,6 +15,6 @@ set -eo pipefail
 sudo docker build --rm -t $dockerImageName $dockerImagePath
 
 # Run the container and bootup the server
-sudo docker run --rm $dockerImageName
+sudo docker run --rm $dockerImageName sleep 5
 
 echo "Testing successful."
